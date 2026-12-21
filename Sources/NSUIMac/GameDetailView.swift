@@ -419,7 +419,7 @@ private struct GbaOptionsSection: View {
             }
             LabeledContent {
                 HStack {
-                    Slider(value: $item.gbaGhosting, in: 0...255, step: 1) {
+                    Slider(value: Binding(get: { item.gbaGhosting }, set: { item.gbaGhosting = $0.rounded() }), in: 0...255) {
                         Text("Ghosting")
                     } minimumValueLabel: {
                         Text("Sterk").font(F.caption)
