@@ -8,6 +8,7 @@ struct GameDetailView: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
+        ScrollViewReader { proxy in
         Form {
             Section {
                 TextField("Titel", text: $item.shortTitle)
@@ -89,11 +90,25 @@ struct GameDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .id("output")
 
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(alignment: .top) { HeroBackdrop(item: item) }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+            model.detailScrollOffset = offset
+        }
+        .background(alignment: .top) {
+            // Moves up with the content, so it scrolls away instead of staying behind the form.
+            HeroBackdrop(item: item).offset(y: -max(0, model.detailScrollOffset))
+        }
+        .task(id: item.id) {
+            // For checking the header while scrolling (CARTFORGE_SCROLL_TEST=1).
+            guard ProcessInfo.processInfo.environment["CARTFORGE_SCROLL_TEST"] != nil else { return }
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation { proxy.scrollTo("output", anchor: .top) }
+        }
+        }
         .navigationTitle(item.displayTitle)
         .navigationSubtitle(item.rom.url.lastPathComponent)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -117,7 +132,7 @@ private struct HomeMenuPreview: View {
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fit)
-                    .frame(maxWidth: 220, maxHeight: 240)
+                    .frame(width: 230, height: 240)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
             }
@@ -185,7 +200,9 @@ private struct HomeMenuPreview: View {
             }
             .padding(.vertical, 22)
         }
+        // Always the same height, whatever the cover or banner style, so the page does not jump.
         .frame(maxWidth: .infinity)
+        .frame(height: 330)
         .overlay(alignment: .bottom) {
             if let error = item.previewError {
                 Text(error).font(.caption).foregroundStyle(.red).padding(6)
