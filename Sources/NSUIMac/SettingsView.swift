@@ -134,8 +134,8 @@ private struct ConnectionPane: View {
     var body: some View {
         Form {
             Section {
-                TextField("IP-adres", text: $model.ftpHost, prompt: Text("bijv. 192.168.1.42"))
-                TextField("Poort", value: $model.ftpPort, format: .number.grouping(.never))
+                TextField("IP-adres van je 3DS", text: $model.ftpHost, prompt: Text("bijv. 192.168.1.42"))
+                TextField("Poort van ftpd", value: $model.ftpPort, format: .number.grouping(.never))
                 HStack {
                     Button("Test verbinding") {
                         state.checkingFtp = true
@@ -157,16 +157,42 @@ private struct ConnectionPane: View {
                     }
                 }
             } header: {
-                Text("ftpd op je 3DS")
+                Text("3DS in je netwerk")
             } footer: {
-                Text("Start ftpd op je 3DS; het IP-adres en de poort staan bovenin het scherm.")
+                Text("Het IP-adres staat bovenin ftpd en in FBI → Remote Install → Receive URLs over the network. ftpd gebruikt poort 5000; FBI luistert ook op 5000, dus gebruik ze niet tegelijk.")
+            }
+
+            Section {
+                LabeledContent {
+                    HStack {
+                        Text(model.sdCardRoot?.path ?? "Geen").foregroundStyle(model.sdCardMounted ? .primary : .secondary)
+                            .lineLimit(1).truncationMode(.middle)
+                        Button("Zoek") { model.sdCardRoot = SdCardAccess.detect().first ?? model.sdCardRoot }
+                        Button("Kies…") {
+                            let panel = NSOpenPanel()
+                            panel.canChooseDirectories = true
+                            panel.canChooseFiles = false
+                            panel.message = "Kies de root van je 3DS SD-kaart"
+                            if panel.runModal() == .OK { model.sdCardRoot = panel.url }
+                        }
+                    }
+                } label: {
+                    Text("SD-kaart")
+                    Text(model.sdCardMounted ? "Gekoppeld" : "Niet gekoppeld (kaartlezer)")
+                }
+            } header: {
+                Text("SD-kaart op de Mac")
+            } footer: {
+                Text("Als de kaart in een kaartlezer zit, kan de app er direct naar schrijven. De app herkent hem aan de map \"Nintendo 3DS\".")
             }
 
             Section("Na het bouwen") {
-                Toggle("CIA uploaden", isOn: $model.uploadCia)
+                Picker("CIA", selection: $model.afterBuild) {
+                    ForEach(AfterBuild.allCases) { Text($0.label).tag($0) }
+                }
                 TextField("Map op SD-kaart", text: $model.ciaFolderOnSd)
-                    .disabled(!model.uploadCia)
-                Toggle("Bij NDS ook de .nds naar het SD-pad uploaden", isOn: $model.uploadNdsRom)
+                    .disabled(model.afterBuild != .ftp && model.afterBuild != .sdCard)
+                Toggle("Bij NDS ook de .nds op het SD-pad zetten", isOn: $model.uploadNdsRom)
             }
         }
         .formStyle(.grouped)

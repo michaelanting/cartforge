@@ -146,6 +146,15 @@ func run() async throws {
             fail("Onbekend: \(args[1])")
         }
 
+    case "fbi-install":
+        // injector fbi-install <file.cia>... --host 192.168.1.42 [--port 5000]
+        let files = args.dropFirst().prefix { !$0.hasPrefix("--") }.map { URL(fileURLWithPath: $0) }
+        guard !files.isEmpty, let host = value(after: "--host", in: args) else {
+            fail("injector fbi-install <file.cia>... --host <3DS-IP> [--port 5000]")
+        }
+        let port = value(after: "--port", in: args).flatMap(UInt16.init) ?? 5000
+        try await FbiInstall.install(files, host: host, port: port) { print($0) }
+
     case "verify":
         guard args.count >= 2 else { fail(usage) }
         let report = try CiaVerifier.verify(URL(fileURLWithPath: args[1]))
@@ -176,6 +185,7 @@ func run() async throws {
     }
 }
 
+setvbuf(stdout, nil, _IOLBF, 0)
 do {
     try await run()
 } catch {

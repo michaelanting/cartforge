@@ -18,6 +18,12 @@ struct BannerPreview: Equatable {
 struct BannerModelView: NSViewRepresentable {
     let preview: BannerPreview
 
+    final class Coordinator {
+        var shown: UUID?
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeNSView(context: Context) -> SCNView {
         let view = SCNView()
         view.backgroundColor = .clear
@@ -26,11 +32,15 @@ struct BannerModelView: NSViewRepresentable {
         view.autoenablesDefaultLighting = false
         view.rendersContinuously = true
         view.scene = scene()
+        context.coordinator.shown = preview.id
         return view
     }
 
     func updateNSView(_ view: SCNView, context: Context) {
+        // Rebuild only for a new preview, not for every layout pass.
+        guard context.coordinator.shown != preview.id else { return }
         view.scene = scene()
+        context.coordinator.shown = preview.id
     }
 
     private func scene() -> SCNScene {

@@ -35,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+        MainActor.assumeIsolated { QueueStore.restore(into: AppModel.shared) }
         // ROM paths as arguments, e.g. `open -a "NSUI for Mac" --args game.gba`.
         let paths = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-") }
         if !paths.isEmpty {
@@ -48,4 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        MainActor.assumeIsolated { QueueStore.save(AppModel.shared) }
+    }
 }

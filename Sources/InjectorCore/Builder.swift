@@ -205,6 +205,7 @@ public enum Builder {
         try fm.createDirectory(at: job.output.deletingLastPathComponent(), withIntermediateDirectories: true)
         if fm.fileExists(atPath: job.output.path) { try fm.removeItem(at: job.output) }
         try fm.moveItem(at: built, to: job.output)
+        IdRegistry.record(job.rom, id: job.uniqueId)
         log("Klaar: \(job.output.path)")
         return job.output
     }

@@ -25,9 +25,14 @@ New Super Ultimate Injector (NSUI). It shares no code with NSUI.
   (written into the donor's `config.ini`).
 - GBA: save type (detected), screen LUT, ghosting 0–255.
 - IPS patches for GB/GBC and GBA ROMs.
-- Upload to the 3DS over ftpd: the CIA to `/cias/`, the `.nds` of a forwarder to its SD path.
+- After a build: upload over ftpd, copy to a mounted SD card, or install straight away with FBI's
+  "Remote Install → Receive URLs over the network" (the app serves the CIA over HTTP).
+- The `.nds` of a forwarder goes to its SD path (ftpd or SD card).
+- The queue and every game's settings are kept between launches; unique IDs are remembered so
+  two games never share one.
 - Emulator saves: DS saves go next to the ROM in `saves/`; GBA and GB/GBC saves are converted
   and placed as a Checkpoint backup to restore on the console (GBA also in `sd:/gm9/in/`).
+  Saves can also be fetched back from the 3DS (ftpd or SD card) as emulator saves.
 
 ## Build
 
@@ -46,6 +51,7 @@ swift run injector info game.gba
 swift run injector build game.gba -o game.cia --art
 swift run injector preview game.gba /tmp/preview --art
 swift run injector verify game.cia
+swift run injector fbi-install game.cia --host 192.168.1.42
 swift run injector gb-template import "donor.cia"
 ```
 

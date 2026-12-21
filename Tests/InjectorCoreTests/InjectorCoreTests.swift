@@ -279,3 +279,60 @@ struct TextureTests {
         }
     }
 }
+
+struct TitleTests {
+    @Test(arguments: [
+        ("Pokemon - Emerald Version (USA, Europe)", "Pokémon Emerald Version", "Pokémon Emerald Version"),
+        ("Legend of Zelda, The - The Minish Cap (Europe) (En,Fr,De,Es,It)", "The Legend of Zelda",
+         "The Legend of Zelda: The Minish Cap"),
+        ("Metroid Fusion (USA)", "Metroid Fusion", "Metroid Fusion"),
+        ("Mario Kart - Super Circuit (USA)", "Mario Kart: Super Circuit", "Mario Kart: Super Circuit"),
+    ])
+    func makesReadableTitles(name: String, short: String, long: String) {
+        let titles = Titles.fromNoIntro(name)
+        #expect(titles.short == short)
+        #expect(titles.long == long)
+    }
+}
+
+struct SaveRoundTripTests {
+    private func card() throws -> SdCardAccess {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("Nintendo 3DS"), withIntermediateDirectories: true)
+        return SdCardAccess(root: root)
+    }
+
+    private func rom(_ system: GameSystem, _ name: String) -> RomInfo {
+        RomInfo(url: URL(fileURLWithPath: "/tmp/\(name)"), system: system, gameCode: "TEST",
+                titleLines: ["Test", "Test", ""], internalTitle: "TEST")
+    }
+
+    @Test func ndsSaveGoesBackAndForth() async throws {
+        let sd = try card()
+        let save = (0..<4096).map { UInt8($0 & 0xFF) }
+        let plan = try SaveTransfer.nds(save: save, romSdPath: "sd:/roms/nds/Game.nds")
+        try await SaveTransfer.put(plan, to: sd) { _ in }
+        let pulled = try await SaveTransfer.pull(rom: rom(.nds, "Game.nds"), uniqueId: 0xFF400,
+                                                 ndsSdPath: "sd:/roms/nds/Game.nds", gbaSaveType: nil, from: sd)
+        #expect(pulled.data == save)
+    }
+
+    @Test(arguments: [GbaSaveType.eeprom8K, .flash1MMacronixRtc])
+    func gbaSaveGoesBackAndForth(type: GbaSaveType) async throws {
+        let sd = try card()
+        let save = (0..<type.saveBytes).map { UInt8(($0 * 7) & 0xFF) }
+        let plan = try SaveTransfer.gba(save: save, saveType: type, uniqueId: 0xC1234, shortTitle: "Game")
+        try await SaveTransfer.put(plan, to: sd) { _ in }
+        let pulled = try await SaveTransfer.pull(rom: rom(.gba, "Game.gba"), uniqueId: 0xC1234, ndsSdPath: "",
+                                                 gbaSaveType: type, from: sd)
+        #expect(pulled.data == save)
+    }
+
+    @Test func missingCheckpointBackupIsExplained() async throws {
+        let sd = try card()
+        await #expect(throws: InjectorError.self) {
+            _ = try await SaveTransfer.pull(rom: rom(.gb, "Game.gbc"), uniqueId: 0xC0001, ndsSdPath: "",
+                                            gbaSaveType: nil, from: sd)
+        }
+    }
+}

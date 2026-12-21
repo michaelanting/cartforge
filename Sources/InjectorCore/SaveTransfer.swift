@@ -157,15 +157,68 @@ public enum SaveTransfer {
         }
     }
 
-    /// Uploads the plan's files to the 3DS.
-    public static func upload(_ plan: Plan, target: FtpUpload.Target, log: @escaping @Sendable (String) -> Void) async throws {
-        let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: temp) }
-        for (index, file) in plan.files.enumerated() {
-            let local = temp.appendingPathComponent("\(index).bin")
-            try writeFile(file.data, to: local)
-            try await FtpUpload.upload(local, to: file.sdPath, target: target, log: log)
+    /// Puts the plan's files on the SD card (over ftpd or on a mounted card).
+    public static func put(_ plan: Plan, to access: SdAccess, log: @escaping @Sendable (String) -> Void) async throws {
+        for file in plan.files { try await access.put(file.data, at: file.sdPath, log: log) }
+    }
+
+    // MARK: Back to the Mac
+
+    public struct Pulled: Sendable {
+        public var data: [UInt8]
+        public var fileName: String
+        public var notes: [String] = []
+    }
+
+    /// Fetches the game's current save from the SD card in emulator format.
+    public static func pull(rom: RomInfo, uniqueId: UInt32, ndsSdPath: String, gbaSaveType: GbaSaveType?,
+                            from access: SdAccess) async throws -> Pulled {
+        let base = rom.url.deletingPathExtension().lastPathComponent
+        switch rom.system {
+        case .nds:
+            let romPath = FtpUpload.remotePath(forSdPath: ndsSdPath)
+            let folder = (romPath as NSString).deletingLastPathComponent
+            let name = ((romPath as NSString).lastPathComponent as NSString).deletingPathExtension
+            let data = try await access.get("\(folder == "/" ? "" : folder)/saves/\(name).sav")
+            return Pulled(data: data, fileName: base + ".sav", notes: ["Uit saves/ naast de ROM (\(data.count) bytes)."])
+        case .gba, .gb:
+            let (folder, backup) = try await latestCheckpointBackup(uniqueId: uniqueId, access: access)
+            var pulled: Pulled
+            if rom.system == .gba {
+                var data = try await access.get("\(folder)/\(backup)/00000001.sav")
+                let type = gbaSaveType ?? .none
+                if type.rawValue <= GbaSaveType.eeprom64KLargeRom.rawValue {
+                    for block in stride(from: 0, to: data.count - data.count % 8, by: 8) { data[block..<(block + 8)].reverse() }
+                }
+                pulled = Pulled(data: data, fileName: base + ".sav")
+            } else {
+                let data = try await access.get("\(folder)/\(backup)/sav.dat")
+                pulled = Pulled(data: data, fileName: base + ".sav")
+                if data.count % 0x400 == 16 {
+                    pulled.data = Array(data.dropLast(16))
+                    pulled.notes.append("Klokgegevens van de VC weggelaten; de emulator zet de klok opnieuw.")
+                }
+            }
+            pulled.notes.insert("Uit Checkpoint-backup \"\(backup)\".", at: 0)
+            return pulled
         }
+    }
+
+    /// The title's Checkpoint folder and its newest backup (Checkpoint's own before ours).
+    static func latestCheckpointBackup(uniqueId: UInt32, access: SdAccess) async throws -> (String, String) {
+        let root = "/3ds/Checkpoint/saves"
+        let prefix = String(format: "0x%05X ", uniqueId)
+        let titles = (try? await access.list(root)) ?? []
+        guard let titleFolder = titles.first(where: { $0.uppercased().hasPrefix(prefix.uppercased()) })
+        else {
+            throw InjectorError("Geen Checkpoint-backups voor deze titel. Maak eerst in Checkpoint een backup (Backup) van de game.")
+        }
+        let folder = "\(root)/\(titleFolder)"
+        let backups = try await access.list(folder)
+        let own = backups.filter { !$0.hasPrefix("NSUI ") }.sorted()
+        guard let backup = own.last ?? backups.sorted().last else {
+            throw InjectorError("De Checkpoint-map van deze titel is leeg. Maak eerst een backup in Checkpoint.")
+        }
+        return (folder, backup)
     }
 }

@@ -65,9 +65,11 @@ final class GameItem: Identifiable {
 
     let id = UUID()
     let rom: RomInfo
-    var shortTitle: String { didSet { refreshPreviews() } }
-    var longTitle: String
-    var publisher: String
+    var shortTitle: String { didSet { schedulePreviews() } }
+    var longTitle: String { didSet { schedulePreviews() } }
+    var publisher: String { didSet { schedulePreviews() } }
+    private var previewTask: Task<Void, Never>?
+    private let restoring: Bool
     var uniqueIdText: String
     var iconImage: URL? { didSet { refreshPreviews() } }
     var bannerImage: URL? { didSet { refreshPreviews() } }
@@ -106,12 +108,14 @@ final class GameItem: Identifiable {
     var bannerPreview: NSImage?
     var previewError: String?
 
-    init(rom: RomInfo) {
+    /// `restoring`: the saved values follow, so the title is not replaced by the database name.
+    init(rom: RomInfo, restoring: Bool = false) {
         self.rom = rom
+        self.restoring = restoring
         shortTitle = rom.titleLines[0]
         longTitle = rom.titleLines[1]
         publisher = rom.titleLines[2]
-        uniqueIdText = String(format: "%05X", BuildJob.defaultUniqueId(for: rom))
+        uniqueIdText = String(format: "%05X", IdRegistry.suggestedId(for: rom))
         ndsSdPath = rom.system == .nds ? "sd:/roms/nds/\(rom.url.lastPathComponent)" : ""
         canForceDmg = rom.system == .gb && GbRom.canForceDmg(rom.url)
         // DS games look like DSiWare forwarders by default; the others get the 3D model.
@@ -142,6 +146,9 @@ final class GameItem: Identifiable {
     }
 
     var isBusy: Bool { status == .building || status == .uploading }
+
+    /// Another built game that already uses this unique ID (installing would replace it).
+    var idClash: String? { uniqueId.flatMap { IdRegistry.otherGame(using: $0, besides: rom) } }
 
     /// Why this game cannot be built yet, if anything stops it.
     var blocker: String? {
@@ -199,11 +206,12 @@ final class GameItem: Identifiable {
             match = found
             if let found {
                 // Use the official name when the user has not edited the title yet.
-                let official = found.name.map { RomInfo.displayName(URL(fileURLWithPath: $0 + ".x"), fallback: $0) } ?? ""
                 // DS banners carry good titles of their own; keep them.
-                if rom.system != .nds, shortTitle == rom.titleLines[0] && longTitle == rom.titleLines[1], !official.isEmpty {
-                    shortTitle = official
-                    longTitle = official
+                if rom.system != .nds, !restoring, let name = found.name,
+                   shortTitle == rom.titleLines[0] && longTitle == rom.titleLines[1] {
+                    let titles = Titles.fromNoIntro(name)
+                    shortTitle = titles.short
+                    longTitle = titles.long
                 }
                 if found.boxArt == nil { labelArt = found.titleScreen != nil ? .titleScreen : .snapshot }
                 if found.titleScreen == nil { iconArt = found.boxArt != nil ? .boxArt : .none }
@@ -215,6 +223,16 @@ final class GameItem: Identifiable {
 
     private var romIcon: [UInt8]? {
         rom.system == .nds ? try? NdsRom.icon(rom.url) : nil
+    }
+
+    /// Redraws the previews a moment after typing stops.
+    func schedulePreviews() {
+        previewTask?.cancel()
+        previewTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            self?.refreshPreviews()
+        }
     }
 
     func refreshPreviews() {
@@ -259,6 +277,19 @@ final class GameItem: Identifiable {
     }
 }
 
+enum AfterBuild: String, CaseIterable, Identifiable {
+    case nothing, ftp, fbi, sdCard
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .nothing: "Niets"
+        case .ftp: "Uploaden via ftpd"
+        case .fbi: "Installeren via FBI"
+        case .sdCard: "Kopiëren naar SD-kaart"
+        }
+    }
+}
+
 /// The queue, app-wide preferences and the build/upload flow.
 @MainActor
 @Observable
@@ -282,8 +313,14 @@ final class AppModel {
     var ftpPort: Int = UserDefaults.standard.object(forKey: "ftpPort") as? Int ?? 5000 {
         didSet { UserDefaults.standard.set(ftpPort, forKey: "ftpPort") }
     }
-    var uploadCia: Bool = UserDefaults.standard.bool(forKey: "uploadCia") {
-        didSet { UserDefaults.standard.set(uploadCia, forKey: "uploadCia") }
+    /// What happens with a CIA once it is built.
+    var afterBuild: AfterBuild = UserDefaults.standard.string(forKey: "afterBuild").flatMap(AfterBuild.init)
+        ?? (UserDefaults.standard.bool(forKey: "uploadCia") ? .ftp : .nothing) {
+        didSet { UserDefaults.standard.set(afterBuild.rawValue, forKey: "afterBuild") }
+    }
+    /// Root of the 3DS SD card when it is mounted (card reader).
+    var sdCardRoot: URL? = UserDefaults.standard.url(forKey: "sdCardRoot") ?? SdCardAccess.detect().first {
+        didSet { UserDefaults.standard.set(sdCardRoot, forKey: "sdCardRoot") }
     }
     var uploadNdsRom: Bool = UserDefaults.standard.object(forKey: "uploadNdsRom") as? Bool ?? true {
         didSet { UserDefaults.standard.set(uploadNdsRom, forKey: "uploadNdsRom") }
@@ -293,6 +330,25 @@ final class AppModel {
     }
 
     var ftpConfigured: Bool { !ftpHost.trimmingCharacters(in: .whitespaces).isEmpty }
+    var sdCardMounted: Bool { sdCardRoot.map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
+
+    /// Where saves and files go: the mounted SD card if there is one, else ftpd.
+    var sdAccess: SdAccess? {
+        if afterBuild == .sdCard || !ftpConfigured, sdCardMounted, let root = sdCardRoot { return SdCardAccess(root: root) }
+        if ftpConfigured { return FtpAccess(target: FtpUpload.Target(host: ftpHost, port: ftpPort)) }
+        if sdCardMounted, let root = sdCardRoot { return SdCardAccess(root: root) }
+        return nil
+    }
+
+    /// A short description of `afterBuild` for the detail view, or nil when it does nothing.
+    var afterBuildSummary: String? {
+        switch afterBuild {
+        case .nothing: nil
+        case .ftp: ftpConfigured ? "Na het bouwen naar \(ftpHost) uploaden (ftpd)" : nil
+        case .fbi: ftpConfigured ? "Na het bouwen installeren via FBI op \(ftpHost)" : nil
+        case .sdCard: sdCardMounted ? "Na het bouwen naar de SD-kaart \(sdCardRoot!.lastPathComponent) kopiëren" : nil
+        }
+    }
     var selected: GameItem? { items.first { $0.id == selection } }
     var isBuilding: Bool { items.contains { $0.isBusy } }
     var buildable: [GameItem] { items.filter { $0.blocker == nil && !$0.isBusy } }
@@ -317,12 +373,14 @@ final class AppModel {
         }
         if let last { selection = last.id }
         if !errors.isEmpty { alert = errors.joined(separator: "\n") }
+        QueueStore.save(self)
     }
 
     func remove(_ item: GameItem) {
         guard !item.isBusy else { return }
         items.removeAll { $0.id == item.id }
         if selection == item.id { selection = items.first?.id }
+        QueueStore.save(self)
     }
 
     func outputURL(for item: GameItem) -> URL {
@@ -336,6 +394,7 @@ final class AppModel {
         Task {
             // One at a time: makerom and the FTP link do not gain from parallel runs.
             for item in queue { await build(item) }
+            QueueStore.save(self)
         }
     }
 
@@ -346,17 +405,33 @@ final class AppModel {
         let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
         do {
             let cia = try await Builder.build(job, log: log)
-            if ftpConfigured && (uploadCia || (item.rom.system == .nds && uploadNdsRom)) {
-                item.status = .uploading
-                let target = FtpUpload.Target(host: ftpHost, port: ftpPort)
-                if uploadCia {
-                    let folder = ciaFolderOnSd.hasSuffix("/") ? ciaFolderOnSd : ciaFolderOnSd + "/"
-                    try await FtpUpload.upload(cia, to: folder + cia.lastPathComponent, target: target, log: log)
+            item.status = .uploading
+            switch afterBuild {
+            case .nothing:
+                break
+            case .ftp, .sdCard:
+                guard let access: SdAccess = afterBuild == .sdCard
+                    ? (sdCardMounted ? sdCardRoot.map { SdCardAccess(root: $0) } : nil)
+                    : (ftpConfigured ? FtpAccess(target: FtpUpload.Target(host: ftpHost, port: ftpPort)) : nil)
+                else {
+                    log(afterBuild == .sdCard ? "SD-kaart niet gevonden; niets gekopieerd." : "Geen 3DS-adres ingesteld.")
+                    break
                 }
+                let folder = ciaFolderOnSd.hasSuffix("/") ? ciaFolderOnSd : ciaFolderOnSd + "/"
+                try await access.put(cia, at: folder + cia.lastPathComponent, log: log)
                 if item.rom.system == .nds && uploadNdsRom {
-                    try await FtpUpload.upload(item.rom.url, to: FtpUpload.remotePath(forSdPath: job.ndsSdPath),
-                                               target: target, log: log)
+                    try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: job.ndsSdPath), log: log)
                 }
+            case .fbi:
+                if item.rom.system == .nds && uploadNdsRom {
+                    if sdCardMounted, let root = sdCardRoot {
+                        try await SdCardAccess(root: root).put(item.rom.url, at: FtpUpload.remotePath(forSdPath: job.ndsSdPath),
+                                                               log: log)
+                    } else {
+                        log("Let op: zet de .nds zelf op \(job.ndsSdPath) (via ftpd of de SD-kaart); FBI installeert alleen de CIA.")
+                    }
+                }
+                try await FbiInstall.install([cia], host: ftpHost, log: log)
             }
             item.status = .done(cia)
         } catch {
@@ -365,7 +440,49 @@ final class AppModel {
         }
     }
 
-    /// Converts the item's emulator save and puts it on the 3DS (FTP) or in a chosen folder.
+    /// Installs a built CIA with FBI's remote install.
+    func installViaFbi(_ item: GameItem) {
+        guard case .done(let cia) = item.status else { return }
+        item.status = .uploading
+        let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
+        Task {
+            do {
+                try await FbiInstall.install([cia], host: ftpHost, log: log)
+            } catch {
+                item.log.append("Fout: \(error.localizedDescription)")
+                alert = error.localizedDescription
+            }
+            item.status = .done(cia)
+        }
+    }
+
+    /// Fetches the game's save from the 3DS and saves it on the Mac in emulator format.
+    func pullSave(_ item: GameItem) {
+        guard let access = sdAccess, let uniqueId = item.uniqueId else { return }
+        item.savingBusy = true
+        item.saveResult = nil
+        Task {
+            do {
+                let type = item.rom.system == .gba
+                    ? try item.gbaSave ?? item.detectedSave ?? GbaSaveType.detect(Array(Data(contentsOf: item.rom.url))) : nil
+                let pulled = try await SaveTransfer.pull(rom: item.rom, uniqueId: uniqueId, ndsSdPath: item.ndsSdPath,
+                                                         gbaSaveType: type, from: access)
+                let panel = NSSavePanel()
+                panel.nameFieldStringValue = pulled.fileName
+                panel.message = "Waar wil je de save bewaren?"
+                if panel.runModal() == .OK, let url = panel.url {
+                    try Data(pulled.data).write(to: url)
+                    item.saveResult = SaveResult(ok: true, message: "Save opgehaald van \(access.label): \(url.lastPathComponent)",
+                                                 notes: pulled.notes)
+                }
+            } catch {
+                item.saveResult = SaveResult(ok: false, message: error.localizedDescription)
+            }
+            item.savingBusy = false
+        }
+    }
+
+    /// Converts the item's emulator save and puts it on the 3DS (FTP or SD card) or in a chosen folder.
     func transferSave(_ item: GameItem, upload: Bool) {
         guard let saveURL = item.emulatorSave, let uniqueId = item.uniqueId else { return }
         var exportFolder: URL?
@@ -380,7 +497,7 @@ final class AppModel {
         }
         item.savingBusy = true
         item.saveResult = nil
-        let target = FtpUpload.Target(host: ftpHost, port: ftpPort)
+        let access = sdAccess
         Task {
             do {
                 let save = try Array(Data(contentsOf: saveURL))
@@ -398,10 +515,12 @@ final class AppModel {
                 let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
                 if let exportFolder {
                     try SaveTransfer.export(plan, to: exportFolder)
+                } else if let access {
+                    try await SaveTransfer.put(plan, to: access, log: log)
                 } else {
-                    try await SaveTransfer.upload(plan, target: target, log: log)
+                    throw InjectorError("Stel ftpd in of koppel de SD-kaart (Instellingen → 3DS-verbinding).")
                 }
-                let where_ = exportFolder.map { "naar \($0.lastPathComponent)" } ?? "naar je 3DS"
+                let where_ = exportFolder.map { "naar \($0.lastPathComponent)" } ?? "naar \(access?.label ?? "je 3DS")"
                 item.saveResult = SaveResult(ok: true, message: "Save gekopieerd \(where_): "
                     + plan.files.map(\.sdPath).joined(separator: ", "), notes: plan.notes, steps: plan.steps)
             } catch {

@@ -43,10 +43,15 @@ struct GameDetailView: View {
                             .frame(width: 80)
                             .foregroundStyle(item.uniqueId == nil ? .red : .primary)
                         Button("Standaard") {
-                            item.uniqueIdText = String(format: "%05X", BuildJob.defaultUniqueId(for: item.rom))
+                            item.uniqueIdText = String(format: "%05X", IdRegistry.suggestedId(for: item.rom))
                         }
                         .controlSize(.small)
                     }
+                }
+                if let other = item.idClash {
+                    Label("Dit ID is al gebruikt door \(other). Installeren vervangt die titel.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
                 }
                 LabeledContent("Productcode", value: "CTR-H-\(item.rom.gameCode)")
             }
@@ -59,8 +64,8 @@ struct GameDetailView: View {
                     Button(model.outputFolder.lastPathComponent) { model.chooseOutputFolder() }
                         .buttonStyle(.link)
                 }
-                if model.ftpConfigured && (model.uploadCia || (item.rom.system == .nds && model.uploadNdsRom)) {
-                    Label("Na het bouwen naar \(model.ftpHost) uploaden", systemImage: "wifi")
+                if let summary = model.afterBuildSummary {
+                    Label(summary, systemImage: model.afterBuild == .sdCard ? "sdcard" : "wifi")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -241,6 +246,13 @@ private struct SaveSection: View {
         Section {
             ArtRow(title: "Emulator-save", detail: ".sav, .srm of .dsv", url: $item.emulatorSave,
                    kinds: ["sav", "srm", "dsv", "sa1", "saveram"])
+            LabeledContent {
+                Button("Haal save op…") { model.pullSave(item) }
+                    .disabled(model.sdAccess == nil || item.savingBusy || item.uniqueId == nil)
+            } label: {
+                Text("Save van de 3DS")
+                Text(model.sdAccess.map { "Van \($0.label), als emulator-save" } ?? "Stel ftpd in of koppel de SD-kaart")
+            }
             if item.emulatorSave != nil {
                 HStack {
                     if item.savingBusy { ProgressView().controlSize(.small) }
@@ -248,8 +260,8 @@ private struct SaveSection: View {
                     Button("Exporteer naar map…") { model.transferSave(item, upload: false) }
                     Button("Zet op 3DS") { model.transferSave(item, upload: true) }
                         .buttonStyle(.glassProminent)
-                        .disabled(!model.ftpConfigured)
-                        .help(model.ftpConfigured ? "Upload via ftpd" : "Stel eerst ftpd in bij Instellingen")
+                        .disabled(model.sdAccess == nil)
+                        .help(model.sdAccess?.label ?? "Stel ftpd in of koppel de SD-kaart (Instellingen)")
                 }
                 .disabled(item.savingBusy || item.uniqueId == nil)
             }
@@ -453,7 +465,7 @@ private struct NdsOptionsSection: View {
                 Text("ROM op SD-kaart")
                 Text("De forwarder start de game vanaf dit pad")
             }
-            if model.ftpConfigured && model.uploadNdsRom {
+            if model.afterBuild != .nothing && model.uploadNdsRom {
                 Label("De .nds wordt na het bouwen naar dit pad geüpload", systemImage: "arrow.up.circle")
                     .foregroundStyle(.secondary)
             } else {
@@ -489,6 +501,10 @@ private struct BuildFooter: View {
                     Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Button("Toon in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                    if model.ftpConfigured && model.afterBuild != .fbi {
+                        Button("Installeer via FBI") { model.installViaFbi(item) }
+                            .help("Open op je 3DS FBI → Remote Install → Receive URLs over the network")
+                    }
                 case .failed(let message):
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.title3)
                     Text(message).font(.callout).lineLimit(3)

@@ -1,0 +1,114 @@
+import Foundation
+
+/// Files on the 3DS's SD card: over ftpd, or on the card itself when it is mounted on the Mac.
+/// Paths are SD paths starting with "/", e.g. "/cias/game.cia".
+public protocol SdAccess: Sendable {
+    var label: String { get }
+    func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void) async throws
+    func list(_ folder: String) async throws -> [String]
+    func get(_ sdPath: String) async throws -> [UInt8]
+}
+
+extension SdAccess {
+    public func put(_ data: [UInt8], at sdPath: String, log: @escaping @Sendable (String) -> Void) async throws {
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try writeFile(data, to: temp)
+        defer { try? FileManager.default.removeItem(at: temp) }
+        try await put(temp, at: sdPath, log: log)
+    }
+}
+
+/// The SD card mounted on the Mac (a card reader), identified by its root folder.
+public struct SdCardAccess: SdAccess {
+    public let root: URL
+    public init(root: URL) { self.root = root }
+    public var label: String { "SD-kaart \(root.lastPathComponent)" }
+
+    private func url(_ sdPath: String) -> URL { root.appendingPathComponent(String(sdPath.drop { $0 == "/" })) }
+
+    public func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void) async throws {
+        let target = url(sdPath)
+        log("Kopiëren naar \(label): \(sdPath)…")
+        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
+        try FileManager.default.copyItem(at: local, to: target)
+        log("Gekopieerd: \(sdPath)")
+    }
+
+    public func list(_ folder: String) async throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: url(folder).path).filter { !$0.hasPrefix(".") }
+    }
+
+    public func get(_ sdPath: String) async throws -> [UInt8] { try readFile(url(sdPath)) }
+
+    /// Mounted volumes that look like a 3DS SD card (they have a "Nintendo 3DS" folder).
+    public static func detect() -> [URL] {
+        let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil,
+                                                            options: [.skipHiddenVolumes]) ?? []
+        return volumes.filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent("Nintendo 3DS").path) }
+    }
+}
+
+/// ftpd on the 3DS, through the system's curl.
+public struct FtpAccess: SdAccess {
+    public let target: FtpUpload.Target
+    public init(target: FtpUpload.Target) { self.target = target }
+    public var label: String { "3DS (\(target.host))" }
+
+    public func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void) async throws {
+        try await FtpUpload.upload(local, to: sdPath, target: target, log: log)
+    }
+
+    public func list(_ folder: String) async throws -> [String] {
+        let path = folder.hasSuffix("/") ? folder : folder + "/"
+        let output = try await curl(["--list-only", url(path)])
+        return String(decoding: output, as: UTF8.self).split(whereSeparator: \.isNewline)
+            .map { String($0).trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && $0 != "." && $0 != ".." }
+    }
+
+    public func get(_ sdPath: String) async throws -> [UInt8] { try await curl([url(sdPath)]) }
+
+    private func url(_ sdPath: String) -> String {
+        let encoded = sdPath.split(separator: "/", omittingEmptySubsequences: false).map {
+            String($0).addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? String($0)
+        }.joined(separator: "/")
+        return "ftp://\(target.host):\(target.port)\(encoded.hasPrefix("/") ? encoded : "/" + encoded)"
+    }
+
+    private func curl(_ arguments: [String]) async throws -> [UInt8] {
+        try await withCheckedThrowingContinuation { continuation in
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
+            process.arguments = ["--silent", "--show-error", "--connect-timeout", "8", "--user", "anonymous:"] + arguments
+            let output = Pipe(), errors = Pipe()
+            process.standardOutput = output
+            process.standardError = errors
+            let collected = DataBox()
+            output.fileHandleForReading.readabilityHandler = { collected.append($0.availableData) }
+            process.terminationHandler = { process in
+                output.fileHandleForReading.readabilityHandler = nil
+                collected.append(output.fileHandleForReading.readDataToEndOfFile())
+                let message = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                if process.terminationStatus == 0 {
+                    continuation.resume(returning: collected.bytes)
+                } else if process.terminationStatus == 78 || process.terminationStatus == 9 {
+                    continuation.resume(throwing: InjectorError("Niet gevonden op de 3DS."))
+                } else {
+                    continuation.resume(throwing: InjectorError(
+                        "FTP mislukt (curl \(process.terminationStatus)): \(message.trimmingCharacters(in: .whitespacesAndNewlines))"))
+                }
+            }
+            do { try process.run() } catch {
+                continuation.resume(throwing: InjectorError("Kan curl niet starten: \(error.localizedDescription)"))
+            }
+        }
+    }
+}
+
+private final class DataBox: @unchecked Sendable {
+    private var data = Data()
+    private let lock = NSLock()
+    func append(_ chunk: Data) { lock.lock(); data.append(chunk); lock.unlock() }
+    var bytes: [UInt8] { lock.lock(); defer { lock.unlock() }; return Array(data) }
+}
