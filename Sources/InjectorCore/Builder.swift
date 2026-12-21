@@ -7,16 +7,29 @@ public struct BuildJob: Sendable {
     /// Short title, long title, publisher, as shown on the HOME Menu.
     public var titleLines: [String]
     public var uniqueId: UInt32
+    /// The user's own icon image; else the DS ROM icon, `iconArt`, or a generated icon.
     public var iconImage: URL?
+    /// Art for the icon when there is no own image and no DS ROM icon (e.g. a title screen).
+    public var iconArt: URL?
+    /// Box art, title screen or own image: the cartridge label, or the whole banner for `.image`.
     public var bannerImage: URL?
+    public var bannerStyle: BannerStyle = .cartridge
     /// Output .cia file.
     public var output: URL
     // GBA
     public var gbaSaveType: GbaSaveType?  // nil = detect
     public var gbaScreen: GbaScreen = .vc
-    public var gbaGhosting: GbaGhosting = .default
+    /// LCD ghosting blend, 0-254 (lower blends more of the previous frame) or 255 for none.
+    public var gbaGhosting: UInt8 = GbaGhosting.default.value
+    // GB/GBC
+    public var gbOptions = GbOptions()
     // NDS: where the ROM sits on the SD card, e.g. sd:/roms/nds/game.nds.
     public var ndsSdPath: String = ""
+    // All systems
+    /// IPS patch applied to the ROM before it is injected (GB/GBC and GBA).
+    public var ipsPatch: URL?
+    /// WAV or OGG played with the banner; the system's default when nil.
+    public var bannerSound: URL?
 
     public init(rom: RomInfo, output: URL) {
         self.rom = rom
@@ -53,14 +66,9 @@ public enum Builder {
         let title = job.titleLines.first.flatMap { $0.isEmpty ? nil : $0 } ?? job.rom.internalTitle
 
         log("Icoon maken…")
-        let icon: CGImage
-        if let iconImage = job.iconImage {
-            icon = try Art.icon(from: Art.loadImage(iconImage))
-        } else if system == .nds, let pixels = try? NdsRom.icon(job.rom.url) {
-            icon = try Art.icon(fromNdsRgba: pixels)
-        } else {
-            icon = try Art.generatedIcon(title: title, system: system)
-        }
+        let icon = try Art.renderIcon(system: system, title: title, custom: job.iconImage,
+                                      romIcon: system == .nds ? try? NdsRom.icon(job.rom.url) : nil,
+                                      art: job.iconArt)
         try Art.pngData(icon).write(to: folder.appendingPathComponent("icon.png"))
 
         log("SMDH maken…")
@@ -75,16 +83,23 @@ public enum Builder {
         try await Tools.run("bannertool", smdhArguments + ["-o", "output.smdh"], in: folder)
 
         log("Banner maken…")
-        let banner = try job.bannerImage.map { try Art.banner(from: Art.loadImage($0)) }
-            ?? Art.generatedBanner(title: title, system: system, icon: icon)
+        let banner = try Art.renderBanner(style: job.bannerStyle, system: system, isColor: job.rom.isColor,
+                                          title: title, art: job.bannerImage, icon: icon)
         try Art.pngData(banner).write(to: folder.appendingPathComponent("banner.png"))
-        let sound = folder.appendingPathComponent("sound.wav")
-        if system == .nds {
-            try fm.copyItem(at: Tools.directory().appendingPathComponent("nds/dsboot.wav"), to: sound)
+        let soundName: String
+        if let custom = job.bannerSound {
+            soundName = "sound." + (custom.pathExtension.lowercased() == "ogg" ? "ogg" : "wav")
+            try fm.copyItem(at: custom, to: folder.appendingPathComponent(soundName))
+            log("Bannergeluid: \(custom.lastPathComponent)")
+        } else if system == .nds {
+            soundName = "sound.wav"
+            try fm.copyItem(at: Tools.directory().appendingPathComponent("nds/dsboot.wav"),
+                            to: folder.appendingPathComponent(soundName))
         } else {
-            try writeFile(SilentWav.data(), to: sound)
+            soundName = "sound.wav"
+            try writeFile(SilentWav.data(), to: folder.appendingPathComponent(soundName))
         }
-        try await Tools.run("bannertool", ["makebanner", "-i", "banner.png", "-a", "sound.wav", "-o", "banner.bin"],
+        try await Tools.run("bannertool", ["makebanner", "-i", "banner.png", "-a", soundName, "-o", "banner.bin"],
                             in: folder)
         let bannerBin = try readFile(folder.appendingPathComponent("banner.bin"))
         let smdh = try readFile(folder.appendingPathComponent("output.smdh"))
@@ -96,13 +111,13 @@ public enum Builder {
         switch system {
         case .gba:
             let template = try await GbaTemplate.ensure(at: AppPaths.gbaTemplate, log: log)
-            let rom = try readFile(job.rom.url)
+            let rom = try loadRom(job, log: log)
             try GbaFooter.checkRomSize(rom.count)
             if !GbaFooter.headerValid(rom) {
                 log("Let op: de checksum van de ROM-header klopt niet (corrupte ROM of ROM-hack).")
             }
             let saveType = job.gbaSaveType ?? GbaSaveType.detect(rom)
-            log("Save-type: \(saveType.label); scherm: \(job.gbaScreen.label); ghosting: \(job.gbaGhosting.label)")
+            log("Save-type: \(saveType.label); scherm: \(job.gbaScreen.label); ghosting: \(job.gbaGhosting)")
             let cxi = try gbaCxi(rom: rom, saveType: saveType, screen: job.gbaScreen, ghosting: job.gbaGhosting,
                                  banner: bannerBin, smdh: smdh, template: template, uniqueId: job.uniqueId,
                                  gameCode: job.rom.gameCode)
@@ -110,15 +125,21 @@ public enum Builder {
 
         case .gb:
             let template = try GbVcTemplate.load(from: AppPaths.gbTemplate)
-            let rom = try readFile(job.rom.url)
+            var rom = try loadRom(job, log: log)
+            if job.gbOptions.forceDmg {
+                let forced = GbRom.forcingDmg(rom)
+                log(forced == rom ? "GB-modus: niet mogelijk, deze game draait alleen op een GBC." : "GB-modus: aan")
+                rom = forced
+            }
             try GbRom.checkRomSize(rom.count)
             if !GbRom.headerValid(rom) {
                 log("Let op: de checksum van de ROM-header klopt niet (corrupte ROM of ROM-hack).")
             }
             let ramSize = GbRom.ramSize(rom)
             log("Cartridge-RAM: \(ramSize) bytes; savedata: \(gbSaveDataSize(template.exheader, ramSize: ramSize)) bytes")
+            if let palette = job.gbOptions.palette { log("Palet: \(palette.name)") }
             let cxi = try gbCxi(rom: rom, banner: bannerBin, smdh: smdh, template: template,
-                                uniqueId: job.uniqueId, gameCode: job.rom.gameCode)
+                                uniqueId: job.uniqueId, gameCode: job.rom.gameCode, options: job.gbOptions)
             try await wrapCxi(cxi, in: folder, log: log)
 
         case .nds:
@@ -156,7 +177,7 @@ public enum Builder {
     }
 
     /// The GBA VC CXI: the ROM plus AGB_FIRM footer as ExeFS .code, banner, SMDH and template.
-    static func gbaCxi(rom: [UInt8], saveType: GbaSaveType, screen: GbaScreen, ghosting: GbaGhosting,
+    static func gbaCxi(rom: [UInt8], saveType: GbaSaveType, screen: GbaScreen, ghosting: UInt8,
                        banner: [UInt8], smdh: [UInt8], template: GbaTemplate, uniqueId: UInt32,
                        gameCode: String) throws -> [UInt8] {
         let titleId = Ncch.titleId(uniqueId: uniqueId)
@@ -170,10 +191,13 @@ public enum Builder {
 
     /// The GB/GBC VC CXI: the donor's emulator and RomFS with this ROM in place of its game.
     static func gbCxi(rom: [UInt8], banner: [UInt8], smdh: [UInt8], template: GbVcTemplate, uniqueId: UInt32,
-                      gameCode: String) throws -> [UInt8] {
+                      gameCode: String, options: GbOptions = GbOptions()) throws -> [UInt8] {
         let titleId = Ncch.titleId(uniqueId: uniqueId)
         var files = template.files
         files[template.romName] = rom
+        if options.changesConfig, let config = files["/config.ini"] {
+            files["/config.ini"] = VcConfig.apply(options, to: config)
+        }
         // A game without patches; Pokémon titles ship link-cable patches that fit only them.
         let patchName = "/" + (template.romName as NSString).lastPathComponent + ".patch"
         files[patchName] = Array(";Format Sample\r\n;no patches for this game\r\n".utf8)
@@ -184,6 +208,14 @@ public enum Builder {
                                          ("logo", template.logo)])
         return try Ncch.buildNcch(titleId: titleId, productCode: "CTR-H-\(sanitizedCode(gameCode))",
                                   exheader: exheader, exefs: exefs, romFs: try RomFs.build(files))
+    }
+
+    /// The ROM with the job's IPS patch applied.
+    private static func loadRom(_ job: BuildJob, log: (String) -> Void) throws -> [UInt8] {
+        let rom = try readFile(job.rom.url)
+        guard let patch = job.ipsPatch else { return rom }
+        log("IPS-patch toepassen: \(patch.lastPathComponent)")
+        return try Ips.apply(readFile(patch), to: rom)
     }
 
     private static func wrapCxi(_ cxi: [UInt8], in folder: URL, log: (String) -> Void) async throws {

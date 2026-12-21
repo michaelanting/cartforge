@@ -6,7 +6,9 @@ Gebruik:
   injector build <rom> [-o out.cia] [--icon png] [--banner png] [--title "Titel"]
                        [--publisher "Uitgever"] [--uid 0xC1234] [--sd-path sd:/roms/nds/x.nds]
                        [--save auto|0..15] [--screen vc|bright|corrected]
-                       [--ghosting off|light|default|strong]
+                       [--ghosting off|light|default|strong|0-255] [--ips patch.ips]
+                       [--sound banner.wav] [--art] [--banner-style cartridge|card|image] [--gb-mode] [--palette dmg|pocket|...]
+                       [--no-dark-filter] [--no-motion-blur]
   injector info <rom>
   injector verify <file.cia>
   injector gba-template download|import <donor.cia>|remove|status
@@ -48,6 +50,26 @@ func run() async throws {
         if let icon = value(after: "--icon", in: args) { job.iconImage = URL(fileURLWithPath: icon) }
         if let banner = value(after: "--banner", in: args) { job.bannerImage = URL(fileURLWithPath: banner) }
         if let sdPath = value(after: "--sd-path", in: args) { job.ndsSdPath = sdPath }
+        if let ips = value(after: "--ips", in: args) { job.ipsPatch = URL(fileURLWithPath: ips) }
+        if let sound = value(after: "--sound", in: args) { job.bannerSound = URL(fileURLWithPath: sound) }
+        if let style = value(after: "--banner-style", in: args) {
+            guard let parsed = BannerStyle(rawValue: style) else { fail("Ongeldige --banner-style: \(style)") }
+            job.bannerStyle = parsed
+        }
+        if args.contains("--art"), let match = await ArtDatabase.lookup(info) {
+            print("Herkend: \(match.name)")
+            if job.bannerImage == nil { job.bannerImage = match.boxArt ?? match.titleScreen }
+            job.iconArt = match.titleScreen ?? match.boxArt
+        }
+        if args.contains("--gb-mode") { job.gbOptions.forceDmg = true }
+        if let palette = value(after: "--palette", in: args) {
+            guard let preset = GbPalette.presets.first(where: { $0.id == palette }) else {
+                fail("Onbekend palet: \(palette). Kies uit: \(GbPalette.presets.map(\.id).joined(separator: ", "))")
+            }
+            job.gbOptions.palette = preset
+        }
+        if args.contains("--no-dark-filter") { job.gbOptions.darkFilter = false }
+        if args.contains("--no-motion-blur") { job.gbOptions.motionBlur = false }
         if let uid = value(after: "--uid", in: args) {
             guard let parsed = UInt32(uid.replacingOccurrences(of: "0x", with: ""), radix: 16) else {
                 fail("Ongeldige --uid: \(uid)")
@@ -63,11 +85,37 @@ func run() async throws {
             job.gbaScreen = parsed
         }
         if let ghosting = value(after: "--ghosting", in: args) {
-            guard let parsed = GbaGhosting(rawValue: ghosting) else { fail("Ongeldig --ghosting: \(ghosting)") }
-            job.gbaGhosting = parsed
+            if let parsed = GbaGhosting(rawValue: ghosting) {
+                job.gbaGhosting = parsed.value
+            } else if let value = UInt8(ghosting) {
+                job.gbaGhosting = value
+            } else {
+                fail("Ongeldig --ghosting: \(ghosting)")
+            }
         }
         let url = try await Builder.build(job) { print($0) }
         print(url.path)
+
+    case "preview":
+        // Writes the banner and icon PNGs the build would use, for checking art.
+        guard args.count >= 3 else { fail("injector preview <rom> <out-folder> [--art] [--banner-style s]") }
+        let info = try RomInfo.read(URL(fileURLWithPath: args[1]))
+        let out = URL(fileURLWithPath: args[2], isDirectory: true)
+        try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        var art: URL?, iconArt: URL?
+        if args.contains("--art"), let match = await ArtDatabase.lookup(info) {
+            print("Herkend: \(match.name)")
+            art = match.boxArt ?? match.titleScreen
+            iconArt = match.titleScreen ?? match.boxArt
+        }
+        let style = value(after: "--banner-style", in: args).flatMap(BannerStyle.init) ?? .cartridge
+        let romIcon = info.system == .nds ? try? NdsRom.icon(info.url) : nil
+        let icon = try Art.renderIcon(system: info.system, title: info.titleLines[0], custom: nil, romIcon: romIcon, art: iconArt)
+        let banner = try Art.renderBanner(style: style, system: info.system, isColor: info.isColor,
+                                          title: info.titleLines[0], art: art, icon: icon)
+        try Art.pngData(icon).write(to: out.appendingPathComponent("icon.png"))
+        try Art.pngData(banner).write(to: out.appendingPathComponent("banner.png"))
+        print(out.path)
 
     case "verify":
         guard args.count >= 2 else { fail(usage) }

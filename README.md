@@ -10,9 +10,25 @@ New Super Ultimate Injector (NSUI). It shares no code with NSUI.
 | GBA | AGB_FIRM: ROM + footer as ExeFS `.code` | Nothing: the template is downloaded (SHA-256 pinned), or import your own GBA VC donor |
 | NDS | YANBF forwarder that boots the ROM from the SD card via nds-bootstrap | The ROM on the SD card, plus a one-time SD setup |
 
+## Features
+
+- A queue: drop several ROMs, edit each, build one or all.
+- Recognition by checksum in libretro's No-Intro database; box art, title screen and in-game
+  shots from libretro-thumbnails (DS also GameTDB). The official name fills in the title.
+- Banner styles: a drawn cartridge of the system with the art as label, a card, or a full image.
+  Own icon, label, banner and banner sound (WAV/OGG).
+- GB/GBC: DMG palettes, play a dual-mode GBC game as Game Boy, dimming filter and motion blur
+  (written into the donor's `config.ini`).
+- GBA: save type (detected), screen LUT, ghosting 0–255.
+- IPS patches for GB/GBC and GBA ROMs.
+- Upload to the 3DS over ftpd: the CIA to `/cias/`, the `.nds` of a forwarder to its SD path.
+- Emulator saves: DS saves go next to the ROM in `saves/`; GBA and GB/GBC saves are converted
+  and placed as a Checkpoint backup to restore on the console (GBA also in `sd:/gm9/in/`).
+
 ## Build
 
-Needs macOS 14+ and the Command Line Tools (Xcode works too).
+Needs macOS 26+ and the Command Line Tools; Xcode is used when installed (it also compiles the
+Liquid Glass app icon).
 
 ```bash
 scripts/fetch-tools.sh     # makerom, bannertool (built from source), YANBF files → Vendor/tools
@@ -23,7 +39,8 @@ During development: `swift build`, `swift test`, and the CLI:
 
 ```bash
 swift run injector info game.gba
-swift run injector build game.gba -o game.cia
+swift run injector build game.gba -o game.cia --art
+swift run injector preview game.gba /tmp/preview --art
 swift run injector verify game.cia
 swift run injector gb-template import "donor.cia"
 ```

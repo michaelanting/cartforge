@@ -4,19 +4,22 @@ import SwiftUI
 @main
 struct NSUIMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    private let model = InjectModel.shared
+    private let model = AppModel.shared
 
     var body: some Scene {
         Window("NSUI for Mac", id: "main") {
-            InjectView(model: model)
-                .frame(minWidth: 780, minHeight: 560)
+            ContentView(model: model)
+                .frame(minWidth: 900, minHeight: 620)
         }
+        .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Open ROM…") {
-                    if let url = chooseFile(["gb", "gbc", "gba", "nds"], message: "Kies een ROM") { model.load(url) }
-                }
-                .keyboardShortcut("o")
+                Button("ROMs toevoegen…") { model.openRoms() }
+                    .keyboardShortcut("o")
+            }
+            CommandGroup(after: .sidebar) {
+                Button(model.showsLog ? "Verberg log" : "Toon log") { model.showsLog.toggle() }
+                    .keyboardShortcut("l", modifiers: [.command, .option])
             }
         }
 
@@ -32,16 +35,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
-        // A ROM path as argument, e.g. `open -a "NSUI for Mac" --args game.gba`.
-        if let path = CommandLine.arguments.dropFirst().first(where: { !$0.hasPrefix("-") }) {
-            Task { @MainActor in InjectModel.shared.load(URL(fileURLWithPath: path)) }
+        // ROM paths as arguments, e.g. `open -a "NSUI for Mac" --args game.gba`.
+        let paths = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-") }
+        if !paths.isEmpty {
+            Task { @MainActor in AppModel.shared.add(paths.map { URL(fileURLWithPath: $0) }) }
         }
     }
 
     /// Files dropped on the Dock icon or opened with "Open With".
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let url = urls.first else { return }
-        Task { @MainActor in InjectModel.shared.load(url) }
+        Task { @MainActor in AppModel.shared.add(urls) }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

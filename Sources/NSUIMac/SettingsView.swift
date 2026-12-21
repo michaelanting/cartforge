@@ -2,8 +2,7 @@ import AppKit
 import InjectorCore
 import SwiftUI
 
-/// Settings screen state. SwiftUI's @State is a macro that needs Xcode's plugin, so plain
-/// @Observable state keeps the app buildable with only the Command Line Tools.
+/// Settings screen state that is not a preference (status and messages).
 @MainActor
 @Observable
 final class SettingsModel {
@@ -13,9 +12,45 @@ final class SettingsModel {
     var busy = false
     var message: String?
     var messageIsError = false
+    var ftpStatus: String?
+    var ftpOk = false
+    var checkingFtp = false
+
+    func refresh() {
+        gbaInstalled = GbaTemplate.isInstalled()
+        gbInstalled = GbVcTemplate.isInstalled()
+    }
+
+    func run(_ action: @escaping () async throws -> Void) {
+        busy = true
+        message = nil
+        Task {
+            do {
+                try await action()
+                message = "Gelukt."
+                messageIsError = false
+            } catch {
+                message = error.localizedDescription
+                messageIsError = true
+            }
+            refresh()
+            busy = false
+        }
+    }
 }
 
 struct SettingsView: View {
+    var body: some View {
+        TabView {
+            Tab("Templates", systemImage: "shippingbox") { TemplatesPane() }
+            Tab("3DS-verbinding", systemImage: "wifi") { ConnectionPane(model: AppModel.shared) }
+            Tab("Nintendo DS", systemImage: "rectangle.split.1x2") { DsPane() }
+        }
+        .frame(width: 560, height: 470)
+    }
+}
+
+private struct TemplatesPane: View {
     @Bindable private var state = SettingsModel.shared
 
     var body: some View {
@@ -23,19 +58,20 @@ struct SettingsView: View {
             Section {
                 status(state.gbaInstalled)
                 HStack {
-                    Button("Downloaden") { run { try await GbaTemplate.download() } }
+                    Button("Downloaden") { state.run { try await GbaTemplate.download() } }
                     Button("Importeer donor…") {
                         if let url = chooseFile(["cia", "cxi", "app"], message: "Kies een ontsleutelde GBA VC-CIA") {
-                            run { try GbaTemplate.importDonor(url) }
+                            state.run { try GbaTemplate.importDonor(url) }
                         }
                     }
-                    Button("Verwijder", role: .destructive) { run { try GbaTemplate.remove() } }
+                    Spacer()
+                    Button("Verwijder", role: .destructive) { state.run { try GbaTemplate.remove() } }
                         .disabled(!state.gbaInstalled)
                 }
-                Text("GBA-titels draaien in AGB_FIRM en hebben geen emulator nodig, alleen een kleine template (exheader, logo, lege RomFS). Downloaden haalt de vastgepinde kopie van vcoven op en controleert de SHA-256.")
-                    .font(.caption).foregroundStyle(.secondary)
             } header: {
                 Text("GBA-template")
+            } footer: {
+                Text("GBA-games draaien in de ingebouwde GBA-modus van de 3DS en hebben alleen een kleine template nodig. Downloaden haalt een vaste kopie op en controleert de SHA-256.")
             }
 
             Section {
@@ -43,68 +79,117 @@ struct SettingsView: View {
                 HStack {
                     Button("Importeer donor…") {
                         if let url = chooseFile(["cia", "cxi", "app"], message: "Kies een ontsleutelde GBC VC-CIA") {
-                            run { try GbVcTemplate.importDonor(url) }
+                            state.run { try GbVcTemplate.importDonor(url) }
                         }
                     }
-                    Button("Verwijder", role: .destructive) { run { try GbVcTemplate.remove() } }
+                    Spacer()
+                    Button("Verwijder", role: .destructive) { state.run { try GbVcTemplate.remove() } }
                         .disabled(!state.gbInstalled)
                 }
-                Text("Gebruik een Game Boy Color Virtual Console-game die je bezit. Exporteer hem op je 3DS met GodMode9: Title manager → de game → Build CIA (standard). De emulator daaruit speelt ook Game Boy-games.")
-                    .font(.caption).foregroundStyle(.secondary)
             } header: {
                 Text("GB/GBC-donor")
+            } footer: {
+                Text("Een Game Boy Color Virtual Console-game die je bezit, geëxporteerd met GodMode9 (Title manager → de game → Build CIA (standard)). De emulator daarin speelt ook Game Boy-games.")
             }
 
+            if let message = state.message {
+                Label(message, systemImage: state.messageIsError ? "xmark.octagon.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(state.messageIsError ? .red : .green)
+            }
+        }
+        .formStyle(.grouped)
+        .disabled(state.busy)
+        .onAppear { state.refresh() }
+    }
+
+    private func status(_ installed: Bool) -> some View {
+        Label(installed ? "Geïnstalleerd" : "Niet geïnstalleerd",
+              systemImage: installed ? "checkmark.circle.fill" : "circle.dashed")
+            .foregroundStyle(installed ? .green : .secondary)
+    }
+}
+
+private struct ConnectionPane: View {
+    @Bindable var model: AppModel
+    @Bindable private var state = SettingsModel.shared
+
+    var body: some View {
+        Form {
             Section {
-                Text("""
-                Eenmalig op je 3DS/SD-kaart:
-                1. Installeer bootstrap.cia (YANBF) met FBI.
-                2. Pak de DS Game Forwarder pack van RocketRobz uit op de root van je SD-kaart.
-                3. Zet de .nds-ROM op het pad dat je in de app invult.
-                """)
-                .font(.callout)
+                TextField("IP-adres", text: $model.ftpHost, prompt: Text("bijv. 192.168.1.42"))
+                TextField("Poort", value: $model.ftpPort, format: .number.grouping(.never))
+                HStack {
+                    Button("Test verbinding") {
+                        state.checkingFtp = true
+                        state.ftpStatus = nil
+                        let target = FtpUpload.Target(host: model.ftpHost, port: model.ftpPort)
+                        Task {
+                            let error = await FtpUpload.check(target)
+                            state.ftpOk = error == nil
+                            state.ftpStatus = error ?? "Verbonden met ftpd."
+                            state.checkingFtp = false
+                        }
+                    }
+                    .disabled(!model.ftpConfigured || state.checkingFtp)
+                    if state.checkingFtp { ProgressView().controlSize(.small) }
+                    if let status = state.ftpStatus {
+                        Label(status, systemImage: state.ftpOk ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                            .foregroundStyle(state.ftpOk ? .green : .red)
+                            .lineLimit(2)
+                    }
+                }
+            } header: {
+                Text("ftpd op je 3DS")
+            } footer: {
+                Text("Start ftpd op je 3DS; het IP-adres en de poort staan bovenin het scherm.")
+            }
+
+            Section("Na het bouwen") {
+                Toggle("CIA uploaden", isOn: $model.uploadCia)
+                TextField("Map op SD-kaart", text: $model.ciaFolderOnSd)
+                    .disabled(!model.uploadCia)
+                Toggle("Bij NDS ook de .nds naar het SD-pad uploaden", isOn: $model.uploadNdsRom)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct DsPane: View {
+    var body: some View {
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 10) {
+                    step(1, "Installeer bootstrap.cia met FBI.")
+                    step(2, "Pak de DS Game Forwarder pack uit op de root van je SD-kaart.")
+                    step(3, "Zet elke .nds op het SD-pad dat je in de app invult, of laat de app hem uploaden.")
+                }
+                .padding(.vertical, 4)
                 HStack {
                     Button("Toon bootstrap.cia in Finder") {
                         if let url = try? Tools.directory().appendingPathComponent("nds/bootstrap.cia") {
                             NSWorkspace.shared.activateFileViewerSelecting([url])
                         }
                     }
-                    Link("DS Game Forwarder pack", destination: URL(string: "https://github.com/RocketRobz/NTR_Forwarder/releases")!)
+                    Link("DS Game Forwarder pack",
+                         destination: URL(string: "https://github.com/RocketRobz/NTR_Forwarder/releases")!)
                 }
             } header: {
-                Text("Nintendo DS-forwarders")
-            }
-
-            if let message = state.message {
-                Text(message).foregroundStyle(state.messageIsError ? .red : .green).font(.callout)
+                Text("Eenmalige setup")
+            } footer: {
+                Text("DS-games draaien via nds-bootstrap in de DS-modus van de 3DS, op volle snelheid. Saves staan als .sav naast de ROM op de SD-kaart.")
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520)
-        .disabled(state.busy)
     }
 
-    private func status(_ installed: Bool) -> some View {
-        Label(installed ? "Geïnstalleerd" : "Niet geïnstalleerd",
-              systemImage: installed ? "checkmark.circle.fill" : "xmark.circle")
-            .foregroundStyle(installed ? .green : .secondary)
-    }
-
-    private func run(_ action: @escaping () async throws -> Void) {
-        state.busy = true
-        state.message = nil
-        Task {
-            do {
-                try await action()
-                state.message = "Gelukt."
-                state.messageIsError = false
-            } catch {
-                state.message = error.localizedDescription
-                state.messageIsError = true
-            }
-            state.gbaInstalled = GbaTemplate.isInstalled()
-            state.gbInstalled = GbVcTemplate.isInstalled()
-            state.busy = false
+    private func step(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("\(number)")
+                .font(.callout.weight(.bold))
+                .frame(width: 22, height: 22)
+                .glassEffect(.regular.tint(.accentColor), in: .circle)
+            Text(text)
         }
     }
 }

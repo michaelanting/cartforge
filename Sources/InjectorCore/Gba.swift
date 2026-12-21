@@ -108,9 +108,11 @@ public enum GbaScreen: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Ghosting presets; the footer takes any value 0-254, or 255 for none.
 public enum GbaGhosting: String, CaseIterable, Identifiable, Sendable {
     case off, light, `default`, strong
     public var id: String { rawValue }
+    public var value: UInt8 { UInt8(blend) }
     var blend: UInt32 {
         switch self {
         case .off: 0xFF
@@ -155,14 +157,14 @@ enum GbaFooter {
     }
 
     static func buildCode(rom: [UInt8], saveType: GbaSaveType, screen: GbaScreen,
-                          ghosting: GbaGhosting) throws -> [UInt8] {
+                          ghosting: UInt8) throws -> [UInt8] {
         try checkRomSize(rom.count)
         let romSize = (rom.count + 0xF) & ~0xF
         var code = rom + [UInt8](zeros: romSize - rom.count + footerSize)
         let footer = romSize
         code.putWords([0, UInt32(romSize), UInt32(saveType.rawValue), 0xFFFF], at: footer)
         code.putWords(saveType.usesLargeTiming ? timing1M64K : timing512K4K, at: footer + 0x10)
-        code.putWords([ghosting.blend], at: footer + 0x20)
+        code.putWords([UInt32(ghosting)], at: footer + 0x20)
         // RGB-interleaved output LUT. Plain presets scale like official titles; "corrected"
         // maps input gamma 2.2 to output gamma 1.54 (agb_edit's default).
         let brightness = screen == .vc ? 0.7 : 1.0

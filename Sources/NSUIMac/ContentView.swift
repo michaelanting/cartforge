@@ -1,0 +1,245 @@
+import AppKit
+import InjectorCore
+import SwiftUI
+
+struct ContentView: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        NavigationSplitView {
+            Sidebar(model: model)
+                .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 340)
+        } detail: {
+            if let item = model.selected {
+                GameDetailView(item: item, model: model)
+                    .id(item.id)
+            } else {
+                EmptyQueueView(model: model)
+            }
+        }
+        .inspector(isPresented: $model.showsLog) {
+            LogInspector(item: model.selected)
+                .inspectorColumnWidth(min: 260, ideal: 320, max: 480)
+        }
+        .toolbar { toolbar }
+        .onDrop(of: [.fileURL], isTargeted: $model.dropTargeted) { providers in
+            loadURLs(providers) { model.add($0) }
+            return true
+        }
+        .overlay {
+            if model.dropTargeted { DropHighlight() }
+        }
+        .alert("Niet alles kon worden geopend", isPresented: Binding(
+            get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.alert ?? "")
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button("ROM toevoegen", systemImage: "plus") { model.openRoms() }
+                .help("ROMs toevoegen (⌘O)")
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            if model.items.count > 1 {
+                Button("Alles bouwen", systemImage: "square.stack.3d.up") { model.build(model.items) }
+                    .disabled(model.buildable.isEmpty || model.isBuilding)
+                    .help("Bouw alle ROMs in de lijst")
+            }
+            Button {
+                if let item = model.selected { model.build([item]) }
+            } label: {
+                Label("Bouw CIA", systemImage: "hammer.fill")
+            }
+            .buttonStyle(.glassProminent)
+            .disabled(model.selected?.blocker != nil || model.selected?.isBusy != false)
+            .help(model.selected?.blocker ?? "Bouw de CIA (⌘B)")
+            .keyboardShortcut("b", modifiers: .command)
+        }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) {
+            Button("Log", systemImage: "sidebar.trailing") { model.showsLog.toggle() }
+                .help("Log tonen of verbergen")
+        }
+    }
+}
+
+// MARK: - Sidebar
+
+private struct Sidebar: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        List(selection: $model.selection) {
+            if !model.items.isEmpty {
+                Section("Wachtrij") {
+                    ForEach(model.items) { item in
+                        GameRow(item: item)
+                            .tag(item.id)
+                            .contextMenu {
+                                Button("Bouw CIA") { model.build([item]) }
+                                    .disabled(item.blocker != nil || item.isBusy)
+                                if case .done(let url) = item.status {
+                                    Button("Toon in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                                }
+                                Button("Toon ROM in Finder") {
+                                    NSWorkspace.shared.activateFileViewerSelecting([item.rom.url])
+                                }
+                                Divider()
+                                Button("Verwijder uit lijst", role: .destructive) { model.remove(item) }
+                                    .disabled(item.isBusy)
+                            }
+                    }
+                    .onDelete { offsets in
+                        for item in offsets.map({ model.items[$0] }) { model.remove(item) }
+                    }
+                }
+            }
+        }
+        .overlay {
+            if model.items.isEmpty {
+                ContentUnavailableView {
+                    Label("Geen ROMs", systemImage: "tray")
+                } description: {
+                    Text("Sleep ROMs hierheen")
+                }
+            }
+        }
+        .onDeleteCommand {
+            if let item = model.selected { model.remove(item) }
+        }
+    }
+}
+
+private struct GameRow: View {
+    let item: GameItem
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Group {
+                if let icon = item.iconPreview {
+                    Image(nsImage: icon).interpolation(.none).resizable()
+                } else {
+                    Color.secondary.opacity(0.2)
+                }
+            }
+            .frame(width: 32, height: 32)
+            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.displayTitle).lineLimit(1)
+                Text(item.rom.system.shortLabel).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 4)
+            StatusBadge(status: item.status, blocked: item.blocker != nil)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+struct StatusBadge: View {
+    let status: GameItem.Status
+    let blocked: Bool
+
+    var body: some View {
+        switch status {
+        case .building, .uploading:
+            ProgressView().controlSize(.small)
+        case .done:
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .failed:
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        case .idle:
+            if blocked {
+                Image(systemName: "exclamationmark.circle").foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+// MARK: - Empty state
+
+private struct EmptyQueueView: View {
+    let model: AppModel
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Sleep een ROM hierheen", systemImage: "arrow.down.doc")
+        } description: {
+            Text("Game Boy, Game Boy Color, Game Boy Advance of Nintendo DS (.gb, .gbc, .gba, .nds). Je kunt ook meerdere tegelijk toevoegen.")
+        } actions: {
+            Button("Kies ROMs…") { model.openRoms() }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+        }
+    }
+}
+
+private struct DropHighlight: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 3, dash: [10, 6]))
+            .padding(6)
+            .allowsHitTesting(false)
+    }
+}
+
+// MARK: - Log
+
+private struct LogInspector: View {
+    let item: GameItem?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let item, !item.log.isEmpty {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(Array(item.log.enumerated()), id: \.offset) { index, line in
+                                Text(line)
+                                    .font(.callout.monospaced())
+                                    .foregroundStyle(line.hasPrefix("Fout") ? .red : .primary)
+                                    .textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .id(index)
+                            }
+                        }
+                        .padding()
+                    }
+                    .onChange(of: item.log.count) { proxy.scrollTo(item.log.count - 1, anchor: .bottom) }
+                }
+            } else {
+                ContentUnavailableView("Nog geen log", systemImage: "text.alignleft",
+                                       description: Text("Bouw een CIA om de stappen hier te zien."))
+            }
+        }
+    }
+}
+
+extension GameSystem {
+    var shortLabel: String {
+        switch self {
+        case .gb: "Game Boy (Color)"
+        case .gba: "Game Boy Advance"
+        case .nds: "Nintendo DS"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .gb: Color(red: 0.42, green: 0.36, blue: 0.75)
+        case .gba: Color(red: 0.33, green: 0.27, blue: 0.68)
+        case .nds: Color(red: 0.40, green: 0.45, blue: 0.52)
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .gb: "gamecontroller"
+        case .gba: "gamecontroller.fill"
+        case .nds: "rectangle.split.1x2"
+        }
+    }
+}

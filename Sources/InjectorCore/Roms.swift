@@ -33,6 +33,9 @@ public struct RomInfo: Sendable {
     public let titleLines: [String]
     public let internalTitle: String
 
+    /// A Game Boy Color game (for the cartridge color); false for other systems.
+    public var isColor: Bool { system == .gb && gameCode != "DMGH" }
+
     public static func read(_ url: URL) throws -> RomInfo {
         guard let system = GameSystem.from(fileExtension: url.pathExtension) else {
             throw InjectorError("Onbekend ROM-type: .\(url.pathExtension). Gebruik .gb, .gbc, .gba of .nds.")
@@ -45,7 +48,7 @@ public struct RomInfo: Sendable {
     }
 
     /// The file name without extension, tidied: "Game (USA) [!]" becomes "Game".
-    static func displayName(_ url: URL, fallback: String) -> String {
+    public static func displayName(_ url: URL, fallback: String) -> String {
         var name = url.deletingPathExtension().lastPathComponent
         name = name.replacingOccurrences(of: #"\s*[\(\[][^\)\]]*[\)\]]"#, with: "", options: .regularExpression)
         name = name.replacingOccurrences(of: "_", with: " ").trimmingCharacters(in: .whitespaces)
@@ -72,7 +75,7 @@ private func readRange(_ url: URL, offset: Int, count: Int) throws -> [UInt8] {
 }
 
 /// Game Boy and Game Boy Color cartridge header (Pan Docs "The Cartridge Header").
-enum GbRom {
+public enum GbRom {
     static let minRomSize = 0x150
     static let maxRomSize = 8 * 1024 * 1024
     private static let ramBytes = [0, 0x800, 0x2000, 0x8000, 0x20000, 0x10000]

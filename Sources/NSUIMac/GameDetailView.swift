@@ -1,0 +1,488 @@
+import AppKit
+import InjectorCore
+import SwiftUI
+
+struct GameDetailView: View {
+    @Bindable var item: GameItem
+    @Bindable var model: AppModel
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        Form {
+            Section {
+                HomeMenuPreview(item: item)
+                    .listRowInsets(EdgeInsets())
+            }
+
+            Section("HOME Menu") {
+                TextField("Titel", text: $item.shortTitle)
+                TextField("Lange titel", text: $item.longTitle, prompt: Text(item.shortTitle))
+                TextField("Uitgever", text: $item.publisher)
+            }
+
+            LookSection(item: item)
+
+            switch item.rom.system {
+            case .gba: GbaOptionsSection(item: item)
+            case .gb: GbOptionsSection(item: item, openSettings: { openSettings() })
+            case .nds: NdsOptionsSection(item: item, model: model)
+            }
+
+            SaveSection(item: item, model: model)
+
+            Section("Geavanceerd") {
+                if item.rom.system != .nds {
+                    ArtRow(title: "IPS-patch", detail: "op de ROM vóór het injecteren", url: $item.ipsPatch, kinds: ["ips"])
+                }
+                LabeledContent("Unique ID") {
+                    HStack(spacing: 8) {
+                        TextField("Unique ID", text: $item.uniqueIdText)
+                            .labelsHidden()
+                            .font(.body.monospaced())
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 80)
+                            .foregroundStyle(item.uniqueId == nil ? .red : .primary)
+                        Button("Standaard") {
+                            item.uniqueIdText = String(format: "%05X", BuildJob.defaultUniqueId(for: item.rom))
+                        }
+                        .controlSize(.small)
+                    }
+                }
+                LabeledContent("Productcode", value: "CTR-H-\(item.rom.gameCode)")
+            }
+
+            Section("Uitvoer") {
+                LabeledContent("Bestand") {
+                    Text(model.outputURL(for: item).lastPathComponent).foregroundStyle(.secondary)
+                }
+                LabeledContent("Map") {
+                    Button(model.outputFolder.lastPathComponent) { model.chooseOutputFolder() }
+                        .buttonStyle(.link)
+                }
+                if model.ftpConfigured && (model.uploadCia || (item.rom.system == .nds && model.uploadNdsRom)) {
+                    Label("Na het bouwen naar \(model.ftpHost) uploaden", systemImage: "wifi")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            BuildFooter(item: item, model: model)
+        }
+        .formStyle(.grouped)
+        .navigationTitle(item.displayTitle)
+        .navigationSubtitle(item.rom.url.lastPathComponent)
+    }
+
+    private var imageTypes: [String] { ["png", "jpg", "jpeg", "gif", "bmp", "tiff", "heic", "webp"] }
+}
+
+// MARK: - HOME Menu preview
+
+/// The top screen as the HOME Menu shows the selected title: banner above, icon tile below.
+private struct HomeMenuPreview: View {
+    let item: GameItem
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [item.rom.system.tint.opacity(0.55), item.rom.system.tint.opacity(0.15)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            VStack(spacing: 14) {
+                if let banner = item.bannerPreview {
+                    Image(nsImage: banner)
+                        .interpolation(.high)
+                        .resizable()
+                        .aspectRatio(2, contentMode: .fit)
+                        .frame(maxWidth: 360)
+                        .shadow(color: .black.opacity(0.25), radius: 10, y: 6)
+                        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                            loadURLs(providers) { if let url = $0.first { item.bannerImage = url } }
+                            return true
+                        }
+                        .help("Sleep een afbeelding hierheen voor de banner")
+                }
+                HStack(spacing: 12) {
+                    if let icon = item.iconPreview {
+                        Image(nsImage: icon)
+                            .interpolation(.none)
+                            .resizable()
+                            .frame(width: 56, height: 56)
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                                loadURLs(providers) { if let url = $0.first { item.iconImage = url } }
+                                return true
+                            }
+                            .help("Sleep een afbeelding hierheen voor het icoon")
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.longTitle.isEmpty ? item.displayTitle : item.longTitle)
+                            .font(.headline).lineLimit(2)
+                        if !item.publisher.isEmpty {
+                            Text(item.publisher).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    SystemBadge(system: item.rom.system, code: item.rom.gameCode)
+                }
+                .padding(12)
+                .frame(maxWidth: 360)
+                .glassEffect(.regular, in: .rect(cornerRadius: 18))
+            }
+            .padding(.vertical, 22)
+            .padding(.horizontal)
+            if let error = item.previewError {
+                Text(error).font(.caption).foregroundStyle(.red).padding(6)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+            }
+        }
+    }
+}
+
+private struct SystemBadge: View {
+    let system: GameSystem
+    let code: String
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Label(system == .gb ? "GB/GBC" : system == .gba ? "GBA" : "NDS", systemImage: system.symbol)
+                .font(.caption.weight(.semibold))
+            Text(code).font(.caption2.monospaced()).foregroundStyle(.secondary)
+        }
+    }
+}
+
+// MARK: - Look
+
+private struct LookSection: View {
+    @Bindable var item: GameItem
+
+    private var imageTypes: [String] { ["png", "jpg", "jpeg", "gif", "bmp", "tiff", "heic", "webp"] }
+
+    var body: some View {
+        Section {
+            Picker("Banner", selection: $item.bannerStyle) {
+                ForEach(BannerStyle.allCases) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            if item.bannerImage == nil, item.match?.hasArt == true, item.bannerStyle != .card {
+                Picker(item.bannerStyle == .cartridge ? "Label" : "Afbeelding", selection: $item.labelArt) {
+                    ForEach(ArtChoice.allCases.filter { $0 == .none || item.art($0) != nil }) { Text($0.label).tag($0) }
+                }
+            }
+            if item.rom.system != .nds, item.iconImage == nil, item.match?.hasArt == true {
+                Picker("Icoon", selection: $item.iconArt) {
+                    ForEach(ArtChoice.allCases.filter { $0 == .none || item.art($0) != nil }) { choice in
+                        Text(choice == .none ? "Gegenereerd" : choice.label).tag(choice)
+                    }
+                }
+            }
+            ArtRow(title: "Eigen icoon", detail: item.rom.system == .nds ? "anders het icoon uit de ROM" : "48 × 48",
+                   url: $item.iconImage, kinds: imageTypes)
+            ArtRow(title: item.bannerStyle == .cartridge ? "Eigen label" : "Eigen banner",
+                   detail: item.bannerStyle == .cartridge ? "afbeelding op de cartridge" : "256 × 128",
+                   url: $item.bannerImage, kinds: imageTypes)
+            ArtRow(title: "Bannergeluid", detail: item.rom.system == .nds ? "standaard DS-geluid" : "standaard stil",
+                   url: $item.bannerSound, kinds: ["wav", "ogg"])
+        } header: {
+            HStack {
+                Text("Uiterlijk")
+                Spacer()
+                if item.lookingUp {
+                    ProgressView().controlSize(.mini)
+                    Text("Zoeken in database…").font(.caption).foregroundStyle(.secondary)
+                } else if let match = item.match {
+                    Label(match.name, systemImage: "checkmark.seal.fill")
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                } else if item.lookupDone {
+                    Button("Opnieuw zoeken") { item.lookUpArt() }
+                        .font(.caption).buttonStyle(.link)
+                }
+            }
+        } footer: {
+            if item.lookupDone && item.match == nil {
+                Text("Niet gevonden in de No-Intro-database (libretro). Kies zelf een afbeelding, of gebruik de stijl Kaart.")
+            }
+        }
+    }
+}
+
+// MARK: - Save import
+
+private struct SaveSection: View {
+    @Bindable var item: GameItem
+    let model: AppModel
+
+    var body: some View {
+        Section {
+            ArtRow(title: "Emulator-save", detail: ".sav, .srm of .dsv", url: $item.emulatorSave,
+                   kinds: ["sav", "srm", "dsv", "sa1", "saveram"])
+            if item.emulatorSave != nil {
+                HStack {
+                    if item.savingBusy { ProgressView().controlSize(.small) }
+                    Spacer()
+                    Button("Exporteer naar map…") { model.transferSave(item, upload: false) }
+                    Button("Zet op 3DS") { model.transferSave(item, upload: true) }
+                        .buttonStyle(.glassProminent)
+                        .disabled(!model.ftpConfigured)
+                        .help(model.ftpConfigured ? "Upload via ftpd" : "Stel eerst ftpd in bij Instellingen")
+                }
+                .disabled(item.savingBusy || item.uniqueId == nil)
+            }
+            if let result = item.saveResult {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label(result.message, systemImage: result.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                        .foregroundStyle(result.ok ? .green : .red)
+                    ForEach(result.notes, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
+                    if !result.steps.isEmpty {
+                        Text("Op je 3DS:").font(.callout.weight(.semibold)).padding(.top, 4)
+                        ForEach(Array(result.steps.enumerated()), id: \.offset) { index, step in
+                            Text("\(index + 1). \(step)").font(.callout)
+                        }
+                    }
+                }
+                .textSelection(.enabled)
+            }
+        } header: {
+            Text("Save overzetten")
+        } footer: {
+            switch item.rom.system {
+            case .nds: Text("Gaat naar de map saves/ naast de ROM op je SD-kaart; nds-bootstrap gebruikt hem direct.")
+            case .gba: Text("Wordt omgezet naar het save-type van deze CIA en als Checkpoint-backup klaargezet. Installeer eerst de CIA.")
+            case .gb: Text("Wordt omgezet naar sav.dat en als Checkpoint-backup klaargezet. Installeer eerst de CIA.")
+            }
+        }
+    }
+}
+
+// MARK: - File rows
+
+/// A row for an optional file: its name with "Kies…" and a reset, and drop support.
+private struct ArtRow: View {
+    let title: String
+    let detail: String
+    @Binding var url: URL?
+    let kinds: [String]
+
+    var body: some View {
+        LabeledContent {
+            HStack(spacing: 6) {
+                if let url {
+                    Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+                    Button("Wis", systemImage: "xmark.circle.fill") { self.url = nil }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(.secondary)
+                }
+                Button("Kies…") {
+                    if let chosen = chooseFile(kinds, message: title) { url = chosen }
+                }
+            }
+        } label: {
+            Text(title)
+            Text(url == nil ? detail : "eigen bestand")
+        }
+        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            loadURLs(providers) { urls in
+                if let first = urls.first(where: { kinds.contains($0.pathExtension.lowercased()) }) { url = first }
+            }
+            return true
+        }
+    }
+}
+
+// MARK: - System options
+
+private struct GbaOptionsSection: View {
+    @Bindable var item: GameItem
+
+    var body: some View {
+        Section {
+            Picker("Save-type", selection: $item.gbaSave) {
+                Text("Automatisch\(item.detectedSave.map { " · \($0.label)" } ?? "")").tag(GbaSaveType?.none)
+                Divider()
+                ForEach(GbaSaveType.allCases) { Text($0.label).tag(GbaSaveType?.some($0)) }
+            }
+            Picker("Scherm", selection: $item.gbaScreen) {
+                ForEach(GbaScreen.allCases) { Text($0.label).tag($0) }
+            }
+            LabeledContent {
+                HStack {
+                    Slider(value: $item.gbaGhosting, in: 0...255, step: 1) {
+                        Text("Ghosting")
+                    } minimumValueLabel: {
+                        Text("Sterk").font(.caption)
+                    } maximumValueLabel: {
+                        Text("Uit").font(.caption)
+                    }
+                    .labelsHidden()
+                    Text("\(Int(item.gbaGhosting))").monospacedDigit().foregroundStyle(.secondary).frame(width: 32)
+                }
+            } label: {
+                Text("Ghosting")
+                Text("Naijlen van het vorige beeld, zoals op een echt GBA-scherm")
+            }
+            if !GbaTemplate.isInstalled() {
+                Label("De GBA-template wordt bij de eerste build gedownload.", systemImage: "arrow.down.circle")
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Game Boy Advance")
+        }
+    }
+}
+
+private struct GbOptionsSection: View {
+    @Bindable var item: GameItem
+    let openSettings: () -> Void
+
+    var body: some View {
+        Section {
+            if !GbVcTemplate.isInstalled() {
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Geen GB/GBC-donor geïmporteerd", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text("De Virtual Console-emulator is van Nintendo en zit niet in de app. Importeer een GBC Virtual Console-game die je bezit.")
+                        .font(.callout).foregroundStyle(.secondary)
+                    Button("Open Instellingen", action: openSettings)
+                }
+            }
+            LabeledContent {
+                PaletteChooser(selection: $item.gbOptions.palette)
+            } label: {
+                Text("Kleurpalet")
+                Text("Voor Game Boy-games zonder kleur")
+            }
+            if item.canForceDmg {
+                Toggle(isOn: $item.gbOptions.forceDmg) {
+                    Text("Als Game Boy spelen")
+                    Text("Deze GBC-game draait ook op een gewone Game Boy; speel hem met het palet")
+                }
+            }
+            Picker("Scherm", selection: Binding(get: { item.gbOptions.darkFilter }, set: { item.gbOptions.darkFilter = $0 })) {
+                Text("Zoals donor").tag(Bool?.none)
+                Text("Gedimd (officieel)").tag(Bool?.some(true))
+                Text("Helder").tag(Bool?.some(false))
+            }
+            Picker("Bewegingsonscherpte", selection: Binding(get: { item.gbOptions.motionBlur },
+                                                             set: { item.gbOptions.motionBlur = $0 })) {
+                Text("Zoals donor").tag(Bool?.none)
+                Text("Aan").tag(Bool?.some(true))
+                Text("Uit").tag(Bool?.some(false))
+            }
+        } header: {
+            Text("Game Boy / Color")
+        }
+    }
+}
+
+/// Palette swatches: "donor" plus the presets.
+private struct PaletteChooser: View {
+    @Binding var selection: GbPalette?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            chip(nil, help: "Zoals donor")
+            ForEach(GbPalette.presets) { chip($0, help: $0.name) }
+        }
+    }
+
+    private func chip(_ palette: GbPalette?, help: String) -> some View {
+        let selected = selection == palette
+        return Button {
+            selection = palette
+        } label: {
+            Group {
+                if let palette {
+                    HStack(spacing: 0) {
+                        ForEach(0..<4, id: \.self) { index in
+                            let color = palette.colors[index]
+                            Color(red: Double(color.r) / 31, green: Double(color.g) / 31, blue: Double(color.b) / 31)
+                        }
+                    }
+                } else {
+                    Image(systemName: "shippingbox").font(.caption).frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.quaternary)
+                }
+            }
+            .frame(width: 34, height: 20)
+            .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.15), lineWidth: selected ? 2 : 1))
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+}
+
+private struct NdsOptionsSection: View {
+    @Bindable var item: GameItem
+    let model: AppModel
+
+    var body: some View {
+        Section {
+            LabeledContent {
+                TextField("SD-pad", text: $item.ndsSdPath)
+                    .labelsHidden()
+                    .font(.body.monospaced())
+            } label: {
+                Text("ROM op SD-kaart")
+                Text("De forwarder start de game vanaf dit pad")
+            }
+            if model.ftpConfigured && model.uploadNdsRom {
+                Label("De .nds wordt na het bouwen naar dit pad geüpload", systemImage: "arrow.up.circle")
+                    .foregroundStyle(.secondary)
+            } else {
+                Label("Zet de .nds zelf op dit pad, of stel ftpd in bij Instellingen", systemImage: "info.circle")
+                    .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Nintendo DS-forwarder")
+        } footer: {
+            Text("De game draait in de DS-modus van de 3DS via nds-bootstrap. Eenmalig nodig: bootstrap.cia en de DS Game Forwarder pack (zie Instellingen).")
+        }
+    }
+}
+
+// MARK: - Footer
+
+private struct BuildFooter: View {
+    let item: GameItem
+    let model: AppModel
+
+    var body: some View {
+        Section {
+            HStack(spacing: 12) {
+                switch item.status {
+                case .building:
+                    ProgressView().controlSize(.small)
+                    Text(item.log.last ?? "Bouwen…").foregroundStyle(.secondary).lineLimit(1)
+                case .uploading:
+                    ProgressView().controlSize(.small)
+                    Text(item.log.last ?? "Uploaden…").foregroundStyle(.secondary).lineLimit(1)
+                case .done(let url):
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.title3)
+                    Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                    Spacer()
+                    Button("Toon in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                case .failed(let message):
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.title3)
+                    Text(message).font(.callout).lineLimit(3)
+                    Spacer()
+                    Button("Log") { model.showsLog = true }
+                case .idle:
+                    if let blocker = item.blocker {
+                        Label(blocker, systemImage: "info.circle").foregroundStyle(.secondary)
+                    }
+                }
+                if case .done = item.status {} else { Spacer() }
+                Button {
+                    model.build([item])
+                } label: {
+                    Text(item.status == .idle ? "Bouw CIA" : "Opnieuw bouwen").frame(minWidth: 90)
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .disabled(item.blocker != nil || item.isBusy)
+            }
+            .padding(.vertical, 4)
+        }
+    }
+}

@@ -41,7 +41,7 @@ struct GbaTests {
     ])
     func buildsCodeFooter(screen: GbaScreen, ghosting: GbaGhosting, sha256: String) throws {
         let code = try GbaFooter.buildCode(rom: Self.footerRom(), saveType: .flash1MMacronixRtc,
-                                           screen: screen, ghosting: ghosting)
+                                           screen: screen, ghosting: ghosting.value)
         #expect(code.sha256.hex == sha256)
     }
 
@@ -53,7 +53,7 @@ struct GbaTests {
                                    logo: Array(String(repeating: "LOGO", count: 16).utf8))
         let rom = Self.footerRom()
         let cxi = try Builder.gbaCxi(rom: rom, saveType: GbaSaveType.detect(rom), screen: .corrected,
-                                     ghosting: .default, banner: Array("CBMD".utf8) + (0..<60).map { UInt8($0) },
+                                     ghosting: GbaGhosting.default.value, banner: Array("CBMD".utf8) + (0..<60).map { UInt8($0) },
                                      smdh: Array("SMDH".utf8) + (0..<100).map { UInt8($0) }, template: template,
                                      uniqueId: 0xFF401, gameCode: "BTSE")
         #expect(cxi.sha256.hex == "61f0a605f5081e0e8f981d425387abfb1080116d757e65dad1aa02d3a6bf751e")
@@ -133,5 +133,115 @@ struct GbVcTests {
         let files = try RomFs.read(parts.romFs)
         #expect(files["/rom/DONOR.gbc"] == game)
         #expect(files["/DONOR.gbc.patch"] == Array(";Format Sample\r\n;no patches for this game\r\n".utf8))
+    }
+}
+
+struct OptionTests {
+    static let config = Array("""
+        ;\u{93}DMG\r
+        [DMG_COLOR]\r
+        Color0 = c23,31,4\t;R,G,B (0~31)\r
+        Color1 = c19,29,5\r
+        Color2 = c11,17,8\r
+        Color3 = c9,9,9\r
+        ColorLCD = c20,27,7\t;LCD\r
+        \r
+        [DMG_COLOR_GRAY]\r
+        Color0 = c25,25,21\r
+        ColorLCD = c25,25,21\t;LCD\r
+        \r
+        [Mask]\r
+        DarkEnable0 = 1\r
+        MotionBEnable0 = 0\r
+        Dark0 = 7\t\t;0~10\r
+        [CGB]\r
+        Width = 267\r
+        """.unicodeScalars.map { UInt8(truncatingIfNeeded: $0.value) })
+
+    @Test func keepsConfigWithoutOptions() {
+        #expect(VcConfig.apply(GbOptions(), to: Self.config) == Self.config)
+    }
+
+    @Test func writesPaletteAndMask() {
+        var options = GbOptions()
+        options.palette = GbPalette.presets.first { $0.id == "grayscale" }
+        options.darkFilter = false
+        options.motionBlur = true
+        let text = String(decoding: VcConfig.apply(options, to: Self.config), as: UTF8.self)
+        #expect(text.contains("[DMG_COLOR]\r\nColor0 = c31,31,31\t;R,G,B (0~31)\r\n"))
+        #expect(text.contains("Color3 = c0,0,0\r\nColorLCD = c31,31,31\t;LCD\r\n"))
+        // Missing keys are added at the end of their section.
+        #expect(text.contains("[DMG_COLOR_GRAY]\r\nColor0 = c31,31,31\r\nColorLCD = c31,31,31\t;LCD\r\nColor1 = c21,21,21\r\n"))
+        #expect(text.contains("DarkEnable0 = 0\r\nMotionBEnable0 = 1\r\nDark0 = 7"))
+        #expect(text.contains("DarkEnable2 = 0"))
+        #expect(text.contains("[CGB]\r\nWidth = 267"))
+        // The non-ASCII Shift-JIS byte survives.
+        #expect(VcConfig.apply(options, to: Self.config)[1] == 0x93)
+    }
+
+    @Test func appliesIps() throws {
+        var patch = Array("PATCH".utf8)
+        patch += [0x00, 0x00, 0x02, 0x00, 0x02, 0xAA, 0xBB]  // write AA BB at 2
+        patch += [0x00, 0x00, 0x08, 0x00, 0x00, 0x00, 0x03, 0xCC]  // RLE: 3x CC at 8 (grows the ROM)
+        patch += Array("EOF".utf8)
+        let rom: [UInt8] = [0, 1, 2, 3, 4, 5]
+        #expect(try Ips.apply(patch, to: rom) == [0, 1, 0xAA, 0xBB, 4, 5, 0, 0, 0xCC, 0xCC, 0xCC])
+        #expect(throws: InjectorError.self) { try Ips.apply(Array("NOPE".utf8), to: rom) }
+    }
+
+    @Test func forcesDmgModeOnlyForDualModeGames() {
+        var rom = [UInt8](repeating: 0, count: 0x150)
+        rom[0x143] = 0x80
+        let forced = GbRom.forcingDmg(rom)
+        #expect(forced[0x143] == 0)
+        #expect(GbRom.headerValid(forced))
+        rom[0x143] = 0xC0
+        #expect(GbRom.forcingDmg(rom) == rom)
+    }
+
+    @Test func mapsSdPathToFtp() {
+        #expect(FtpUpload.remotePath(forSdPath: "sd:/roms/nds/Game.nds") == "/roms/nds/Game.nds")
+    }
+}
+
+struct SaveTransferTests {
+    @Test func stripsDesmumeFooterAndPlacesNdsSave() throws {
+        let raw = [UInt8](repeating: 0xAB, count: 0x80000)
+        let footer = Array("|<--Snip above here to create a raw sav by excluding this DeSmuME savedata footer:".utf8)
+            + [UInt8](repeating: 0, count: 24) + Array("|-DESMUME SAVE-|".utf8)
+        #expect(footer.count == 122)
+        let plan = try SaveTransfer.nds(save: raw + footer, romSdPath: "sd:/roms/nds/HeartGold.nds")
+        #expect(plan.files.count == 1)
+        #expect(plan.files[0].sdPath == "/roms/nds/saves/HeartGold.sav")
+        #expect(plan.files[0].data == raw)
+    }
+
+    @Test func convertsMgbaFlashSaveWithRtc() throws {
+        let save = [UInt8](repeating: 0x11, count: 0x20000) + [UInt8](repeating: 0x22, count: 16)
+        let date = Date(timeIntervalSince1970: 0)
+        let plan = try SaveTransfer.gba(save: save, saveType: .flash1MMacronixRtc, uniqueId: 0xEC7AB,
+                                        shortTitle: "Pokémon Emerald", date: date)
+        #expect(plan.files[0].sdPath.hasPrefix("/3ds/Checkpoint/saves/0xEC7AB Pokémon Emerald/NSUI "))
+        #expect(plan.files[0].sdPath.hasSuffix("/00000001.sav"))
+        #expect(plan.files[0].data == [UInt8](repeating: 0x11, count: 0x20000))
+        #expect(plan.files[1].sdPath == "/gm9/in/Pokémon Emerald.sav")
+    }
+
+    @Test func swapsEepromBlocksForCheckpointOnly() throws {
+        let save = (0..<512).map { UInt8($0 & 0xFF) }
+        let plan = try SaveTransfer.gba(save: save, saveType: .eeprom8K, uniqueId: 0xC0001, shortTitle: "X")
+        #expect(Array(plan.files[0].data.prefix(8)) == [7, 6, 5, 4, 3, 2, 1, 0])
+        #expect(plan.files[1].data == save)
+    }
+
+    @Test func buildsGbSavDatWithClock() throws {
+        var rom = [UInt8](repeating: 0, count: 0x150)
+        rom[0x147] = 0x10  // MBC3 + TIMER + RAM + battery
+        rom[0x149] = 0x03  // 32 KiB
+        let emulator = [UInt8](repeating: 5, count: 0x8000) + [UInt8](repeating: 9, count: 48)
+        let plan = try SaveTransfer.gb(save: emulator, rom: rom, uniqueId: 0xC1234, shortTitle: "Crystal: Test!")
+        #expect(plan.files[0].sdPath.contains("/0xC1234 Crystal  Test/NSUI "))
+        #expect(plan.files[0].data.count == 0x8000 + 16)
+        #expect(Array(plan.files[0].data.suffix(16)) == [UInt8](repeating: 9, count: 16))
     }
 }

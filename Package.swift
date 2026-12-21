@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "NSUIMac",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS("26.0")],
     products: [
         .executable(name: "NSUIMac", targets: ["NSUIMac"]),
         .executable(name: "injector", targets: ["injector-cli"]),
