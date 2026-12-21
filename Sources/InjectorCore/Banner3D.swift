@@ -458,7 +458,8 @@ public struct BannerTemplate: Sendable {
         AppPaths.support.appendingPathComponent("templates/banner-\(system.rawValue)", isDirectory: true)
     }
 
-    /// The template for a system: an imported donor, else for DS the bundled YANBF model.
+    /// The template for a system: an imported donor, else the bundled YANBF model (open, MIT),
+    /// which frames any art and so also serves GB and GBA games without a donor.
     public static func load(for system: GameSystem) -> BannerTemplate? {
         let folder = directory(for: system)
         if let data = try? readFile(folder.appendingPathComponent("banner.cgfx")),
@@ -467,7 +468,7 @@ public struct BannerTemplate: Sendable {
            let config = try? JSONDecoder().decode(Config.self, from: configData) {
             return BannerTemplate(cgfx: cgfx, cwav: try? readFile(folder.appendingPathComponent("banner.cwav")), config: config)
         }
-        if system == .nds, let tools = try? Tools.directory(),
+        if let tools = try? Tools.directory(),
            let data = try? readFile(tools.appendingPathComponent("nds/template.bcmdl")), let cgfx = try? Cgfx(data),
            cgfx.texture(named: "COMMON") != nil {
             // YANBF: art 150 px tall at (106, 53) in the 512x256 ETC1A4 texture.
@@ -532,6 +533,24 @@ public struct BannerTemplate: Sendable {
         guard let texture = cgfx.texture(named: config.art.texture) else { throw InjectorError("Textuur ontbreekt.") }
         return try Self.image(paint(texture, region: config.art, art: art, title: art == nil ? title : nil),
                               width: texture.width, height: texture.height)
+    }
+
+    /// Every texture of the model as an image, with the art and title painted in like `build`,
+    /// for an on-screen preview (no encoding, so it is quick).
+    public func previewTextures(art: CGImage?, title: String, year: String? = nil) throws -> [String: CGImage] {
+        var images: [String: CGImage] = [:]
+        for texture in cgfx.textures {
+            let rgba: [UInt8]
+            if texture.name == config.art.texture {
+                rgba = try paint(texture, region: config.art, art: art, title: art == nil ? title : nil)
+            } else if let text = config.text, texture.name == text.texture {
+                rgba = try paintText(texture, region: text, title: title, year: year)
+            } else {
+                rgba = try cgfx.decode(texture)
+            }
+            images[texture.name] = try Self.image(rgba, width: texture.width, height: texture.height)
+        }
+        return images
     }
 
     /// The CGFX with the game's art and title.

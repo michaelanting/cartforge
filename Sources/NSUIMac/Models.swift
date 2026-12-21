@@ -32,6 +32,15 @@ struct SaveResult {
 @MainActor
 enum BannerTemplates {
     private static var cache: [GameSystem: BannerTemplate?] = [:]
+    private static var models: [GameSystem: CgfxModel?] = [:]
+
+    /// The template's geometry for the 3D preview, parsed once.
+    static func model(_ system: GameSystem) -> CgfxModel? {
+        if let cached = models[system] { return cached }
+        let model = get(system).flatMap { try? CgfxModel.parse($0.cgfx.data) }
+        models[system] = model
+        return model
+    }
 
     static func get(_ system: GameSystem) -> BannerTemplate? {
         if let cached = cache[system] { return cached }
@@ -40,7 +49,10 @@ enum BannerTemplates {
         return template
     }
 
-    static func reset() { cache = [:] }
+    static func reset() {
+        cache = [:]
+        models = [:]
+    }
 }
 
 /// One ROM in the queue with everything the user can set for it.
@@ -75,6 +87,8 @@ final class GameItem: Identifiable {
     var bannerStyle: BannerStyle = .cartridge { didSet { refreshPreviews() } }
     /// For the 3D style the preview is the model's texture, not a 256x128 banner.
     var previewIsTexture = false
+    /// The model with this game's art, for the rotating 3D preview.
+    var preview3D: BannerPreview?
     var labelArt: ArtChoice = .boxArt { didSet { refreshPreviews() } }
     /// For GB/GBA: which downloaded picture becomes the icon. DS games use their own icon.
     var iconArt: ArtChoice = .titleScreen { didSet { refreshPreviews() } }
@@ -210,10 +224,27 @@ final class GameItem: Identifiable {
                 let art = try resolvedBannerArt.map(Art.loadImage) ?? (rom.system == .nds ? icon : nil)
                 banner = try template.renderArtTexture(art: art, title: displayTitle)
                 previewIsTexture = true
+                let second = publisher.isEmpty ? nil : publisher
+                preview3D = BannerTemplates.model(rom.system).flatMap { model in
+                    guard let textures = try? template.previewTextures(art: art, title: displayTitle, year: second)
+                    else { return nil }
+                    var preview = BannerPreview(model: model, textures: textures)
+                    // A cleared texture (YANBF) is mostly empty: frame just the art.
+                    let region = template.config.art
+                    if region.clearAll == true, let texture = template.cgfx.texture(named: region.texture) {
+                        let w = Float(texture.width), h = Float(texture.height)
+                        let used = art.map { Float(region.height) * Float($0.width) / Float($0.height) } ?? Float(region.width)
+                        preview.focus = model.bounds(ofUV: (Float(region.x) / w, Float(region.y) / h,
+                                                            min(Float(region.x) + used, w) / w,
+                                                            Float(region.y + region.height) / h), texture: region.texture)
+                    }
+                    return preview
+                }
             } else {
                 banner = try Art.renderBanner(style: bannerStyle, system: rom.system, isColor: rom.isColor,
                                               title: displayTitle, art: resolvedBannerArt, icon: icon)
                 previewIsTexture = false
+                preview3D = nil
             }
             iconPreview = NSImage(cgImage: icon, size: NSSize(width: icon.width, height: icon.height))
             bannerPreview = NSImage(cgImage: banner, size: NSSize(width: banner.width, height: banner.height))

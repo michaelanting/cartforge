@@ -101,7 +101,7 @@ private struct TemplatesPane: View {
             } header: {
                 Text("3D-banners")
             } footer: {
-                Text("Het 3D-model komt uit een CIA die je zelf hebt: je GBC-donor, of een eigen GBA-inject. De app vervangt de afbeelding en de titel. Voor DS zit het open model van YANBF al in de app.")
+                Text("Standaard gebruikt de app het open 3D-model van YANBF. Met een CIA die je zelf hebt (je GBC-donor, of een eigen GBA-inject) krijg je het model van die titel; de app vervangt de afbeelding en de titel.")
             }
 
             if let message = state.message {
@@ -239,7 +239,7 @@ private struct BannerDonorRow: View {
             }
         } label: {
             Text(system.label)
-            Text(imported ? "Eigen model geïmporteerd" : system == .nds ? "Ingebouwd model (YANBF)" : "Geen model")
+            Text(imported ? "Eigen model geïmporteerd" : "Ingebouwd model (YANBF)")
         }
     }
 }

@@ -86,7 +86,18 @@ private struct HomeMenuPreview: View {
             LinearGradient(colors: [item.rom.system.tint.opacity(0.55), item.rom.system.tint.opacity(0.15)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
             VStack(spacing: 14) {
-                if let banner = item.bannerPreview {
+                if let preview = item.preview3D {
+                    BannerModelView(preview: preview)
+                        .frame(maxWidth: 420)
+                        .frame(height: 210)
+                        .overlay(alignment: .topTrailing) {
+                            Text("3D-preview · sleep om te draaien")
+                                .font(.caption2.weight(.semibold))
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .glassEffect(.regular, in: .capsule)
+                                .padding(6)
+                        }
+                } else if let banner = item.bannerPreview {
                     Image(nsImage: banner)
                         .interpolation(.high)
                         .resizable()

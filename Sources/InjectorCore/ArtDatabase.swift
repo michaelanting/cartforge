@@ -37,10 +37,10 @@ public enum ArtDatabase {
 
     /// Finds the game and downloads whatever art exists; nil when it is not in the database.
     public static func lookup(_ rom: RomInfo) async -> Match? {
-        let crc: UInt32? = rom.system == .nds ? nil : (try? Data(contentsOf: rom.url)).map { Crc32.of(Array($0)) }
+        let crc: UInt32? = (try? Data(contentsOf: rom.url, options: .alwaysMapped)).map { Crc32.of($0) }
         for system in systems(for: rom.system) {
             guard let index = await datIndex(system.dat) else { continue }
-            let name = crc.flatMap { index.byCrc[$0] } ?? index.bySerial[rom.gameCode]
+            let name = crc.flatMap { index.byCrc[$0] } ?? preferredRegion(index.bySerial[rom.gameCode] ?? [], gameCode: rom.gameCode)
             guard let name else { continue }
             var match = Match(name: name)
             match.boxArt = await thumbnail(repo: system.repo, kind: "Named_Boxarts", name: name)
@@ -61,7 +61,21 @@ public enum ArtDatabase {
 
     private struct DatIndex {
         var byCrc: [UInt32: String] = [:]
-        var bySerial: [String: String] = [:]
+        var bySerial: [String: [String]] = [:]
+    }
+
+    /// Of several games with the same serial, the one whose region fits the game code's last letter.
+    static func preferredRegion(_ names: [String], gameCode: String) -> String? {
+        let regions: [Character: [String]] = [
+            "E": ["USA"], "P": ["Europe"], "J": ["Japan"], "D": ["Germany", "Europe"], "F": ["France", "Europe"],
+            "I": ["Italy", "Europe"], "S": ["Spain", "Europe"], "H": ["Netherlands", "Europe"], "K": ["Korea"],
+            "U": ["Australia", "Europe"], "C": ["China"],
+        ]
+        guard let letter = gameCode.last, let wanted = regions[letter] else { return names.first }
+        for region in wanted {
+            if let name = names.first(where: { $0.contains("(\(region)") || $0.contains(", \(region)") }) { return name }
+        }
+        return names.first
     }
 
     private static let indexes = IndexCache()
@@ -92,9 +106,9 @@ public enum ArtDatabase {
     }
 
     /// clrmamepro DAT: `game ( name "..." ... rom ( ... crc XXXXXXXX ... serial "XXXX" ) )`.
-    static func parseDat(_ text: String) -> (byCrc: [UInt32: String], bySerial: [String: String]) {
+    static func parseDat(_ text: String) -> (byCrc: [UInt32: String], bySerial: [String: [String]]) {
         var crcs: [UInt32: String] = [:]
-        var serials: [String: String] = [:]
+        var serials: [String: [String]] = [:]
         var current: String?
         for line in text.split(separator: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
@@ -104,12 +118,12 @@ public enum ArtDatabase {
                 if let crcText = token(trimmed, after: " crc "), let crc = UInt32(crcText, radix: 16) {
                     crcs[crc] = crcs[crc] ?? name
                 }
-                if let serial = quoted(trimmed, after: "serial "), serials[serial] == nil {
-                    serials[serial] = name
+                if let serial = quoted(trimmed, after: "serial "), !(serials[serial] ?? []).contains(name) {
+                    serials[serial, default: []].append(name)
                 }
             } else if trimmed.hasPrefix("serial \""), let name = current, let serial = quoted(trimmed, after: "serial "),
-                      serials[serial] == nil {
-                serials[serial] = name
+                      !(serials[serial] ?? []).contains(name) {
+                serials[serial, default: []].append(name)
             }
         }
         return (crcs, serials)
@@ -179,9 +193,11 @@ enum Crc32 {
         (0..<8).reduce(UInt32(index)) { crc, _ in crc & 1 != 0 ? (crc >> 1) ^ 0xEDB8_8320 : crc >> 1 }
     }
 
-    static func of(_ data: [UInt8]) -> UInt32 {
+    static func of(_ data: [UInt8]) -> UInt32 { of(Data(data)) }
+
+    static func of(_ data: Data) -> UInt32 {
         var crc: UInt32 = 0xFFFF_FFFF
-        data.withUnsafeBufferPointer { buffer in
+        data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
             table.withUnsafeBufferPointer { table in
                 for byte in buffer { crc = table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8) }
             }
