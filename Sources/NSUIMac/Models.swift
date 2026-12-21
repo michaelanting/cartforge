@@ -28,6 +28,21 @@ struct SaveResult {
     var steps: [String] = []
 }
 
+/// 3D banner models per system, read once; Settings resets it after an import.
+@MainActor
+enum BannerTemplates {
+    private static var cache: [GameSystem: BannerTemplate?] = [:]
+
+    static func get(_ system: GameSystem) -> BannerTemplate? {
+        if let cached = cache[system] { return cached }
+        let template = BannerTemplate.load(for: system)
+        cache[system] = template
+        return template
+    }
+
+    static func reset() { cache = [:] }
+}
+
 /// One ROM in the queue with everything the user can set for it.
 @MainActor
 @Observable
@@ -58,6 +73,8 @@ final class GameItem: Identifiable {
     var ndsSdPath: String
     // Look
     var bannerStyle: BannerStyle = .cartridge { didSet { refreshPreviews() } }
+    /// For the 3D style the preview is the model's texture, not a 256x128 banner.
+    var previewIsTexture = false
     var labelArt: ArtChoice = .boxArt { didSet { refreshPreviews() } }
     /// For GB/GBA: which downloaded picture becomes the icon. DS games use their own icon.
     var iconArt: ArtChoice = .titleScreen { didSet { refreshPreviews() } }
@@ -83,6 +100,7 @@ final class GameItem: Identifiable {
         uniqueIdText = String(format: "%05X", BuildJob.defaultUniqueId(for: rom))
         ndsSdPath = rom.system == .nds ? "sd:/roms/nds/\(rom.url.lastPathComponent)" : ""
         canForceDmg = rom.system == .gb && GbRom.canForceDmg(rom.url)
+        bannerStyle = BannerTemplates.get(rom.system) != nil ? .model3D : .cartridge
         lookUpArt()
         if rom.system == .gba {
             let url = rom.url
@@ -166,7 +184,7 @@ final class GameItem: Identifiable {
             match = found
             if let found {
                 // Use the official name when the user has not edited the title yet.
-                let official = RomInfo.displayName(URL(fileURLWithPath: found.name + ".x"), fallback: found.name)
+                let official = found.name.map { RomInfo.displayName(URL(fileURLWithPath: $0 + ".x"), fallback: $0) } ?? ""
                 if shortTitle == rom.titleLines[0] && longTitle == rom.titleLines[1] && !official.isEmpty {
                     shortTitle = official
                     longTitle = official
@@ -187,8 +205,16 @@ final class GameItem: Identifiable {
         do {
             let icon = try Art.renderIcon(system: rom.system, title: displayTitle, custom: iconImage,
                                           romIcon: romIcon, art: resolvedIconArt)
-            let banner = try Art.renderBanner(style: bannerStyle, system: rom.system, isColor: rom.isColor,
+            let banner: CGImage
+            if bannerStyle == .model3D, let template = BannerTemplates.get(rom.system) {
+                let art = try resolvedBannerArt.map(Art.loadImage) ?? (rom.system == .nds ? icon : nil)
+                banner = try template.renderArtTexture(art: art, title: displayTitle)
+                previewIsTexture = true
+            } else {
+                banner = try Art.renderBanner(style: bannerStyle, system: rom.system, isColor: rom.isColor,
                                               title: displayTitle, art: resolvedBannerArt, icon: icon)
+                previewIsTexture = false
+            }
             iconPreview = NSImage(cgImage: icon, size: NSSize(width: icon.width, height: icon.height))
             bannerPreview = NSImage(cgImage: banner, size: NSSize(width: banner.width, height: banner.height))
             previewError = nil

@@ -15,10 +15,12 @@ final class SettingsModel {
     var ftpStatus: String?
     var ftpOk = false
     var checkingFtp = false
+    var bannerImported: [GameSystem: Bool] = [:]
 
     func refresh() {
         gbaInstalled = GbaTemplate.isInstalled()
         gbInstalled = GbVcTemplate.isInstalled()
+        for system in GameSystem.allCases { bannerImported[system] = BannerTemplate.isImported(for: system) }
     }
 
     func run(_ action: @escaping () async throws -> Void) {
@@ -92,6 +94,16 @@ private struct TemplatesPane: View {
                 Text("Een Game Boy Color Virtual Console-game die je bezit, geëxporteerd met GodMode9 (Title manager → de game → Build CIA (standard)). De emulator daarin speelt ook Game Boy-games.")
             }
 
+            Section {
+                ForEach([GameSystem.gb, .gba, .nds]) { system in
+                    BannerDonorRow(system: system, state: state)
+                }
+            } header: {
+                Text("3D-banners")
+            } footer: {
+                Text("Het 3D-model komt uit een CIA die je zelf hebt: je GBC-donor, of een eigen GBA-inject. De app vervangt de afbeelding en de titel. Voor DS zit het open model van YANBF al in de app.")
+            }
+
             if let message = state.message {
                 Label(message, systemImage: state.messageIsError ? "xmark.octagon.fill" : "checkmark.circle.fill")
                     .foregroundStyle(state.messageIsError ? .red : .green)
@@ -100,6 +112,12 @@ private struct TemplatesPane: View {
         .formStyle(.grouped)
         .disabled(state.busy)
         .onAppear { state.refresh() }
+    }
+
+    fileprivate static func statusLabel(_ installed: Bool) -> some View {
+        Label(installed ? "Geïnstalleerd" : "Niet geïnstalleerd",
+              systemImage: installed ? "checkmark.circle.fill" : "circle.dashed")
+            .foregroundStyle(installed ? .green : .secondary)
     }
 
     private func status(_ installed: Bool) -> some View {
@@ -190,6 +208,38 @@ private struct DsPane: View {
                 .frame(width: 22, height: 22)
                 .glassEffect(.regular.tint(.accentColor), in: .circle)
             Text(text)
+        }
+    }
+}
+
+private struct BannerDonorRow: View {
+    let system: GameSystem
+    @Bindable var state: SettingsModel
+
+    var body: some View {
+        let imported = state.bannerImported[system] ?? BannerTemplate.isImported(for: system)
+        LabeledContent {
+            HStack {
+                if imported {
+                    Button("Verwijder", role: .destructive) {
+                        state.run {
+                            try BannerTemplate.remove(for: system)
+                            await MainActor.run { BannerTemplates.reset() }
+                        }
+                    }
+                }
+                Button("Importeer…") {
+                    if let url = chooseFile(["cia", "cxi", "app", "bin", "bnr"], message: "Kies een CIA met een 3D-banner") {
+                        state.run {
+                            _ = try BannerTemplate.importDonor(url, for: system)
+                            await MainActor.run { BannerTemplates.reset() }
+                        }
+                    }
+                }
+            }
+        } label: {
+            Text(system.label)
+            Text(imported ? "Eigen model geïmporteerd" : system == .nds ? "Ingebouwd model (YANBF)" : "Geen model")
         }
     }
 }

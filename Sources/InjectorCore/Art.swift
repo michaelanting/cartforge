@@ -7,10 +7,11 @@ import UniformTypeIdentifiers
 /// Icon (48x48) and banner (256x128) PNGs in the sizes bannertool expects.
 /// How the banner looks on the HOME Menu.
 public enum BannerStyle: String, CaseIterable, Identifiable, Sendable {
-    case cartridge, card, image
+    case model3D, cartridge, card, image
     public var id: String { rawValue }
     public var label: String {
         switch self {
+        case .model3D: "3D"
         case .cartridge: "Cartridge"
         case .card: "Kaart"
         case .image: "Afbeelding"
@@ -114,6 +115,8 @@ public enum Art {
                                     art: URL?, icon: CGImage?) throws -> CGImage {
         let image = try art.map(loadImage)
         switch style {
+        case .model3D:
+            return try cartridgeBanner(system: system, isColor: isColor, label: image, title: title)
         case .image:
             if let image { return try banner(from: image) }
             return try generatedBanner(title: title, system: system, icon: icon)
@@ -333,7 +336,7 @@ public enum Art {
         return image
     }
 
-    private static func drawText(_ text: String, in rect: CGRect, size: CGFloat, color: CGColor,
+    static func drawText(_ text: String, in rect: CGRect, size: CGFloat, color: CGColor,
                                  context: CGContext, centered: Bool = false) {
         let font = CTFontCreateWithName("Helvetica-Bold" as CFString, size, nil)
         var alignment = centered ? CTTextAlignment.center : CTTextAlignment.left

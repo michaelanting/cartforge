@@ -83,23 +83,42 @@ public enum Builder {
         try await Tools.run("bannertool", smdhArguments + ["-o", "output.smdh"], in: folder)
 
         log("Banner maken…")
-        let banner = try Art.renderBanner(style: job.bannerStyle, system: system, isColor: job.rom.isColor,
-                                          title: title, art: job.bannerImage, icon: icon)
-        try Art.pngData(banner).write(to: folder.appendingPathComponent("banner.png"))
-        let soundName: String
+        var imageArguments: [String]
+        let template3D = job.bannerStyle == .model3D ? BannerTemplate.load(for: system) : nil
+        if let template3D {
+            // The 3D model with the label art (DS without art: its own icon) and the title.
+            let art = try job.bannerImage.map(Art.loadImage) ?? (system == .nds ? icon : nil)
+            let second = job.titleLines.count > 2 && !job.titleLines[2].isEmpty ? job.titleLines[2] : nil
+            try writeFile(template3D.build(art: art, title: title, year: second),
+                          to: folder.appendingPathComponent("banner.cgfx"))
+            imageArguments = ["-ci", "banner.cgfx"]
+            log("3D-banner: model met \(template3D.config.art.texture)")
+        } else {
+            if job.bannerStyle == .model3D { log("Geen 3D-model voor dit systeem; cartridge-banner gebruikt.") }
+            let style: BannerStyle = job.bannerStyle == .model3D ? .cartridge : job.bannerStyle
+            let banner = try Art.renderBanner(style: style, system: system, isColor: job.rom.isColor,
+                                              title: title, art: job.bannerImage, icon: icon)
+            try Art.pngData(banner).write(to: folder.appendingPathComponent("banner.png"))
+            imageArguments = ["-i", "banner.png"]
+        }
+        var soundArguments: [String]
         if let custom = job.bannerSound {
-            soundName = "sound." + (custom.pathExtension.lowercased() == "ogg" ? "ogg" : "wav")
+            let soundName = "sound." + (custom.pathExtension.lowercased() == "ogg" ? "ogg" : "wav")
             try fm.copyItem(at: custom, to: folder.appendingPathComponent(soundName))
             log("Bannergeluid: \(custom.lastPathComponent)")
+            soundArguments = ["-a", soundName]
+        } else if let cwav = template3D?.cwav {
+            try writeFile(cwav, to: folder.appendingPathComponent("sound.bcwav"))
+            soundArguments = ["-ca", "sound.bcwav"]
         } else if system == .nds {
-            soundName = "sound.wav"
             try fm.copyItem(at: Tools.directory().appendingPathComponent("nds/dsboot.wav"),
-                            to: folder.appendingPathComponent(soundName))
+                            to: folder.appendingPathComponent("sound.wav"))
+            soundArguments = ["-a", "sound.wav"]
         } else {
-            soundName = "sound.wav"
-            try writeFile(SilentWav.data(), to: folder.appendingPathComponent(soundName))
+            try writeFile(SilentWav.data(), to: folder.appendingPathComponent("sound.wav"))
+            soundArguments = ["-a", "sound.wav"]
         }
-        try await Tools.run("bannertool", ["makebanner", "-i", "banner.png", "-a", soundName, "-o", "banner.bin"],
+        try await Tools.run("bannertool", ["makebanner"] + imageArguments + soundArguments + ["-o", "banner.bin"],
                             in: folder)
         let bannerBin = try readFile(folder.appendingPathComponent("banner.bin"))
         let smdh = try readFile(folder.appendingPathComponent("output.smdh"))

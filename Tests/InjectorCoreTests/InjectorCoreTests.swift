@@ -245,3 +245,37 @@ struct SaveTransferTests {
         #expect(Array(plan.files[0].data.suffix(16)) == [UInt8](repeating: 9, count: 16))
     }
 }
+
+struct TextureTests {
+    @Test func roundTripsLinearFormats() throws {
+        var rgba = [UInt8](repeating: 0, count: 16 * 8 * 4)
+        for i in 0..<(16 * 8) { rgba[i * 4] = UInt8(i); rgba[i * 4 + 1] = UInt8(255 - i); rgba[i * 4 + 2] = 7; rgba[i * 4 + 3] = 200 }
+        for format in [TextureFormat.rgba8, .la8, .l8] {
+            let encoded = try TextureCodec.encode(rgba, width: 16, height: 8, format: format)
+            let decoded = try TextureCodec.decode(encoded, width: 16, height: 8, format: format)
+            let again = try TextureCodec.encode(decoded, width: 16, height: 8, format: format)
+            #expect(encoded == again)
+        }
+        let exact = try TextureCodec.decode(TextureCodec.encode(rgba, width: 16, height: 8, format: .rgba8),
+                                            width: 16, height: 8, format: .rgba8)
+        #expect(exact == rgba)
+    }
+
+    @Test func etc1KeepsColorsClose() throws {
+        var rgba = [UInt8](repeating: 255, count: 16 * 16 * 4)
+        for y in 0..<16 { for x in 0..<16 {
+            let o = (y * 16 + x) * 4
+            rgba[o] = UInt8(x * 16); rgba[o + 1] = UInt8(y * 16); rgba[o + 2] = 128; rgba[o + 3] = x < 8 ? 255 : 0
+        } }
+        for alpha in [false, true] {
+            let format: TextureFormat = alpha ? .etc1a4 : .etc1
+            let encoded = try TextureCodec.encode(rgba, width: 16, height: 16, format: format)
+            #expect(encoded.count == 16 * 16 * format.bitsPerPixel / 8)
+            let decoded = try TextureCodec.decode(encoded, width: 16, height: 16, format: format)
+            var worst = 0
+            for i in 0..<(16 * 16) { for c in 0..<3 { worst = max(worst, abs(Int(decoded[i * 4 + c]) - Int(rgba[i * 4 + c]))) } }
+            #expect(worst < 40)
+            if alpha { #expect(decoded[3] == 255 && decoded[15 * 4 + 3] == 0) }
+        }
+    }
+}

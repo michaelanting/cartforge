@@ -57,7 +57,7 @@ func run() async throws {
             job.bannerStyle = parsed
         }
         if args.contains("--art"), let match = await ArtDatabase.lookup(info) {
-            print("Herkend: \(match.name)")
+            print("Herkend: \(match.name ?? "box art van GameTDB")")
             if job.bannerImage == nil { job.bannerImage = match.boxArt ?? match.titleScreen }
             job.iconArt = match.titleScreen ?? match.boxArt
         }
@@ -104,7 +104,7 @@ func run() async throws {
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         var art: URL?, iconArt: URL?
         if args.contains("--art"), let match = await ArtDatabase.lookup(info) {
-            print("Herkend: \(match.name)")
+            print("Herkend: \(match.name ?? "box art van GameTDB")")
             art = match.boxArt ?? match.titleScreen
             iconArt = match.titleScreen ?? match.boxArt
         }
@@ -116,6 +116,34 @@ func run() async throws {
         try Art.pngData(icon).write(to: out.appendingPathComponent("icon.png"))
         try Art.pngData(banner).write(to: out.appendingPathComponent("banner.png"))
         print(out.path)
+
+    case "banner-template":
+        // injector banner-template import <donor> gb|gba|nds | show gb|gba|nds <out-folder> | remove gb|gba|nds
+        guard args.count >= 3, let system = GameSystem(rawValue: args[args[1] == "import" ? 3 : 2]) ?? GameSystem(rawValue: args.last!)
+        else { fail("injector banner-template import <donor> gb|gba|nds | show <system> <out> | remove <system>") }
+        switch args[1] {
+        case "import":
+            let template = try BannerTemplate.importDonor(URL(fileURLWithPath: args[2]), for: system)
+            print("Geïmporteerd. Texturen: " + template.cgfx.textures.map { "\($0.name) \($0.width)x\($0.height) \($0.format)" }
+                .joined(separator: ", "))
+            print("Art in \(template.config.art.texture); tekst: \(template.config.text?.texture ?? "geen")")
+        case "show":
+            guard let template = BannerTemplate.load(for: system), args.count >= 4 else { fail("Geen template voor \(system).") }
+            let out = URL(fileURLWithPath: args[3], isDirectory: true)
+            try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+            let art = value(after: "--art", in: args).map { URL(fileURLWithPath: $0) }
+            let model = try Cgfx(template.build(art: art.map(Art.loadImage), title: "Test Game", year: "2001"))
+            for texture in model.textures {
+                let rgba = try model.decode(texture)
+                try Art.pngData(BannerTemplate.image(rgba, width: texture.width, height: texture.height))
+                    .write(to: out.appendingPathComponent("\(texture.name).png"))
+            }
+            print(out.path)
+        case "remove":
+            try BannerTemplate.remove(for: system)
+        default:
+            fail("Onbekend: \(args[1])")
+        }
 
     case "verify":
         guard args.count >= 2 else { fail(usage) }

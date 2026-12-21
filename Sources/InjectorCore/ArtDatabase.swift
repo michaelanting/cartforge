@@ -4,8 +4,9 @@ import Foundation
 /// screen and in-game shot from libretro-thumbnails. DS games also fall back to GameTDB by code.
 public enum ArtDatabase {
     public struct Match: Sendable, Equatable {
-        /// The No-Intro name, e.g. "Pokemon - Emerald Version (USA, Europe)".
-        public let name: String
+        /// The No-Intro name, e.g. "Pokemon - Emerald Version (USA, Europe)"; nil when only
+        /// GameTDB had a cover.
+        public let name: String?
         public var boxArt: URL?
         public var titleScreen: URL?
         public var snapshot: URL?
@@ -51,7 +52,7 @@ public enum ArtDatabase {
             return match
         }
         if rom.system == .nds, let cover = await gameTdbCover(rom.gameCode) {
-            return Match(name: rom.internalTitle, boxArt: cover)
+            return Match(name: nil, boxArt: cover)
         }
         return nil
     }

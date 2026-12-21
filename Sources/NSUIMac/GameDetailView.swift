@@ -90,8 +90,18 @@ private struct HomeMenuPreview: View {
                     Image(nsImage: banner)
                         .interpolation(.high)
                         .resizable()
-                        .aspectRatio(2, contentMode: .fit)
-                        .frame(maxWidth: 360)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(maxWidth: 360, maxHeight: item.previewIsTexture ? 190 : 180)
+                        .clipShape(RoundedRectangle(cornerRadius: item.previewIsTexture ? 12 : 0, style: .continuous))
+                        .overlay(alignment: .topTrailing) {
+                            if item.previewIsTexture {
+                                Text("3D-model · textuur")
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 8).padding(.vertical, 4)
+                                    .glassEffect(.regular, in: .capsule)
+                                    .padding(6)
+                            }
+                        }
                         .shadow(color: .black.opacity(0.25), radius: 10, y: 6)
                         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
                             loadURLs(providers) { if let url = $0.first { item.bannerImage = url } }
@@ -159,9 +169,15 @@ private struct LookSection: View {
     var body: some View {
         Section {
             Picker("Banner", selection: $item.bannerStyle) {
-                ForEach(BannerStyle.allCases) { Text($0.label).tag($0) }
+                ForEach(BannerStyle.allCases.filter { $0 != .model3D || BannerTemplates.get(item.rom.system) != nil }) {
+                    Text($0.label).tag($0)
+                }
             }
             .pickerStyle(.segmented)
+            if BannerTemplates.get(item.rom.system) == nil {
+                Text("Voor een 3D-banner: importeer een banner-donor bij Instellingen → Templates.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if item.bannerImage == nil, item.match?.hasArt == true, item.bannerStyle != .card {
                 Picker(item.bannerStyle == .cartridge ? "Label" : "Afbeelding", selection: $item.labelArt) {
                     ForEach(ArtChoice.allCases.filter { $0 == .none || item.art($0) != nil }) { Text($0.label).tag($0) }
@@ -189,7 +205,7 @@ private struct LookSection: View {
                     ProgressView().controlSize(.mini)
                     Text("Zoeken in database…").font(.caption).foregroundStyle(.secondary)
                 } else if let match = item.match {
-                    Label(match.name, systemImage: "checkmark.seal.fill")
+                    Label(match.name ?? "Box art van GameTDB", systemImage: "checkmark.seal.fill")
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 } else if item.lookupDone {
                     Button("Opnieuw zoeken") { item.lookUpArt() }
