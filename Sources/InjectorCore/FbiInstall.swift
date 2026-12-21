@@ -17,15 +17,15 @@ public enum FbiInstall {
         let httpPort = try await server.start()
         defer { server.stop() }
         let urls = server.paths.map { "http://\(localIp):\(httpPort)/\($0)" }
-        log("Bestanden aangeboden op \(localIp):\(httpPort); FBI op \(host) krijgt de links…")
+        log(String(localized: "Bestanden aangeboden op \(localIp):\(httpPort); FBI op \(host) krijgt de links…"))
         let payload = Array(urls.joined(separator: "\n").utf8)
         var message = [UInt8](repeating: 0, count: 4)
         let length = UInt32(payload.count)
         for i in 0..<4 { message[i] = UInt8(truncatingIfNeeded: length >> (8 * (3 - i))) }
         message += payload
-        log("Naar FBI: lengte \(payload.count) (\(message.prefix(4).map { String(format: "%02X", $0) }.joined(separator: " "))), \(urls.joined(separator: " "))")
+        log(String(localized: "Naar FBI: lengte \(payload.count) (\(message.prefix(4).map { String(format: "%02X", $0) }.joined(separator: " "))), \(urls.joined(separator: " "))"))
         try await sendAndWait(message, host: host, port: port, log: log)
-        log("FBI is klaar met installeren.")
+        log(String(localized: "FBI is klaar met installeren."))
     }
 
     /// Sends the URL list, then waits for FBI's one-byte answer (it comes after the installs).
@@ -44,7 +44,7 @@ public enum FbiInstall {
                             once.run { continuation.resume(throwing: error) }
                             return
                         }
-                        log("Links verstuurd. Bevestig de installatie op je 3DS als FBI daarom vraagt.")
+                        log(String(localized: "Links verstuurd. Bevestig de installatie op je 3DS als FBI daarom vraagt."))
                         connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { _, _, _, error in
                             once.run {
                                 if let error { continuation.resume(throwing: error) } else { continuation.resume() }

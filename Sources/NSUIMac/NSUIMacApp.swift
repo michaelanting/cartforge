@@ -36,8 +36,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         MainActor.assumeIsolated { QueueStore.restore(into: AppModel.shared) }
-        // ROM paths as arguments, e.g. `open -a "NSUI for Mac" --args game.gba`.
-        let paths = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-") }
+        // ROM paths as arguments, e.g. `open -a "NSUI for Mac" --args game.gba`. Values of options
+        // such as `-AppleLanguages "(en)"` are not files, so only existing files and folders count.
+        let paths = CommandLine.arguments.dropFirst().filter {
+            !$0.hasPrefix("-") && FileManager.default.fileExists(atPath: $0)
+        }
         if !paths.isEmpty {
             Task { @MainActor in AppModel.shared.add(paths.map { URL(fileURLWithPath: $0) }) }
         }

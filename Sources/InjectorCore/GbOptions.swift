@@ -12,15 +12,15 @@ public struct GbPalette: Identifiable, Hashable, Sendable {
     public func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
     public static let presets: [GbPalette] = [
-        GbPalette(id: "dmg", name: "Klassiek groen (DMG)",
+        GbPalette(id: "dmg", name: String(localized: "Klassiek groen (DMG)"),
                   colors: [(23, 31, 4), (19, 29, 5), (11, 17, 8), (9, 9, 9)], lcd: (20, 27, 7)),
         GbPalette(id: "pocket", name: "Game Boy Pocket",
                   colors: [(25, 25, 21), (20, 20, 17), (13, 13, 10), (5, 5, 3)], lcd: (25, 25, 21)),
         GbPalette(id: "light", name: "Game Boy Light",
                   colors: [(0, 31, 22), (0, 24, 18), (0, 16, 13), (0, 9, 8)], lcd: (0, 31, 22)),
-        GbPalette(id: "grayscale", name: "Grijstinten",
+        GbPalette(id: "grayscale", name: String(localized: "Grijstinten"),
                   colors: [(31, 31, 31), (21, 21, 21), (11, 11, 11), (0, 0, 0)], lcd: (31, 31, 31)),
-        GbPalette(id: "sgb", name: "Super Game Boy (bruin)",
+        GbPalette(id: "sgb", name: String(localized: "Super Game Boy (bruin)"),
                   colors: [(31, 29, 26), (29, 20, 12), (17, 10, 7), (5, 3, 4)], lcd: (31, 29, 26)),
         GbPalette(id: "kiosk", name: "Pastel",
                   colors: [(31, 31, 26), (25, 21, 29), (15, 14, 23), (6, 5, 11)], lcd: (31, 31, 26)),

@@ -44,7 +44,7 @@ struct GameDetailView: View {
 
             Section("Geavanceerd") {
                 if item.rom.system != .nds {
-                    ArtRow(title: "Patch", detail: "IPS, BPS of UPS, op de ROM vóór het injecteren", url: $item.ipsPatch,
+                    ArtRow(title: String(localized: "Patch"), detail: String(localized: "IPS, BPS of UPS, op de ROM vóór het injecteren"), url: $item.ipsPatch,
                            kinds: RomPatch.fileExtensions)
                 }
                 LabeledContent("Unique ID") {
@@ -217,16 +217,16 @@ private struct LookSection: View {
             if item.rom.system != .nds, item.iconImage == nil, item.match?.hasArt == true {
                 Picker("Icoon", selection: $item.iconArt) {
                     ForEach(ArtChoice.allCases.filter { $0 == .none || item.art($0) != nil }) { choice in
-                        Text(choice == .none ? "Gegenereerd" : choice.label).tag(choice)
+                        Text(choice == .none ? String(localized: "Gegenereerd") : choice.label).tag(choice)
                     }
                 }
             }
-            ArtRow(title: "Eigen icoon", detail: item.rom.system == .nds ? "anders het icoon uit de ROM" : "48 × 48",
+            ArtRow(title: String(localized: "Eigen icoon"), detail: item.rom.system == .nds ? String(localized: "anders het icoon uit de ROM") : "48 × 48",
                    url: $item.iconImage, kinds: imageTypes)
-            ArtRow(title: item.bannerStyle == .cartridge ? "Eigen label" : "Eigen banner",
-                   detail: item.bannerStyle == .cartridge ? "afbeelding op de cartridge" : "256 × 128",
+            ArtRow(title: item.bannerStyle == .cartridge ? String(localized: "Eigen label") : String(localized: "Eigen banner"),
+                   detail: item.bannerStyle == .cartridge ? String(localized: "afbeelding op de cartridge") : "256 × 128",
                    url: $item.bannerImage, kinds: imageTypes)
-            ArtRow(title: "Bannergeluid", detail: item.rom.system == .nds ? "standaard DS-geluid" : "standaard stil",
+            ArtRow(title: String(localized: "Bannergeluid"), detail: item.rom.system == .nds ? String(localized: "standaard DS-geluid") : String(localized: "standaard stil"),
                    url: $item.bannerSound, kinds: ["wav", "ogg"])
         } header: {
             HStack {
@@ -236,7 +236,7 @@ private struct LookSection: View {
                     ProgressView().controlSize(.mini)
                     Text("Zoeken in database…").font(.caption).foregroundStyle(.secondary)
                 } else if let match = item.match {
-                    Label(match.name ?? "Box art van GameTDB", systemImage: "checkmark.seal.fill")
+                    Label(match.name ?? String(localized: "Box art van GameTDB"), systemImage: "checkmark.seal.fill")
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 } else if item.lookupDone {
                     Button("Opnieuw zoeken") { item.lookUpArt() }
@@ -259,7 +259,7 @@ private struct SaveSection: View {
 
     var body: some View {
         Section {
-            ArtRow(title: "Emulator-save", detail: ".sav, .srm of .dsv", url: $item.emulatorSave,
+            ArtRow(title: String(localized: "Emulator-save"), detail: String(localized: ".sav, .srm of .dsv"), url: $item.emulatorSave,
                    kinds: ["sav", "srm", "dsv", "sa1", "saveram"])
             LabeledContent {
                 Button("Haal save op…") { model.pullSave(item) }
@@ -276,7 +276,7 @@ private struct SaveSection: View {
                     Button("Zet op 3DS") { model.transferSave(item, upload: true) }
                         .buttonStyle(.glassProminent)
                         .disabled(model.sdAccess == nil)
-                        .help(model.sdAccess?.label ?? "Stel ftpd in of koppel de SD-kaart (Instellingen)")
+                        .help(model.sdAccess?.label ?? String(localized: "Stel ftpd in of koppel de SD-kaart (Instellingen)"))
                 }
                 .disabled(item.savingBusy || item.uniqueId == nil)
             }
@@ -401,7 +401,7 @@ private struct ArtRow: View {
             }
         } label: {
             Text(title)
-            Text(url == nil ? detail : "eigen bestand")
+            Text(url == nil ? detail : String(localized: "eigen bestand"))
         }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             loadURLs(providers) { urls in
@@ -503,7 +503,7 @@ private struct PaletteChooser: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            chip(nil, help: "Zoals donor")
+            chip(nil, help: String(localized: "Zoals donor"))
             ForEach(GbPalette.presets) { chip($0, help: $0.name) }
         }
     }
@@ -628,7 +628,7 @@ struct ActionBar: View {
                 }
                 .buttonStyle(.glassProminent)
                 .disabled(item.blocker != nil || item.isBusy)
-                .help(item.blocker ?? "Bouw de CIA (⌘B)")
+                .help(item.blocker ?? String(localized: "Bouw de CIA (⌘B)"))
             }
             .controlSize(.large)
         }
@@ -654,7 +654,7 @@ struct ActionBar: View {
         case .building, .uploading:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text(item.log.last ?? (item.status == .building ? "Bouwen…" : "Uploaden…")).lineLimit(1)
+                Text(item.log.last ?? (item.status == .building ? String(localized: "Bouwen…") : String(localized: "Uploaden…"))).lineLimit(1)
             }
             .foregroundStyle(.secondary)
         case .done(let url):

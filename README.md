@@ -34,6 +34,9 @@ New Super Ultimate Injector (NSUI). It shares no code with NSUI.
   and placed as a Checkpoint backup to restore on the console (GBA also in `sd:/gm9/in/`).
   Saves can also be fetched back from the 3DS (ftpd or SD card) as emulator saves.
 
+- English and Dutch: the app follows the Mac's language (other languages get English). Strings live
+  in `Resources/Localizable.xcstrings`.
+
 ## Build
 
 Needs macOS 27+ and the Command Line Tools; Xcode is used when installed (it also compiles the

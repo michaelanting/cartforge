@@ -18,9 +18,9 @@ public enum SaveTransfer {
     public struct Step: Sendable, Hashable {
         public let title: String
         public let detail: String?
-        public init(_ title: String, _ detail: String? = nil) {
-            self.title = title
-            self.detail = detail
+        public init(_ title: String.LocalizationValue, _ detail: String.LocalizationValue? = nil) {
+            self.title = String(localized: title)
+            self.detail = detail.map { String(localized: $0) }
         }
     }
 
@@ -46,14 +46,14 @@ public enum SaveTransfer {
         var data = save
         if data.count > 122, Array(data.suffix(desmumeMarker.count)) == desmumeMarker {
             data.removeLast(122)
-            plan.notes.append("DeSmuME-footer verwijderd (122 bytes).")
+            plan.notes.append(String(localized: "DeSmuME-footer verwijderd (122 bytes)."))
         }
         guard !data.isEmpty else { throw InjectorError("De save is leeg.") }
         let romPath = FtpUpload.remotePath(forSdPath: romSdPath)
         let folder = (romPath as NSString).deletingLastPathComponent
         let base = ((romPath as NSString).lastPathComponent as NSString).deletingPathExtension
         plan.files.append(File(sdPath: "\(folder == "/" ? "" : folder)/saves/\(base).sav", data: data))
-        plan.notes.append("Save: \(data.count) bytes.")
+        plan.notes.append(String(localized: "Save: \(data.count) bytes."))
         plan.steps = [Step("Start de game", "De forwarder gebruikt de save meteen. Start de game niet terwijl hij gekopieerd wordt.")]
         return plan
     }
@@ -68,13 +68,13 @@ public enum SaveTransfer {
         var data = save
         if !valid.contains(data.count), valid.contains(data.count - 16) {
             data.removeLast(16)
-            notes.append("RTC-gegevens van de emulator verwijderd (16 bytes); de 3DS houdt de klok zelf bij.")
+            notes.append(String(localized: "RTC-gegevens van de emulator verwijderd (16 bytes); de 3DS houdt de klok zelf bij."))
         }
         if data.count < size {
-            notes.append("Aangevuld van \(data.count) naar \(size) bytes.")
+            notes.append(String(localized: "Aangevuld van \(data.count) naar \(size) bytes."))
             data += [UInt8](repeating: 0xFF, count: size - data.count)
         } else if data.count > size {
-            notes.append("Ingekort van \(data.count) naar \(size) bytes (\(saveType.label)).")
+            notes.append(String(localized: "Ingekort van \(data.count) naar \(size) bytes (\(saveType.label))."))
             data.removeLast(data.count - size)
         }
         return data
@@ -91,7 +91,7 @@ public enum SaveTransfer {
             for block in stride(from: 0, to: checkpoint.count, by: 8) {
                 checkpoint[block..<(block + 8)].reverse()
             }
-            plan.notes.append("EEPROM-save: bytevolgorde per 8 bytes omgedraaid voor Checkpoint.")
+            plan.notes.append(String(localized: "EEPROM-save: bytevolgorde per 8 bytes omgedraaid voor Checkpoint."))
         }
         let backup = checkpointFolder(uniqueId: uniqueId, shortTitle: shortTitle, date: date)
         plan.files.append(File(sdPath: backup + "/00000001.sav", data: checkpoint))
@@ -127,16 +127,16 @@ public enum SaveTransfer {
         guard ramSize > 0 else { throw InjectorError("Deze game heeft geen batterij-save.") }
         var data = Array(save.prefix(ramSize))
         if data.count < ramSize {
-            notes.append("Aangevuld van \(data.count) naar \(ramSize) bytes.")
+            notes.append(String(localized: "Aangevuld van \(data.count) naar \(ramSize) bytes."))
             data += [UInt8](repeating: 0, count: ramSize - data.count)
         }
         if hasRtc(rom) {
             let trailer = save.count > ramSize ? Array(save[ramSize...].prefix(16)) : []
             data += trailer + [UInt8](repeating: 0, count: 16 - trailer.count)
-            notes.append(trailer.isEmpty ? "Klokgegevens toegevoegd (16 bytes, leeg): de tijd in de game kan afwijken."
-                                         : "Klokgegevens van de emulator overgenomen (16 bytes).")
+            notes.append(trailer.isEmpty ? String(localized: "Klokgegevens toegevoegd (16 bytes, leeg): de tijd in de game kan afwijken.")
+                                         : String(localized: "Klokgegevens van de emulator overgenomen (16 bytes)."))
         } else if save.count > ramSize {
-            notes.append("Extra emulatorgegevens na \(ramSize) bytes weggelaten.")
+            notes.append(String(localized: "Extra emulatorgegevens na \(ramSize) bytes weggelaten."))
         }
         return data
     }
@@ -154,7 +154,7 @@ public enum SaveTransfer {
             Step("Zet de backup terug", "Kies \"\((backup as NSString).lastPathComponent)\" en druk op Restore (Y)."),
             Step("Start de game", "Je save staat erin."),
         ]
-        plan.notes.append("Experimenteel: getest op het formaat, nog niet op alle games.")
+        plan.notes.append(String(localized: "Experimenteel: getest op het formaat, nog niet op alle games."))
         return plan
     }
 
@@ -207,7 +207,7 @@ public enum SaveTransfer {
             if let existing = try? await access.list(root).first(where: { $0.uppercased().hasPrefix(prefix) }),
                existing != (folder as NSString).lastPathComponent {
                 let actual = "\(root)/\(existing)"
-                log("Checkpoint-map van deze titel gevonden: \(existing)")
+                log(String(localized: "Checkpoint-map van deze titel gevonden: \(existing)"))
                 placed.files = plan.files.map { file in
                     file.sdPath.hasPrefix(folder + "/") ? File(sdPath: actual + file.sdPath.dropFirst(folder.count), data: file.data) : file
                 }
@@ -236,7 +236,7 @@ public enum SaveTransfer {
             let folder = (romPath as NSString).deletingLastPathComponent
             let name = ((romPath as NSString).lastPathComponent as NSString).deletingPathExtension
             let data = try await access.get("\(folder == "/" ? "" : folder)/saves/\(name).sav")
-            return Pulled(data: data, fileName: base + ".sav", notes: ["Uit saves/ naast de ROM (\(data.count) bytes)."])
+            return Pulled(data: data, fileName: base + ".sav", notes: [String(localized: "Uit saves/ naast de ROM (\(data.count) bytes).")])
         case .gba, .gb:
             let (folder, backup) = try await latestCheckpointBackup(uniqueId: uniqueId, access: access)
             var pulled: Pulled
@@ -252,10 +252,10 @@ public enum SaveTransfer {
                 pulled = Pulled(data: data, fileName: base + ".sav")
                 if data.count % 0x400 == 16 {
                     pulled.data = Array(data.dropLast(16))
-                    pulled.notes.append("Klokgegevens van de VC weggelaten; de emulator zet de klok opnieuw.")
+                    pulled.notes.append(String(localized: "Klokgegevens van de VC weggelaten; de emulator zet de klok opnieuw."))
                 }
             }
-            pulled.notes.insert("Uit Checkpoint-backup \"\(backup)\".", at: 0)
+            pulled.notes.insert(String(localized: "Uit Checkpoint-backup \"\(backup)\"."), at: 0)
             return pulled
         }
     }

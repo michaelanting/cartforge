@@ -25,7 +25,7 @@ public enum FtpUpload {
         }.joined(separator: "/")
         let url = "ftp://\(host):\(target.port)\(encoded)"
         let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
-        log("Uploaden naar \(host): \(path) (\(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)))…")
+        log(String(localized: "Uploaden naar \(host): \(path) (\(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)))…"))
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
@@ -45,7 +45,7 @@ public enum FtpUpload {
                     continuation.resume()
                 } else {
                     let hint = process.terminationStatus == 7 || process.terminationStatus == 28
-                        ? " Draait ftpd op je 3DS en klopt het IP-adres?" : ""
+                        ? String(localized: " Draait ftpd op je 3DS en klopt het IP-adres?") : ""
                     continuation.resume(throwing: InjectorError(
                         "Upload mislukt (curl \(process.terminationStatus)): \(error.trimmingCharacters(in: .whitespacesAndNewlines))\(hint)"))
                 }
@@ -56,7 +56,7 @@ public enum FtpUpload {
                 continuation.resume(throwing: InjectorError("Kan curl niet starten: \(error.localizedDescription)"))
             }
         }
-        log("Geüpload: \(path)")
+        log(String(localized: "Geüpload: \(path)"))
     }
 
     /// The FTP path of an SD path: "sd:/roms/nds/x.nds" becomes "/roms/nds/x.nds".

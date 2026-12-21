@@ -27,7 +27,7 @@ public enum GbaSaveType: Int, CaseIterable, Identifiable, Sendable {
             "EEPROM 64 Kbit (ROM > 16 MiB)", "Flash 512 Kbit Atmel + RTC", "Flash 512 Kbit Atmel",
             "Flash 512 Kbit SST + RTC", "Flash 512 Kbit SST", "Flash 512 Kbit Panasonic + RTC",
             "Flash 512 Kbit Panasonic", "Flash 1 Mbit Macronix + RTC", "Flash 1 Mbit Macronix",
-            "Flash 1 Mbit Sanyo + RTC", "Flash 1 Mbit Sanyo", "SRAM/FRAM 256 Kbit", "Geen save",
+            "Flash 1 Mbit Sanyo + RTC", "Flash 1 Mbit Sanyo", "SRAM/FRAM 256 Kbit", String(localized: "Geen save"),
         ][rawValue]
     }
 
@@ -101,9 +101,9 @@ public enum GbaScreen: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .vc: "Officieel VC (70% helderheid)"
-        case .bright: "Helder (100%)"
-        case .corrected: "Kleurgecorrigeerd"
+        case .vc: String(localized: "Officieel VC (70% helderheid)")
+        case .bright: String(localized: "Helder (100%)")
+        case .corrected: String(localized: "Kleurgecorrigeerd")
         }
     }
 }
@@ -123,10 +123,10 @@ public enum GbaGhosting: String, CaseIterable, Identifiable, Sendable {
     }
     public var label: String {
         switch self {
-        case .off: "Uit"
-        case .light: "Licht"
-        case .default: "Standaard"
-        case .strong: "Sterk"
+        case .off: String(localized: "Uit")
+        case .light: String(localized: "Licht")
+        case .default: String(localized: "Standaard")
+        case .strong: String(localized: "Sterk")
         }
     }
 }

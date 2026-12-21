@@ -60,7 +60,7 @@ struct ContentView: View {
                 Label("Bouw CIA", systemImage: "hammer.fill")
             }
             .disabled(model.selected?.blocker != nil || model.selected?.isBusy != false)
-            .help(model.selected?.blocker ?? "Bouw de CIA (⌘B)")
+            .help(model.selected?.blocker ?? String(localized: "Bouw de CIA (⌘B)"))
             .keyboardShortcut("b", modifiers: .command)
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)

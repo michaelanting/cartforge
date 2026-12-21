@@ -14,9 +14,9 @@ enum ArtChoice: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .boxArt: "Box art"
-        case .titleScreen: "Titelscherm"
+        case .titleScreen: String(localized: "Titelscherm")
         case .snapshot: "In-game"
-        case .none: "Geen"
+        case .none: String(localized: "Geen")
         }
     }
 }
@@ -160,13 +160,13 @@ final class GameItem: Identifiable {
 
     /// Why this game cannot be built yet, if anything stops it.
     var blocker: String? {
-        if uniqueId == nil { return "Unique ID moet hexadecimaal zijn, binnen \(uniqueIdRangeText)." }
-        if shortTitle.trimmingCharacters(in: .whitespaces).isEmpty { return "Vul een titel in." }
+        if uniqueId == nil { return String(localized: "Unique ID moet hexadecimaal zijn, binnen \(uniqueIdRangeText).") }
+        if shortTitle.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: "Vul een titel in.") }
         switch rom.system {
         case .gb where !GbVcTemplate.isInstalled():
-            return "Importeer eerst een GB/GBC-donor in Instellingen."
+            return String(localized: "Importeer eerst een GB/GBC-donor in Instellingen.")
         case .nds where !ndsSdPath.hasPrefix("sd:/"):
-            return "Het SD-pad moet beginnen met sd:/."
+            return String(localized: "Het SD-pad moet beginnen met sd:/.")
         default:
             return nil
         }
@@ -290,11 +290,11 @@ enum AfterBuild: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
-        case .nothing: "Niets"
-        case .ftp: "Uploaden via ftpd"
-        case .fbi: "Installeren via FBI (netwerk)"
-        case .qr: "Installeren via FBI (QR-code)"
-        case .sdCard: "Kopiëren naar SD-kaart"
+        case .nothing: String(localized: "Niets")
+        case .ftp: String(localized: "Uploaden via ftpd")
+        case .fbi: String(localized: "Installeren via FBI (netwerk)")
+        case .qr: String(localized: "Installeren via FBI (QR-code)")
+        case .sdCard: String(localized: "Kopiëren naar SD-kaart")
         }
     }
 }
@@ -359,10 +359,10 @@ final class AppModel {
     var afterBuildSummary: String? {
         switch afterBuild {
         case .nothing: nil
-        case .ftp: ftpConfigured ? "Na het bouwen naar \(ftpHost) uploaden (ftpd)" : nil
-        case .fbi: ftpConfigured ? "Na het bouwen installeren via FBI op \(ftpHost)" : nil
-        case .qr: "Na het bouwen een QR-code tonen voor FBI"
-        case .sdCard: sdCardMounted ? "Na het bouwen naar de SD-kaart \(sdCardRoot!.lastPathComponent) kopiëren" : nil
+        case .ftp: ftpConfigured ? String(localized: "Na het bouwen naar \(ftpHost) uploaden (ftpd)") : nil
+        case .fbi: ftpConfigured ? String(localized: "Na het bouwen installeren via FBI op \(ftpHost)") : nil
+        case .qr: String(localized: "Na het bouwen een QR-code tonen voor FBI")
+        case .sdCard: sdCardMounted ? String(localized: "Na het bouwen naar de SD-kaart \(sdCardRoot!.lastPathComponent) kopiëren") : nil
         }
     }
     var selected: GameItem? { items.first { $0.id == selection } }
@@ -402,7 +402,7 @@ final class AppModel {
         if let last { selection = last.id }
         var messages = errors
         if !duplicates.isEmpty {
-            messages.append("Al in de lijst (zelfde game): " + duplicates.joined(separator: ", "))
+            messages.append(String(localized: "Al in de lijst (zelfde game): ") + duplicates.joined(separator: ", "))
         }
         if !messages.isEmpty { alert = messages.joined(separator: "\n") }
         QueueStore.save(self)
@@ -452,7 +452,7 @@ final class AppModel {
                     if case .done(let url) = item.status { return url } else { return nil }
                 }
                 if !built.isEmpty {
-                    showQr(built, title: built.count == 1 ? queue[0].displayTitle : "\(built.count) games")
+                    showQr(built, title: built.count == 1 ? queue[0].displayTitle : String(localized: "\(built.count) games"))
                 }
             }
         }
@@ -477,7 +477,7 @@ final class AppModel {
                         try await SdCardAccess(root: root).put(item.rom.url, at: FtpUpload.remotePath(forSdPath: job.ndsSdPath),
                                                                log: log)
                     } else {
-                        log("Let op: zet de .nds zelf op \(job.ndsSdPath) (via ftpd of de SD-kaart); FBI installeert alleen de CIA.")
+                        log(String(localized: "Let op: zet de .nds zelf op \(job.ndsSdPath) (via ftpd of de SD-kaart); FBI installeert alleen de CIA."))
                     }
                 }
             case .ftp, .sdCard:
@@ -485,7 +485,7 @@ final class AppModel {
                     ? (sdCardMounted ? sdCardRoot.map { SdCardAccess(root: $0) } : nil)
                     : (ftpConfigured ? FtpAccess(target: FtpUpload.Target(host: ftpHost, port: ftpPort)) : nil)
                 else {
-                    log(afterBuild == .sdCard ? "SD-kaart niet gevonden; niets gekopieerd." : "Geen 3DS-adres ingesteld.")
+                    log(afterBuild == .sdCard ? String(localized: "SD-kaart niet gevonden; niets gekopieerd.") : String(localized: "Geen 3DS-adres ingesteld."))
                     break
                 }
                 let folder = ciaFolderOnSd.hasSuffix("/") ? ciaFolderOnSd : ciaFolderOnSd + "/"
@@ -501,14 +501,14 @@ final class AppModel {
                         try await SdCardAccess(root: root).put(item.rom.url, at: FtpUpload.remotePath(forSdPath: job.ndsSdPath),
                                                                log: log)
                     } else {
-                        log("Let op: zet de .nds zelf op \(job.ndsSdPath) (via ftpd of de SD-kaart); FBI installeert alleen de CIA.")
+                        log(String(localized: "Let op: zet de .nds zelf op \(job.ndsSdPath) (via ftpd of de SD-kaart); FBI installeert alleen de CIA."))
                     }
                 }
                 try await FbiInstall.install([cia], host: ftpHost, log: log)
             }
             item.status = .done(cia)
         } catch {
-            item.log.append("Fout: \(error.localizedDescription)")
+            item.log.append(String(localized: "Fout: \(error.localizedDescription)"))
             item.status = .failed(error.localizedDescription)
         }
         item.transferProgress = nil
@@ -542,7 +542,7 @@ final class AppModel {
     /// Puts a DS game's .nds at its SD path (ftpd or the mounted card).
     func putNdsRom(_ item: GameItem) {
         guard let access = sdAccess else {
-            alert = "Start ftpd op je 3DS en vul het IP-adres in, of koppel de SD-kaart (Instellingen → 3DS-verbinding)."
+            alert = String(localized: "Start ftpd op je 3DS en vul het IP-adres in, of koppel de SD-kaart (Instellingen → 3DS-verbinding).")
             return
         }
         item.romUpload = .busy
@@ -569,7 +569,7 @@ final class AppModel {
             do {
                 try await FbiInstall.install([cia], host: ftpHost, log: log)
             } catch {
-                item.log.append("Fout: \(error.localizedDescription)")
+                item.log.append(String(localized: "Fout: \(error.localizedDescription)"))
                 alert = error.localizedDescription
             }
             item.status = .done(cia)
@@ -589,10 +589,10 @@ final class AppModel {
                                                          gbaSaveType: type, from: access)
                 let panel = NSSavePanel()
                 panel.nameFieldStringValue = pulled.fileName
-                panel.message = "Waar wil je de save bewaren?"
+                panel.message = String(localized: "Waar wil je de save bewaren?")
                 if panel.runModal() == .OK, let url = panel.url {
                     try Data(pulled.data).write(to: url)
-                    item.saveResult = SaveResult(ok: true, message: "Save opgehaald van \(access.label): \(url.lastPathComponent)",
+                    item.saveResult = SaveResult(ok: true, message: String(localized: "Save opgehaald van \(access.label): \(url.lastPathComponent)"),
                                                  notes: pulled.notes)
                 }
             } catch {
@@ -608,7 +608,7 @@ final class AppModel {
         var exportFolder: URL?
         if !upload {
             let panel = NSOpenPanel()
-            panel.message = "Kies de root van je SD-kaart, of een map om de bestanden in te zetten"
+            panel.message = String(localized: "Kies de root van je SD-kaart, of een map om de bestanden in te zetten")
             panel.canChooseDirectories = true
             panel.canChooseFiles = false
             panel.canCreateDirectories = true
@@ -641,8 +641,8 @@ final class AppModel {
                 } else {
                     throw InjectorError("Stel ftpd in of koppel de SD-kaart (Instellingen → 3DS-verbinding).")
                 }
-                let where_ = exportFolder.map { "naar \($0.lastPathComponent)" } ?? "naar \(access?.label ?? "je 3DS")"
-                item.saveResult = SaveResult(ok: true, message: "Save klaargezet \(where_)", notes: placed.notes,
+                let target = exportFolder?.lastPathComponent ?? access?.label ?? String(localized: "je 3DS")
+                item.saveResult = SaveResult(ok: true, message: String(localized: "Save klaargezet naar \(target)"), notes: placed.notes,
                                              steps: placed.steps, fallback: placed.fallback,
                                              files: placed.files.map(\.sdPath))
             } catch {
@@ -654,7 +654,7 @@ final class AppModel {
 
     func openRoms() {
         let panel = NSOpenPanel()
-        panel.message = "Kies ROMs of een map met ROMs"
+        panel.message = String(localized: "Kies ROMs of een map met ROMs")
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true
         panel.allowedContentTypes = ["gb", "gbc", "gba", "nds"].compactMap { UTType(filenameExtension: $0) }

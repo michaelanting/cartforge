@@ -1,0 +1,4188 @@
+{
+  "sourceLanguage" : "nl",
+  "strings" : {
+    " Draait ftpd op je 3DS en klopt het IP-adres?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " Is ftpd running on your 3DS and is the IP address correct?"
+          }
+        }
+      }
+    },
+    "%@ Bouw hem opnieuw in GodMode9: Title manager → de game → Build CIA (standard)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Rebuild it in GodMode9: Title manager → the game → Build CIA (standard)."
+          }
+        }
+      }
+    },
+    "%@ faalde (code %d):\n%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ failed (code %d):\n%@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ faalde (code %2$d):\n%3$@"
+          }
+        }
+      }
+    },
+    "%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld"
+          }
+        }
+      }
+    },
+    "%lld games" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld games"
+          }
+        }
+      }
+    },
+    "%lld%%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%%"
+          }
+        }
+      }
+    },
+    ".sav, .srm of .dsv" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ".sav, .srm or .dsv"
+          }
+        }
+      }
+    },
+    "1. Open op je 3DS: FBI → Remote Install → Scan QR Code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1. On your 3DS, open FBI → Remote Install → Scan QR Code."
+          }
+        }
+      }
+    },
+    "2. Richt de camera op deze code en bevestig met A." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2. Point the camera at this code and confirm with A."
+          }
+        }
+      }
+    },
+    "3. Laat dit venster open tot FBI klaar is met installeren." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3. Keep this window open until FBI has finished installing."
+          }
+        }
+      }
+    },
+    "3D-banner: model met %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D banner: model with %@"
+          }
+        }
+      }
+    },
+    "3D-banners" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D Banners"
+          }
+        }
+      }
+    },
+    "3D-model · textuur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D model · texture"
+          }
+        }
+      }
+    },
+    "3D-preview · sleep om te draaien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3D preview · drag to rotate"
+          }
+        }
+      }
+    },
+    "3DS in je netwerk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DS on Your Network"
+          }
+        }
+      }
+    },
+    "3DS-verbinding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3DS Connection"
+          }
+        }
+      }
+    },
+    "Aan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "Aangevuld van %lld naar %lld bytes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Padded from %lld to %lld bytes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Aangevuld van %1$lld naar %2$lld bytes."
+          }
+        }
+      }
+    },
+    "Afbeelding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image"
+          }
+        }
+      }
+    },
+    "Al in de lijst (zelfde game): " : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in the list (same game): "
+          }
+        }
+      }
+    },
+    "Alles bouwen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build All"
+          }
+        }
+      }
+    },
+    "Alles terug naar automatisch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset All to Automatic"
+          }
+        }
+      }
+    },
+    "Als Game Boy spelen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play as Game Boy"
+          }
+        }
+      }
+    },
+    "Als de kaart in een kaartlezer zit, kan de app er direct naar schrijven. De app herkent hem aan de map \"Nintendo 3DS\"." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When the card is in a card reader, the app can write to it directly. The app recognizes it by its \"Nintendo 3DS\" folder."
+          }
+        }
+      }
+    },
+    "Automatisch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    },
+    "Automatisch%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic%@"
+          }
+        }
+      }
+    },
+    "BPS-patch is ongeldig." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BPS patch is invalid."
+          }
+        }
+      }
+    },
+    "BPS-patch leest buiten de ROM." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BPS patch reads outside the ROM."
+          }
+        }
+      }
+    },
+    "BPS-patch schrijft buiten de ROM." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "BPS patch writes outside the ROM."
+          }
+        }
+      }
+    },
+    "Banner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banner"
+          }
+        }
+      }
+    },
+    "Banner maken…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Making banner…"
+          }
+        }
+      }
+    },
+    "Bannergeluid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banner sound"
+          }
+        }
+      }
+    },
+    "Bannergeluid: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Banner sound: %@"
+          }
+        }
+      }
+    },
+    "Bestaat al, overgeslagen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already exists, skipped: %@"
+          }
+        }
+      }
+    },
+    "Bestand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
+          }
+        }
+      }
+    },
+    "Bestand is te klein voor een GBA-ROM." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File is too small for a GBA ROM."
+          }
+        }
+      }
+    },
+    "Bestand is te klein voor een Game Boy-ROM." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File is too small for a Game Boy ROM."
+          }
+        }
+      }
+    },
+    "Bestanden aangeboden op %@:%u; FBI op %@ krijgt de links…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serving files on %@:%u; sending the links to FBI on %@…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Bestanden aangeboden op %1$@:%2$u; FBI op %3$@ krijgt de links…"
+          }
+        }
+      }
+    },
+    "Bewaar als standaard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save as Default"
+          }
+        }
+      }
+    },
+    "Bewegingsonscherpte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Motion blur"
+          }
+        }
+      }
+    },
+    "Bezig…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Working…"
+          }
+        }
+      }
+    },
+    "Bij NDS ook de .nds op het SD-pad zetten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For NDS, also put the .nds on the SD path"
+          }
+        }
+      }
+    },
+    "Bouw CIA" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build CIA"
+          }
+        }
+      }
+    },
+    "Bouw alle ROMs in de lijst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build all ROMs in the list"
+          }
+        }
+      }
+    },
+    "Bouw de CIA (⌘B)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build the CIA (⌘B)"
+          }
+        }
+      }
+    },
+    "Bouw een CIA om de stappen hier te zien." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build a CIA to see the steps here."
+          }
+        }
+      }
+    },
+    "Bouwen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Building…"
+          }
+        }
+      }
+    },
+    "Box art van GameTDB" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Box art from GameTDB"
+          }
+        }
+      }
+    },
+    "CGFX zonder DATA-sectie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CGFX without a DATA section."
+          }
+        }
+      }
+    },
+    "CGFX-model: DICT verwacht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CGFX model: DICT expected."
+          }
+        }
+      }
+    },
+    "CGFX-model: ongeldige DICT." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CGFX model: invalid DICT."
+          }
+        }
+      }
+    },
+    "CGFX-model: ongeldige lijstlengte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CGFX model: invalid list length."
+          }
+        }
+      }
+    },
+    "CGFX-model: verwijzing buiten het bestand (0x%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CGFX model: reference outside the file (0x%@)."
+          }
+        }
+      }
+    },
+    "CIA" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CIA"
+          }
+        }
+      }
+    },
+    "Cartridge-RAM: %lld bytes; savedata: %llu bytes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartridge RAM: %lld bytes; save data: %llu bytes"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Cartridge-RAM: %1$lld bytes; savedata: %2$llu bytes"
+          }
+        }
+      }
+    },
+    "Checkpoint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checkpoint"
+          }
+        }
+      }
+    },
+    "Checkpoint-map" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checkpoint folder"
+          }
+        }
+      }
+    },
+    "Checkpoint-map van deze titel gevonden: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checkpoint folder of this title found: %@"
+          }
+        }
+      }
+    },
+    "DS Game Forwarder pack" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DS Game Forwarder pack"
+          }
+        }
+      }
+    },
+    "DS-games draaien via nds-bootstrap in de DS-modus van de 3DS, op volle snelheid. Saves staan als .sav naast de ROM op de SD-kaart." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DS games run via nds-bootstrap in the 3DS's DS mode, at full speed. Saves are stored as .sav next to the ROM on the SD card."
+          }
+        }
+      }
+    },
+    "De Checkpoint-map van deze titel is leeg. Maak eerst een backup in Checkpoint." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This title's Checkpoint folder is empty. Make a backup in Checkpoint first."
+          }
+        }
+      }
+    },
+    "De GB/GBC-template is beschadigd (%@). %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The GB/GBC template is damaged (%@). %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "De GB/GBC-template is beschadigd (%1$@). %2$@"
+          }
+        }
+      }
+    },
+    "De GB/GBC-template is niet geïnstalleerd. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The GB/GBC template is not installed. %@"
+          }
+        }
+      }
+    },
+    "De GBA-template is beschadigd (%@). %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The GBA template is damaged (%@). %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "De GBA-template is beschadigd (%1$@). %2$@"
+          }
+        }
+      }
+    },
+    "De GBA-template is niet geïnstalleerd. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The GBA template is not installed. %@"
+          }
+        }
+      }
+    },
+    "De GBA-template wordt bij de eerste build gedownload." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The GBA template is downloaded on the first build."
+          }
+        }
+      }
+    },
+    "De Virtual Console-emulator is van Nintendo en zit niet in de app. Importeer een GBC Virtual Console-game die je bezit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Virtual Console emulator belongs to Nintendo and isn't included in the app. Import a GBC Virtual Console game you own."
+          }
+        }
+      }
+    },
+    "De banner bevat geen CGFX-model." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The banner contains no CGFX model."
+          }
+        }
+      }
+    },
+    "De exheader van de template moet 0x800 bytes zijn." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The template's exheader must be 0x800 bytes."
+          }
+        }
+      }
+    },
+    "De forwarder gebruikt de save meteen. Start de game niet terwijl hij gekopieerd wordt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The forwarder uses the save right away. Don't start the game while it's being copied."
+          }
+        }
+      }
+    },
+    "De forwarder start de game vanaf dit pad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The forwarder starts the game from this path"
+          }
+        }
+      }
+    },
+    "De game draait in de DS-modus van de 3DS via nds-bootstrap. Eenmalig nodig: bootstrap.cia en de DS Game Forwarder pack (zie Instellingen)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game runs in the 3DS's DS mode via nds-bootstrap. Needed once: bootstrap.cia and the DS Game Forwarder pack (see Settings)."
+          }
+        }
+      }
+    },
+    "De game in de donor is geen Game Boy-ROM." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The game in the donor is not a Game Boy ROM."
+          }
+        }
+      }
+    },
+    "De gepatchte ROM klopt niet met de patch (checksum van het resultaat)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The patched ROM doesn't match the patch (checksum of the result)."
+          }
+        }
+      }
+    },
+    "De inhoud van de CIA is versleuteld. Gebruik een ontsleutelde CIA (GodMode9: Build CIA (standard))." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The CIA's content is encrypted. Use a decrypted CIA (GodMode9: Build CIA (standard))."
+          }
+        }
+      }
+    },
+    "De pack heeft geen map \"for SD Card root\"." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pack has no \"for SD Card root\" folder."
+          }
+        }
+      }
+    },
+    "De save is leeg." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The save is empty."
+          }
+        }
+      }
+    },
+    "DeSmuME-footer verwijderd (122 bytes)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed DeSmuME footer (122 bytes)."
+          }
+        }
+      }
+    },
+    "Deze GBC-game draait ook op een gewone Game Boy; speel hem met het palet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This GBC game also runs on an original Game Boy; play it with the palette"
+          }
+        }
+      }
+    },
+    "Deze NCCH is versleuteld. Ontsleutel hem eerst, bijvoorbeeld met GodMode9." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This NCCH is encrypted. Decrypt it first, for example with GodMode9."
+          }
+        }
+      }
+    },
+    "Deze NDS-ROM heeft geen banner." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This NDS ROM has no banner."
+          }
+        }
+      }
+    },
+    "Deze game heeft geen batterij-save." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This game has no battery save."
+          }
+        }
+      }
+    },
+    "Deze game heeft geen save (save-type: geen)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This game has no save (save type: none)."
+          }
+        }
+      }
+    },
+    "Deze patch hoort bij een andere versie van de ROM (checksum van de ROM klopt niet)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This patch is for a different version of the ROM (the ROM's checksum doesn't match)."
+          }
+        }
+      }
+    },
+    "Deze patch hoort bij een andere versie van de ROM (grootte %lld bytes verwacht)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This patch is for a different version of the ROM (expected a size of %lld bytes)."
+          }
+        }
+      }
+    },
+    "Deze patch hoort bij een andere versie van de ROM (grootte klopt niet)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This patch is for a different version of the ROM (size doesn't match)."
+          }
+        }
+      }
+    },
+    "Deze titel heeft geen banner." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This title has no banner."
+          }
+        }
+      }
+    },
+    "Dit ID is al gebruikt door %@. Installeren vervangt die titel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This ID is already used by %@. Installing replaces that title."
+          }
+        }
+      }
+    },
+    "Dit is een Game Boy-titel. Gebruik een Game Boy Color-titel: die emulator speelt ook Game Boy-games." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is a Game Boy title. Use a Game Boy Color title: its emulator also plays Game Boy games."
+          }
+        }
+      }
+    },
+    "Dit is geen GBA Virtual Console-titel (geen AGB_FIRM-footer)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not a GBA Virtual Console title (no AGB_FIRM footer)."
+          }
+        }
+      }
+    },
+    "Dit is geen Game Boy Virtual Console-titel (geen /rom/ en config.ini in de RomFS)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not a Game Boy Virtual Console title (no /rom/ and config.ini in the RomFS)."
+          }
+        }
+      }
+    },
+    "Dit is geen Game Boy Virtual Console-titel (geen emulatorcode)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not a Game Boy Virtual Console title (no emulator code)."
+          }
+        }
+      }
+    },
+    "Dit is geen IPS-patch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is not an IPS patch."
+          }
+        }
+      }
+    },
+    "Download mislukt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download failed."
+          }
+        }
+      }
+    },
+    "Download van %@ heeft de verkeerde checksum. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download of %@ has the wrong checksum. %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download van %1$@ heeft de verkeerde checksum. %2$@"
+          }
+        }
+      }
+    },
+    "Download van de GBA-template mislukt (%@). %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading the GBA template failed (%@). %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Download van de GBA-template mislukt (%1$@). %2$@"
+          }
+        }
+      }
+    },
+    "Downloaden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download"
+          }
+        }
+      }
+    },
+    "Downloaden: %@ (%@)…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading: %@ (%@)…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Downloaden: %1$@ (%2$@)…"
+          }
+        }
+      }
+    },
+    "Druk op START en start de game." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press START and start the game."
+          }
+        }
+      }
+    },
+    "EEPROM-save: bytevolgorde per 8 bytes omgedraaid voor Checkpoint." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EEPROM save: byte order reversed per 8 bytes for Checkpoint."
+          }
+        }
+      }
+    },
+    "Een Game Boy Color Virtual Console-game die je bezit, geëxporteerd met GodMode9 (Title manager → de game → Build CIA (standard)). De emulator daarin speelt ook Game Boy-games." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Game Boy Color Virtual Console game you own, exported with GodMode9 (Title manager → the game → Build CIA (standard)). Its emulator also plays Game Boy games."
+          }
+        }
+      }
+    },
+    "Eenmalige setup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One-Time Setup"
+          }
+        }
+      }
+    },
+    "Eigen 3D-model geïmporteerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom 3D model imported"
+          }
+        }
+      }
+    },
+    "Eigen banner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom banner"
+          }
+        }
+      }
+    },
+    "Eigen icoon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom icon"
+          }
+        }
+      }
+    },
+    "Eigen label" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom label"
+          }
+        }
+      }
+    },
+    "Emulator-save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emulator save"
+          }
+        }
+      }
+    },
+    "ExeFS kan maximaal 10 bestanden bevatten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ExeFS can contain at most 10 files."
+          }
+        }
+      }
+    },
+    "ExeFS-naam te lang: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ExeFS name too long: %@"
+          }
+        }
+      }
+    },
+    "Experimenteel: getest op het formaat, nog niet op alle games." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Experimental: tested on the format, not yet on all games."
+          }
+        }
+      }
+    },
+    "Exporteer naar map…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export to Folder…"
+          }
+        }
+      }
+    },
+    "Extra emulatorgegevens na %lld bytes weggelaten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left out extra emulator data after %lld bytes."
+          }
+        }
+      }
+    },
+    "FBI is klaar met installeren." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FBI has finished installing."
+          }
+        }
+      }
+    },
+    "FTP mislukt (curl %d): %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FTP failed (curl %d): %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "FTP mislukt (curl %1$d): %2$@"
+          }
+        }
+      }
+    },
+    "Forwarder pack %@ staat op de SD-kaart." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forwarder pack %@ is on the SD card."
+          }
+        }
+      }
+    },
+    "Fout: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error: %@"
+          }
+        }
+      }
+    },
+    "GB-modus: aan" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GB mode: on"
+          }
+        }
+      }
+    },
+    "GB-modus: niet mogelijk, deze game draait alleen op een GBC." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GB mode: not possible, this game only runs on a GBC."
+          }
+        }
+      }
+    },
+    "GB/GBC" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GB/GBC"
+          }
+        }
+      }
+    },
+    "GB/GBC-donor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GB/GBC Donor"
+          }
+        }
+      }
+    },
+    "GBA" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GBA"
+          }
+        }
+      }
+    },
+    "GBA Virtual Console-template downloaden…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloading the GBA Virtual Console template…"
+          }
+        }
+      }
+    },
+    "GBA-ROMs mogen maximaal 32 MiB zijn." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GBA ROMs can be at most 32 MiB."
+          }
+        }
+      }
+    },
+    "GBA-games draaien in de ingebouwde GBA-modus van de 3DS en hebben alleen een kleine template nodig. Downloaden haalt een vaste kopie op en controleert de SHA-256." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GBA games run in the 3DS's built-in GBA mode and only need a small template. Download fetches a fixed copy and verifies its SHA-256."
+          }
+        }
+      }
+    },
+    "GBA-template" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GBA Template"
+          }
+        }
+      }
+    },
+    "Gaat naar de map saves/ naast de ROM op je SD-kaart; nds-bootstrap gebruikt hem direct." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Goes to the saves/ folder next to the ROM on your SD card; nds-bootstrap uses it right away."
+          }
+        }
+      }
+    },
+    "Game Boy / Color" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game Boy / Color"
+          }
+        }
+      }
+    },
+    "Game Boy Advance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game Boy Advance"
+          }
+        }
+      }
+    },
+    "Game Boy, Game Boy Color, Game Boy Advance of Nintendo DS (.gb, .gbc, .gba, .nds). Je kunt ook meerdere tegelijk toevoegen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game Boy, Game Boy Color, Game Boy Advance or Nintendo DS (.gb, .gbc, .gba, .nds). You can also add several at once."
+          }
+        }
+      }
+    },
+    "Game Boy-ROMs mogen maximaal 8 MiB zijn." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Game Boy ROMs can be at most 8 MiB."
+          }
+        }
+      }
+    },
+    "Geavanceerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
+          }
+        }
+      }
+    },
+    "Gebruik" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use"
+          }
+        }
+      }
+    },
+    "Gedimd (officieel)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmed (official)"
+          }
+        }
+      }
+    },
+    "Geen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "Geen 3D-model" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No 3D model"
+          }
+        }
+      }
+    },
+    "Geen 3D-model voor dit systeem; cartridge-banner gebruikt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No 3D model for this system; using the cartridge banner."
+          }
+        }
+      }
+    },
+    "Geen 3DS met ftpd gevonden. Staat ftpd open en zit je 3DS op hetzelfde wifi?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No 3DS with ftpd found. Is ftpd open and is your 3DS on the same Wi-Fi?"
+          }
+        }
+      }
+    },
+    "Geen 3DS-adres ingesteld." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No 3DS address set."
+          }
+        }
+      }
+    },
+    "Geen 3DS-banner (CBMD)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a 3DS banner (CBMD)."
+          }
+        }
+      }
+    },
+    "Geen CGFX-bestand." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a CGFX file."
+          }
+        }
+      }
+    },
+    "Geen CIA-bestand." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a CIA file."
+          }
+        }
+      }
+    },
+    "Geen Checkpoint-backups voor deze titel. Maak eerst in Checkpoint een backup (Backup) van de game." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Checkpoint backups for this title. First make a backup (Backup) of the game in Checkpoint."
+          }
+        }
+      }
+    },
+    "Geen Forwarder pack gevonden in de laatste release van RocketRobz/NTR_Forwarder." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Forwarder pack found in the latest release of RocketRobz/NTR_Forwarder."
+          }
+        }
+      }
+    },
+    "Geen GB/GBC-donor geïmporteerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No GB/GBC donor imported"
+          }
+        }
+      }
+    },
+    "Geen LZ11-data." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not LZ11 data."
+          }
+        }
+      }
+    },
+    "Geen NCCH-bestand (of nog versleuteld)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not an NCCH file (or still encrypted)."
+          }
+        }
+      }
+    },
+    "Geen ROMs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ROMs"
+          }
+        }
+      }
+    },
+    "Geen RomFS-image." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a RomFS image."
+          }
+        }
+      }
+    },
+    "Geen bruikbare kleurtextuur gevonden in dit 3D-model." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No usable color texture found in this 3D model."
+          }
+        }
+      }
+    },
+    "Geen netwerkverbinding gevonden in hetzelfde netwerk als %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No network connection found on the same network as %@."
+          }
+        }
+      }
+    },
+    "Geen netwerkverbinding gevonden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No network connection found."
+          }
+        }
+      }
+    },
+    "Geen save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No save"
+          }
+        }
+      }
+    },
+    "Gegenereerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generated"
+          }
+        }
+      }
+    },
+    "Gekopieerd: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied: %@"
+          }
+        }
+      }
+    },
+    "Gekoppeld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mounted"
+          }
+        }
+      }
+    },
+    "Geldt voor games die je hierna toevoegt. Bij een game kun je ook kiezen voor \"Bewaar als standaard\"." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies to games you add from now on. For a game you can also choose \"Save as Default\"."
+          }
+        }
+      }
+    },
+    "Gelukt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Succeeded."
+          }
+        }
+      }
+    },
+    "Geïnstalleerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        }
+      }
+    },
+    "Geüpload: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploaded: %@"
+          }
+        }
+      }
+    },
+    "Ghosting" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ghosting"
+          }
+        }
+      }
+    },
+    "GodMode9" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GodMode9"
+          }
+        }
+      }
+    },
+    "Grijstinten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grayscale"
+          }
+        }
+      }
+    },
+    "HOME Menu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HOME Menu"
+          }
+        }
+      }
+    },
+    "Haal save op…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Save…"
+          }
+        }
+      }
+    },
+    "Helder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bright"
+          }
+        }
+      }
+    },
+    "Helder (100%)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bright (100%)"
+          }
+        }
+      }
+    },
+    "Herstart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart"
+          }
+        }
+      }
+    },
+    "Herstart in GodMode9" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart into GodMode9"
+          }
+        }
+      }
+    },
+    "Het 3D-model komt uit een CIA die je zelf hebt: je GBC-donor, of een eigen GBA-inject. De app vervangt de afbeelding en de titel. Zonder model biedt de app de 2D-stijlen aan; voor DS-games is de stijl DS wat de 3DS zelf bij DS-games laat zien." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The 3D model comes from a CIA you own: your GBC donor, or a GBA inject of your own. The app replaces the image and the title. Without a model the app offers the 2D styles; for DS games, the DS style is what the 3DS itself shows for DS games."
+          }
+        }
+      }
+    },
+    "Het CGFX-bestand bevat geen model." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The CGFX file contains no model."
+          }
+        }
+      }
+    },
+    "Het IP-adres staat bovenin ftpd en in FBI → Remote Install → Receive URLs over the network. ftpd gebruikt poort 5000; FBI luistert ook op 5000, dus gebruik ze niet tegelijk." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The IP address is shown at the top of ftpd and in FBI → Remote Install → Receive URLs over the network. ftpd uses port 5000; FBI also listens on 5000, so don't use them at the same time."
+          }
+        }
+      }
+    },
+    "Het SD-pad moet beginnen met sd:/ en eindigen op .nds, bijvoorbeeld sd:/roms/nds/game.nds." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The SD path must start with sd:/ and end in .nds, for example sd:/roms/nds/game.nds."
+          }
+        }
+      }
+    },
+    "Het SD-pad moet beginnen met sd:/." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The SD path must start with sd:/."
+          }
+        }
+      }
+    },
+    "Het patchbestand is beschadigd (checksum klopt niet)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The patch file is damaged (checksum doesn't match)."
+          }
+        }
+      }
+    },
+    "IP-adres van je 3DS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your 3DS's IP address"
+          }
+        }
+      }
+    },
+    "IPS, BPS of UPS, op de ROM vóór het injecteren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPS, BPS or UPS, applied to the ROM before injecting"
+          }
+        }
+      }
+    },
+    "IPS-patch is afgekapt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPS patch is truncated."
+          }
+        }
+      }
+    },
+    "Icoon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon"
+          }
+        }
+      }
+    },
+    "Icoon maken…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Making icon…"
+          }
+        }
+      }
+    },
+    "Importeer donor…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Donor…"
+          }
+        }
+      }
+    },
+    "Importeer een ontsleutelde GBA Virtual Console-CIA bij Instellingen → GBA-donor: een inject van NSUI of een 3DS Ambassador GBA-game, opnieuw gebouwd in GodMode9 met Build CIA (standard)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a decrypted GBA Virtual Console CIA in Settings → GBA donor: an NSUI inject or a 3DS Ambassador GBA game, rebuilt in GodMode9 with Build CIA (standard)."
+          }
+        }
+      }
+    },
+    "Importeer een ontsleutelde Game Boy Color Virtual Console-titel bij Instellingen → GB/GBC-donor (GodMode9: Title manager → de game → Build CIA (standard))." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a decrypted Game Boy Color Virtual Console title in Settings → GB/GBC Donor (GodMode9: Title manager → the game → Build CIA (standard))."
+          }
+        }
+      }
+    },
+    "Importeer eerst een GB/GBC-donor in Instellingen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import a GB/GBC donor in Settings first."
+          }
+        }
+      }
+    },
+    "Importeer…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import…"
+          }
+        }
+      }
+    },
+    "Ingekort van %lld naar %lld bytes (%@)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trimmed from %lld to %lld bytes (%@)."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ingekort van %1$lld naar %2$lld bytes (%3$@)."
+          }
+        }
+      }
+    },
+    "Injecteer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inject"
+          }
+        }
+      }
+    },
+    "Installeer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install"
+          }
+        }
+      }
+    },
+    "Installeer %@ met FBI" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install %@ with FBI"
+          }
+        }
+      }
+    },
+    "Installeer bootstrap.cia (QR-code)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install bootstrap.cia (QR Code)"
+          }
+        }
+      }
+    },
+    "Installeer bootstrap.cia met FBI." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install bootstrap.cia with FBI."
+          }
+        }
+      }
+    },
+    "Installeren via FBI (QR-code)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install via FBI (QR code)"
+          }
+        }
+      }
+    },
+    "Installeren via FBI (netwerk)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install via FBI (network)"
+          }
+        }
+      }
+    },
+    "Je save staat erin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your save is in."
+          }
+        }
+      }
+    },
+    "Kaart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Card"
+          }
+        }
+      }
+    },
+    "Kan %@ niet lezen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read %@: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kan %1$@ niet lezen: %2$@"
+          }
+        }
+      }
+    },
+    "Kan %@ niet openen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't open %@."
+          }
+        }
+      }
+    },
+    "Kan %@ niet starten: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't start %@: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kan %1$@ niet starten: %2$@"
+          }
+        }
+      }
+    },
+    "Kan FBI op %@ niet bereiken (%@). Open op je 3DS FBI → Remote Install → Receive URLs over the network." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't reach FBI on %@ (%@). On your 3DS, open FBI → Remote Install → Receive URLs over the network."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kan FBI op %1$@ niet bereiken (%2$@). Open op je 3DS FBI → Remote Install → Receive URLs over the network."
+          }
+        }
+      }
+    },
+    "Kan PNG niet maken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't create PNG."
+          }
+        }
+      }
+    },
+    "Kan afbeelding %@ niet lezen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read image %@."
+          }
+        }
+      }
+    },
+    "Kan afbeelding niet tekenen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't draw image."
+          }
+        }
+      }
+    },
+    "Kan curl niet starten: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't start curl: %@"
+          }
+        }
+      }
+    },
+    "Kan de textuur niet tekenen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't draw the texture."
+          }
+        }
+      }
+    },
+    "Kan het NDS-icoon niet omzetten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't convert the NDS icon."
+          }
+        }
+      }
+    },
+    "Kan textuur niet tonen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't show texture."
+          }
+        }
+      }
+    },
+    "Kies \"%@\" en druk op Restore (Y)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose \"%@\" and press Restore (Y)."
+          }
+        }
+      }
+    },
+    "Kies ROMs of een map met ROMs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose ROMs or a folder with ROMs"
+          }
+        }
+      }
+    },
+    "Kies ROMs…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose ROMs…"
+          }
+        }
+      }
+    },
+    "Kies de game in de lijst." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the game in the list."
+          }
+        }
+      }
+    },
+    "Kies de root van je 3DS SD-kaart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the root of your 3DS SD card"
+          }
+        }
+      }
+    },
+    "Kies de root van je SD-kaart, of een map om de bestanden in te zetten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the root of your SD card, or a folder to put the files in"
+          }
+        }
+      }
+    },
+    "Kies een CIA met een 3D-banner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a CIA with a 3D banner"
+          }
+        }
+      }
+    },
+    "Kies een ontsleutelde GBA VC-CIA" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a decrypted GBA VC CIA"
+          }
+        }
+      }
+    },
+    "Kies een ontsleutelde GBC VC-CIA" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a decrypted GBC VC CIA"
+          }
+        }
+      }
+    },
+    "Kies…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose…"
+          }
+        }
+      }
+    },
+    "Klaar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "Klaar om te bouwen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready to build"
+          }
+        }
+      }
+    },
+    "Klaar: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done: %@"
+          }
+        }
+      }
+    },
+    "Klassiek groen (DMG)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic green (DMG)"
+          }
+        }
+      }
+    },
+    "Kleurgecorrigeerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color-corrected"
+          }
+        }
+      }
+    },
+    "Kleurpalet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color palette"
+          }
+        }
+      }
+    },
+    "Klokgegevens toegevoegd (16 bytes, leeg): de tijd in de game kan afwijken." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added clock data (16 bytes, empty): the in-game time may be off."
+          }
+        }
+      }
+    },
+    "Klokgegevens van de VC weggelaten; de emulator zet de klok opnieuw." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left out the VC's clock data; the emulator sets the clock again."
+          }
+        }
+      }
+    },
+    "Klokgegevens van de emulator overgenomen (16 bytes)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kept the emulator's clock data (16 bytes)."
+          }
+        }
+      }
+    },
+    "Kopieer de save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the save"
+          }
+        }
+      }
+    },
+    "Kopiëren naar %@: %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copying to %@: %@…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Kopiëren naar %1$@: %2$@…"
+          }
+        }
+      }
+    },
+    "Kopiëren naar SD-kaart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy to SD card"
+          }
+        }
+      }
+    },
+    "LZ11-data is afgekapt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LZ11 data is truncated."
+          }
+        }
+      }
+    },
+    "LZ11-data is ongeldig." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LZ11 data is invalid."
+          }
+        }
+      }
+    },
+    "Label" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Label"
+          }
+        }
+      }
+    },
+    "Lange titel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long title"
+          }
+        }
+      }
+    },
+    "Let op: de checksum van de ROM-header klopt niet (corrupte ROM of ROM-hack)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note: the ROM header checksum doesn't match (corrupt ROM or ROM hack)."
+          }
+        }
+      }
+    },
+    "Let op: zet de .nds zelf op %@ (via ftpd of de SD-kaart); FBI installeert alleen de CIA." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note: put the .nds at %@ yourself (via ftpd or the SD card); FBI only installs the CIA."
+          }
+        }
+      }
+    },
+    "Licht" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        }
+      }
+    },
+    "Links verstuurd. Bevestig de installatie op je 3DS als FBI daarom vraagt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links sent. Confirm the installation on your 3DS if FBI asks for it."
+          }
+        }
+      }
+    },
+    "Log" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log"
+          }
+        }
+      }
+    },
+    "Log tonen of verbergen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show or hide the log"
+          }
+        }
+      }
+    },
+    "Map" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        }
+      }
+    },
+    "Map op SD-kaart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder on SD card"
+          }
+        }
+      }
+    },
+    "NDS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NDS"
+          }
+        }
+      }
+    },
+    "NDS-banner is afgekapt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NDS banner is truncated."
+          }
+        }
+      }
+    },
+    "NDS-gamecode is ongeldig." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NDS game code is invalid."
+          }
+        }
+      }
+    },
+    "NDS-header is afgekapt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NDS header is truncated."
+          }
+        }
+      }
+    },
+    "NDS-icoon is afgekapt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NDS icon is truncated."
+          }
+        }
+      }
+    },
+    "NSUI for Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NSUI for Mac"
+          }
+        }
+      }
+    },
+    "Na het bouwen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After Building"
+          }
+        }
+      }
+    },
+    "Na het bouwen een QR-code tonen voor FBI" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After building, show a QR code for FBI"
+          }
+        }
+      }
+    },
+    "Na het bouwen installeren via FBI op %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After building, install via FBI on %@"
+          }
+        }
+      }
+    },
+    "Na het bouwen naar %@ uploaden (ftpd)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After building, upload to %@ (ftpd)"
+          }
+        }
+      }
+    },
+    "Na het bouwen naar de SD-kaart %@ kopiëren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After building, copy to the SD card %@"
+          }
+        }
+      }
+    },
+    "Naar FBI: lengte %lld (%@), %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To FBI: length %lld (%@), %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Naar FBI: lengte %1$lld (%2$@), %3$@"
+          }
+        }
+      }
+    },
+    "Naijlen van het vorige beeld, zoals op een echt GBA-scherm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The previous frame lingers, like on a real GBA screen"
+          }
+        }
+      }
+    },
+    "Niet alles is toegevoegd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not everything was added"
+          }
+        }
+      }
+    },
+    "Niet gekoppeld (kaartlezer)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not mounted (card reader)"
+          }
+        }
+      }
+    },
+    "Niet gevonden in de No-Intro-database (libretro). Kies zelf een afbeelding, of gebruik de stijl Kaart." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not found in the No-Intro database (libretro). Choose an image yourself, or use the Card style."
+          }
+        }
+      }
+    },
+    "Niet gevonden op de 3DS." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not found on the 3DS."
+          }
+        }
+      }
+    },
+    "Niet geïnstalleerd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not installed"
+          }
+        }
+      }
+    },
+    "Niets" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing"
+          }
+        }
+      }
+    },
+    "Nieuwe games van dit systeem beginnen met deze banner- en beeldinstellingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New games for this system start with these banner and display settings"
+          }
+        }
+      }
+    },
+    "Nieuwste DS Game Forwarder pack zoeken…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looking for the latest DS Game Forwarder pack…"
+          }
+        }
+      }
+    },
+    "Nintendo DS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nintendo DS"
+          }
+        }
+      }
+    },
+    "Nintendo DS-forwarder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nintendo DS forwarder"
+          }
+        }
+      }
+    },
+    "Nog geen log" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Log Yet"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "Officieel VC (70% helderheid)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Official VC (70% brightness)"
+          }
+        }
+      }
+    },
+    "Onbekend ROM-type: .%@. Gebruik .gb, .gbc, .gba of .nds." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown ROM type: .%@. Use .gb, .gbc, .gba or .nds."
+          }
+        }
+      }
+    },
+    "Onbekend TMD-signatuurtype." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown TMD signature type."
+          }
+        }
+      }
+    },
+    "Onbekend patchformaat. Gebruik een .ips-, .bps- of .ups-bestand." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown patch format. Use an .ips, .bps or .ups file."
+          }
+        }
+      }
+    },
+    "Ongeldig 3DS-adres: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid 3DS address: %@"
+          }
+        }
+      }
+    },
+    "Ongeldig RomFS-pad: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid RomFS path: %@"
+          }
+        }
+      }
+    },
+    "Op %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %@"
+          }
+        }
+      }
+    },
+    "Op je 3DS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On your 3DS"
+          }
+        }
+      }
+    },
+    "Open Checkpoint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Checkpoint"
+          }
+        }
+      }
+    },
+    "Open Checkpoint (versie 5 of nieuwer)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Checkpoint (version 5 or later)"
+          }
+        }
+      }
+    },
+    "Open Instellingen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "Opnieuw bouwen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebuild"
+          }
+        }
+      }
+    },
+    "Opnieuw zoeken" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search Again"
+          }
+        }
+      }
+    },
+    "Palet: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palette: %@"
+          }
+        }
+      }
+    },
+    "Patch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patch"
+          }
+        }
+      }
+    },
+    "Patch is afgekapt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patch is truncated."
+          }
+        }
+      }
+    },
+    "Patch toepassen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applying patch: %@"
+          }
+        }
+      }
+    },
+    "Poort van ftpd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ftpd port"
+          }
+        }
+      }
+    },
+    "Productcode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product code"
+          }
+        }
+      }
+    },
+    "Productcode mag maximaal 16 ASCII-tekens zijn." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product code can be at most 16 ASCII characters."
+          }
+        }
+      }
+    },
+    "ROM naar SD" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ROM to SD"
+          }
+        }
+      }
+    },
+    "ROM op SD" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ROM on SD"
+          }
+        }
+      }
+    },
+    "ROM op SD-kaart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ROM on SD card"
+          }
+        }
+      }
+    },
+    "ROM op de SD-kaart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ROM on the SD card"
+          }
+        }
+      }
+    },
+    "ROM toevoegen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add ROM"
+          }
+        }
+      }
+    },
+    "ROM-pad ligt niet in /rom/" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ROM path is not in /rom/"
+          }
+        }
+      }
+    },
+    "ROM-pad op SD: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ROM path on SD: %@"
+          }
+        }
+      }
+    },
+    "ROMs toevoegen (⌘O)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add ROMs (⌘O)"
+          }
+        }
+      }
+    },
+    "ROMs toevoegen…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add ROMs…"
+          }
+        }
+      }
+    },
+    "RTC-gegevens van de emulator verwijderd (16 bytes); de 3DS houdt de klok zelf bij." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed the emulator's RTC data (16 bytes); the 3DS keeps its own clock."
+          }
+        }
+      }
+    },
+    "RomFS heeft geen config.ini" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RomFS has no config.ini"
+          }
+        }
+      }
+    },
+    "RomFS is beschadigd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RomFS is damaged."
+          }
+        }
+      }
+    },
+    "RomFS is geen IVFC-image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "RomFS is not an IVFC image"
+          }
+        }
+      }
+    },
+    "Route" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Route"
+          }
+        }
+      }
+    },
+    "SD-kaart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SD card"
+          }
+        }
+      }
+    },
+    "SD-kaart %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SD card %@"
+          }
+        }
+      }
+    },
+    "SD-kaart niet gevonden; niets gekopieerd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SD card not found; nothing copied."
+          }
+        }
+      }
+    },
+    "SD-kaart op de Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SD Card on the Mac"
+          }
+        }
+      }
+    },
+    "SD-pad" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SD path"
+          }
+        }
+      }
+    },
+    "SMDH maken…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Making SMDH…"
+          }
+        }
+      }
+    },
+    "Save klaargezet naar %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save placed on %@"
+          }
+        }
+      }
+    },
+    "Save opgehaald van %@: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got save from %@: %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Save opgehaald van %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Save overzetten" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfer Save"
+          }
+        }
+      }
+    },
+    "Save van de 3DS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save from the 3DS"
+          }
+        }
+      }
+    },
+    "Save-type" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save type"
+          }
+        }
+      }
+    },
+    "Save-type: %@; scherm: %@; ghosting: %u" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save type: %@; screen: %@; ghosting: %u"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Save-type: %1$@; scherm: %2$@; ghosting: %3$u"
+          }
+        }
+      }
+    },
+    "Save: %lld bytes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save: %lld bytes."
+          }
+        }
+      }
+    },
+    "Scherm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen"
+          }
+        }
+      }
+    },
+    "Sla op in de game en sluit hem af. Zo bestaat de save op de 3DS." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save in the game and close it. This creates the save on the 3DS."
+          }
+        }
+      }
+    },
+    "Sleep ROMs hierheen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag ROMs here"
+          }
+        }
+      }
+    },
+    "Sleep een ROM hierheen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag a ROM Here"
+          }
+        }
+      }
+    },
+    "Sleep een afbeelding hierheen voor de banner" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag an image here for the banner"
+          }
+        }
+      }
+    },
+    "Sleep een afbeelding hierheen voor het icoon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag an image here for the icon"
+          }
+        }
+      }
+    },
+    "Speel daarna geen andere GBA-game." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't play another GBA game after that."
+          }
+        }
+      }
+    },
+    "Standaard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        }
+      }
+    },
+    "Standaard voor %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default for %@"
+          }
+        }
+      }
+    },
+    "Standaarden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Defaults"
+          }
+        }
+      }
+    },
+    "Start de game" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start the game"
+          }
+        }
+      }
+    },
+    "Start de game en sluit hem af" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start the game and close it"
+          }
+        }
+      }
+    },
+    "Start de game één keer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start the game once"
+          }
+        }
+      }
+    },
+    "Start ftpd of koppel de SD-kaart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start ftpd or mount the SD card"
+          }
+        }
+      }
+    },
+    "Start ftpd op je 3DS en vul het IP-adres in (tab 3DS-verbinding), of koppel de SD-kaart." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start ftpd on your 3DS and enter its IP address (3DS Connection tab), or mount the SD card."
+          }
+        }
+      }
+    },
+    "Start ftpd op je 3DS en vul het IP-adres in, of koppel de SD-kaart (Instellingen → 3DS-verbinding)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start ftpd on your 3DS and enter its IP address, or mount the SD card (Settings → 3DS Connection)."
+          }
+        }
+      }
+    },
+    "Stel ftpd in of koppel de SD-kaart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up ftpd or mount the SD card"
+          }
+        }
+      }
+    },
+    "Stel ftpd in of koppel de SD-kaart (Instellingen → 3DS-verbinding)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up ftpd or mount the SD card (Settings → 3DS Connection)."
+          }
+        }
+      }
+    },
+    "Stel ftpd in of koppel de SD-kaart (Instellingen)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up ftpd or mount the SD card (Settings)"
+          }
+        }
+      }
+    },
+    "Sterk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strong"
+          }
+        }
+      }
+    },
+    "Super Game Boy (bruin)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Super Game Boy (brown)"
+          }
+        }
+      }
+    },
+    "Template afgewezen: %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Template rejected: %@."
+          }
+        }
+      }
+    },
+    "Templates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Templates"
+          }
+        }
+      }
+    },
+    "Test verbinding" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test Connection"
+          }
+        }
+      }
+    },
+    "Textuur %@ ontbreekt in het 3D-model." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texture %@ is missing from the 3D model."
+          }
+        }
+      }
+    },
+    "Textuur %@: %lld bytes gemaakt, %lld verwacht." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texture %@: made %lld bytes, expected %lld."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Textuur %1$@: %2$lld bytes gemaakt, %3$lld verwacht."
+          }
+        }
+      }
+    },
+    "Textuur ontbreekt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texture is missing."
+          }
+        }
+      }
+    },
+    "Textuurformaat %@ wordt niet ondersteund." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texture format %@ is not supported."
+          }
+        }
+      }
+    },
+    "Titel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        }
+      }
+    },
+    "Titelscherm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title screen"
+          }
+        }
+      }
+    },
+    "Title ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title ID"
+          }
+        }
+      }
+    },
+    "Toon ROM in Finder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show ROM in Finder"
+          }
+        }
+      }
+    },
+    "Toon bootstrap.cia in Finder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show bootstrap.cia in Finder"
+          }
+        }
+      }
+    },
+    "Toon in Finder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Finder"
+          }
+        }
+      }
+    },
+    "Toon log" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Log"
+          }
+        }
+      }
+    },
+    "Uit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "Uit Checkpoint-backup \"%@\"." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From Checkpoint backup \"%@\"."
+          }
+        }
+      }
+    },
+    "Uit saves/ naast de ROM (%lld bytes)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From saves/ next to the ROM (%lld bytes)."
+          }
+        }
+      }
+    },
+    "Uiterlijk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        }
+      }
+    },
+    "Uitgever" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Publisher"
+          }
+        }
+      }
+    },
+    "Uitpakken van de pack mislukt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpacking the pack failed."
+          }
+        }
+      }
+    },
+    "Uitvoer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Output"
+          }
+        }
+      }
+    },
+    "Unique ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unique ID"
+          }
+        }
+      }
+    },
+    "Unique ID moet hexadecimaal zijn, binnen %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unique ID must be hexadecimal, within %@."
+          }
+        }
+      }
+    },
+    "Upload mislukt (curl %d): %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload failed (curl %d): %@%@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Upload mislukt (curl %1$d): %2$@%3$@"
+          }
+        }
+      }
+    },
+    "Uploaden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploading"
+          }
+        }
+      }
+    },
+    "Uploaden naar %@: %@ (%@)…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploading to %@: %@ (%@)…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Uploaden naar %1$@: %2$@ (%3$@)…"
+          }
+        }
+      }
+    },
+    "Uploaden via ftpd" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload via ftpd"
+          }
+        }
+      }
+    },
+    "Uploaden…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploading…"
+          }
+        }
+      }
+    },
+    "Van %@, als emulator-save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From %@, as an emulator save"
+          }
+        }
+      }
+    },
+    "Verberg log" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Log"
+          }
+        }
+      }
+    },
+    "Verbonden met ftpd." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connected to ftpd."
+          }
+        }
+      }
+    },
+    "Verwijder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "Verwijder uit lijst" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from List"
+          }
+        }
+      }
+    },
+    "Via %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Via %@"
+          }
+        }
+      }
+    },
+    "Via QR-code (Scan QR Code)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Via QR Code (Scan QR Code)"
+          }
+        }
+      }
+    },
+    "Via netwerk (Receive URLs)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Via Network (Receive URLs)"
+          }
+        }
+      }
+    },
+    "Voor Game Boy-games zonder kleur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For Game Boy games without color"
+          }
+        }
+      }
+    },
+    "Voor een 3D-banner: importeer een banner-donor bij Instellingen → Templates." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For a 3D banner: import a banner donor in Settings → Templates."
+          }
+        }
+      }
+    },
+    "Vul een titel in." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a title."
+          }
+        }
+      }
+    },
+    "Vul het IP-adres van je 3DS in bij Instellingen → 3DS-verbinding." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your 3DS's IP address in Settings → 3DS Connection."
+          }
+        }
+      }
+    },
+    "Waar wil je de save bewaren?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where do you want to save the save file?"
+          }
+        }
+      }
+    },
+    "Wachtrij" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queue"
+          }
+        }
+      }
+    },
+    "Wis" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "Wordt omgezet naar het save-type van deze CIA en als Checkpoint-backup klaargezet. Installeer eerst de CIA." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converted to this CIA's save type and placed as a Checkpoint backup. Install the CIA first."
+          }
+        }
+      }
+    },
+    "Wordt omgezet naar sav.dat en als Checkpoint-backup klaargezet. Installeer eerst de CIA." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converted to sav.dat and placed as a Checkpoint backup. Install the CIA first."
+          }
+        }
+      }
+    },
+    "Zet Forwarder pack op SD" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put Forwarder Pack on SD"
+          }
+        }
+      }
+    },
+    "Zet ROM op SD" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put ROM on SD"
+          }
+        }
+      }
+    },
+    "Zet de .nds op %@ via %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the .nds at %@ via %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zet de .nds op %1$@ via %2$@"
+          }
+        }
+      }
+    },
+    "Zet de 3DS uit, houd START ingedrukt en druk op POWER." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn off the 3DS, hold START and press POWER."
+          }
+        }
+      }
+    },
+    "Zet de DS Game Forwarder pack op de SD-kaart (knop hieronder, via ftpd of kaartlezer)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the DS Game Forwarder pack on the SD card (button below, via ftpd or a card reader)."
+          }
+        }
+      }
+    },
+    "Zet de backup terug" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore the backup"
+          }
+        }
+      }
+    },
+    "Zet elke .nds op het SD-pad dat je in de app invult, of laat de app hem uploaden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put each .nds at the SD path you enter in the app, or let the app upload it."
+          }
+        }
+      }
+    },
+    "Zet op 3DS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put on 3DS"
+          }
+        }
+      }
+    },
+    "Zoals donor" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As donor"
+          }
+        }
+      }
+    },
+    "Zoek" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find"
+          }
+        }
+      }
+    },
+    "Zoek mijn 3DS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find My 3DS"
+          }
+        }
+      }
+    },
+    "Zoeken in database…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searching database…"
+          }
+        }
+      }
+    },
+    "Zoekt in je netwerk naar een 3DS met ftpd open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Searches your network for a 3DS with ftpd open"
+          }
+        }
+      }
+    },
+    "[0:] SDCARD → gm9 → in → %@.sav, druk op Y." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[0:] SDCARD → gm9 → in → %@.sav, press Y."
+          }
+        }
+      }
+    },
+    "[S:] SYSNAND VIRTUAL → agbsave.bin → AGBSAVE options… → Inject GBA VC save." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "[S:] SYSNAND VIRTUAL → agbsave.bin → AGBSAVE options… → Inject GBA VC save."
+          }
+        }
+      }
+    },
+    "afbeelding op de cartridge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "image on the cartridge"
+          }
+        }
+      }
+    },
+    "anders het icoon uit de ROM" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "otherwise the icon from the ROM"
+          }
+        }
+      }
+    },
+    "bijv. 192.168.1.42" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. 192.168.1.42"
+          }
+        }
+      }
+    },
+    "bootlogo is leeg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "boot logo is empty"
+          }
+        }
+      }
+    },
+    "een andere ROM (CRC %@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "another ROM (CRC %@)"
+          }
+        }
+      }
+    },
+    "eigen bestand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "custom file"
+          }
+        }
+      }
+    },
+    "emulatorcode is leeg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "emulator code is empty"
+          }
+        }
+      }
+    },
+    "exheader heeft de verkeerde grootte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "exheader has the wrong size"
+          }
+        }
+      }
+    },
+    "je 3DS" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your 3DS"
+          }
+        }
+      }
+    },
+    "makerom draaien…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running makerom…"
+          }
+        }
+      }
+    },
+    "makerom en bannertool niet gevonden. Draai scripts/fetch-tools.sh of zet NSUI_TOOLS." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "makerom and bannertool not found. Run scripts/fetch-tools.sh or set NSUI_TOOLS."
+          }
+        }
+      }
+    },
+    "standaard DS-geluid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "default DS sound"
+          }
+        }
+      }
+    },
+    "standaard stil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "silent by default"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

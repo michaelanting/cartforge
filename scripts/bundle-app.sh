@@ -35,6 +35,29 @@ else
   cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 fi
 
+# Localizations: the keys in code are the Dutch text. English comes from the String Catalog and is
+# the development region, so languages other than Dutch and English get English. Dutch gets a full
+# table that maps every key to itself, so Dutch users never fall back to English.
+mkdir -p "$APP/Contents/Resources/nl.lproj" "$APP/Contents/Resources/en.lproj"
+python3 -I - "$ROOT/Resources/Localizable.xcstrings" "$APP/Contents/Resources/nl.lproj/Localizable.strings" <<'PY'
+import json, sys
+catalog = json.load(open(sys.argv[1], encoding="utf-8"))
+def quote(text):
+    return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+with open(sys.argv[2], "w", encoding="utf-8") as out:
+    for key in sorted(catalog.get("strings", {})):
+        out.write(f'"{quote(key)}" = "{quote(key)}";\n')
+PY
+if xcrun --find xcstringstool >/dev/null 2>&1; then
+  xcrun xcstringstool compile "$ROOT/Resources/Localizable.xcstrings" \
+    --output-directory "$APP/Contents/Resources" --language en
+else
+  echo "Let op: xcstringstool ontbreekt (alleen Command Line Tools); de app wordt alleen Nederlands." >&2
+fi
+cat > "$APP/Contents/Resources/en.lproj/InfoPlist.strings" <<EOF
+"NSLocalNetworkUsageDescription" = "To send CIAs, ROMs and saves to your 3DS (ftpd and FBI).";
+EOF
+
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -43,6 +66,8 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleName</key><string>NSUI for Mac</string>
   <key>CFBundleDisplayName</key><string>NSUI for Mac</string>
   <key>CFBundleIdentifier</key><string>nl.mlanting.nsui-mac</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleLocalizations</key><array><string>nl</string><string>en</string></array>
   <key>CFBundleExecutable</key><string>NSUIMac</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>

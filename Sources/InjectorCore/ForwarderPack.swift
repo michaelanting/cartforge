@@ -7,7 +7,7 @@ public enum ForwarderPack {
     private static let latestRelease = URL(string: "https://api.github.com/repos/RocketRobz/NTR_Forwarder/releases/latest")!
 
     public static func install(to access: SdAccess, log: @escaping @Sendable (String) -> Void) async throws {
-        log("Nieuwste DS Game Forwarder pack zoeken…")
+        log(String(localized: "Nieuwste DS Game Forwarder pack zoeken…"))
         let (releaseData, _) = try await URLSession.shared.data(from: latestRelease)
         guard let release = try JSONSerialization.jsonObject(with: releaseData) as? [String: Any],
               let assets = release["assets"] as? [[String: Any]],
@@ -16,7 +16,7 @@ public enum ForwarderPack {
             throw InjectorError("Geen Forwarder pack gevonden in de laatste release van RocketRobz/NTR_Forwarder.")
         }
         let tag = release["tag_name"] as? String ?? "?"
-        log("Downloaden: \(asset["name"] as? String ?? "pack") (\(tag))…")
+        log(String(localized: "Downloaden: \(asset["name"] as? String ?? "pack") (\(tag))…"))
         let (archive, response) = try await URLSession.shared.download(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw InjectorError("Download mislukt.") }
 
@@ -39,13 +39,13 @@ public enum ForwarderPack {
             if file.pathExtension.lowercased() == "ini" {
                 let folder = (sdPath as NSString).deletingLastPathComponent
                 if let existing = try? await access.list(folder), existing.contains(file.lastPathComponent) {
-                    log("Bestaat al, overgeslagen: \(sdPath)")
+                    log(String(localized: "Bestaat al, overgeslagen: \(sdPath)"))
                     continue
                 }
             }
             try await access.put(file, at: sdPath, log: log)
         }
-        log("Forwarder pack \(tag) staat op de SD-kaart.")
+        log(String(localized: "Forwarder pack \(tag) staat op de SD-kaart."))
     }
 
     private static func untar(_ archive: URL, into folder: URL) throws {

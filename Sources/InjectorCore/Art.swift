@@ -14,8 +14,8 @@ public enum BannerStyle: String, CaseIterable, Identifiable, Sendable {
         case .model3D: "3D"
         case .dsTile: "DS"
         case .cartridge: "Cartridge"
-        case .card: "Kaart"
-        case .image: "Afbeelding"
+        case .card: String(localized: "Kaart")
+        case .image: String(localized: "Afbeelding")
         }
     }
 }

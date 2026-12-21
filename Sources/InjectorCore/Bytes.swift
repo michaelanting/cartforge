@@ -1,10 +1,12 @@
 import CryptoKit
 import Foundation
 
-/// Errors shown to the user as they are.
+/// Errors shown to the user as they are. The message is looked up in the app's string catalog
+/// (Bundle.main), so it follows the user's language; outside the app it stays Dutch.
 public struct InjectorError: LocalizedError, CustomStringConvertible {
     public let message: String
-    public init(_ message: String) { self.message = message }
+    public init(_ message: String.LocalizationValue) { self.message = String(localized: message) }
+    public init(verbatim message: String) { self.message = message }
     public var errorDescription: String? { message }
     public var description: String { message }
 }

@@ -78,13 +78,13 @@ public enum Builder {
         let system = job.rom.system
         let title = job.titleLines.first.flatMap { $0.isEmpty ? nil : $0 } ?? job.rom.internalTitle
 
-        log("Icoon maken…")
+        log(String(localized: "Icoon maken…"))
         let icon = try Art.renderIcon(system: system, title: title, custom: job.iconImage,
                                       romIcon: system == .nds ? try? NdsRom.icon(job.rom.url) : nil,
                                       art: job.iconArt)
         try Art.pngData(icon).write(to: folder.appendingPathComponent("icon.png"))
 
-        log("SMDH maken…")
+        log(String(localized: "SMDH maken…"))
         // Precomposed characters: the 3DS font has "é" but no combining accent ("e" + "´" shows "e?").
         var lines = job.titleLines.map(\.precomposedStringWithCanonicalMapping) + ["", "", ""]
         lines[0] = String((lines[0].isEmpty ? title : lines[0]).prefix(63))
@@ -96,7 +96,7 @@ public enum Builder {
         }
         try await Tools.run("bannertool", smdhArguments + ["-o", "output.smdh"], in: folder)
 
-        log("Banner maken…")
+        log(String(localized: "Banner maken…"))
         var imageArguments: [String]
         let template3D = job.bannerStyle == .model3D ? BannerTemplate.load(for: system) : nil
         if let template3D {
@@ -106,9 +106,9 @@ public enum Builder {
             try writeFile(template3D.build(art: art, title: title, year: second),
                           to: folder.appendingPathComponent("banner.cgfx"))
             imageArguments = ["-ci", "banner.cgfx"]
-            log("3D-banner: model met \(template3D.config.art.texture)")
+            log(String(localized: "3D-banner: model met \(template3D.config.art.texture)"))
         } else {
-            if job.bannerStyle == .model3D { log("Geen 3D-model voor dit systeem; cartridge-banner gebruikt.") }
+            if job.bannerStyle == .model3D { log(String(localized: "Geen 3D-model voor dit systeem; cartridge-banner gebruikt.")) }
             let style: BannerStyle = job.bannerStyle == .model3D ? .cartridge : job.bannerStyle
             let banner = try Art.renderBanner(style: style, system: system, isColor: job.rom.isColor,
                                               title: title, art: job.bannerImage, icon: icon,
@@ -120,7 +120,7 @@ public enum Builder {
         if let custom = job.bannerSound {
             let soundName = "sound." + (custom.pathExtension.lowercased() == "ogg" ? "ogg" : "wav")
             try fm.copyItem(at: custom, to: folder.appendingPathComponent(soundName))
-            log("Bannergeluid: \(custom.lastPathComponent)")
+            log(String(localized: "Bannergeluid: \(custom.lastPathComponent)"))
             soundArguments = ["-a", soundName]
         } else if let cwav = template3D?.cwav {
             try writeFile(cwav, to: folder.appendingPathComponent("sound.bcwav"))
@@ -148,10 +148,10 @@ public enum Builder {
             let rom = try loadRom(job, log: log)
             try GbaFooter.checkRomSize(rom.count)
             if !GbaFooter.headerValid(rom) {
-                log("Let op: de checksum van de ROM-header klopt niet (corrupte ROM of ROM-hack).")
+                log(String(localized: "Let op: de checksum van de ROM-header klopt niet (corrupte ROM of ROM-hack)."))
             }
             let saveType = job.gbaSaveType ?? GbaSaveType.detect(rom)
-            log("Save-type: \(saveType.label); scherm: \(job.gbaScreen.label); ghosting: \(job.gbaGhosting)")
+            log(String(localized: "Save-type: \(saveType.label); scherm: \(job.gbaScreen.label); ghosting: \(job.gbaGhosting)"))
             let cxi = try gbaCxi(rom: rom, saveType: saveType, screen: job.gbaScreen, ghosting: job.gbaGhosting,
                                  banner: bannerBin, smdh: smdh, template: template, uniqueId: job.uniqueId,
                                  gameCode: job.rom.gameCode)
@@ -162,16 +162,16 @@ public enum Builder {
             var rom = try loadRom(job, log: log)
             if job.gbOptions.forceDmg {
                 let forced = GbRom.forcingDmg(rom)
-                log(forced == rom ? "GB-modus: niet mogelijk, deze game draait alleen op een GBC." : "GB-modus: aan")
+                log(forced == rom ? String(localized: "GB-modus: niet mogelijk, deze game draait alleen op een GBC.") : String(localized: "GB-modus: aan"))
                 rom = forced
             }
             try GbRom.checkRomSize(rom.count)
             if !GbRom.headerValid(rom) {
-                log("Let op: de checksum van de ROM-header klopt niet (corrupte ROM of ROM-hack).")
+                log(String(localized: "Let op: de checksum van de ROM-header klopt niet (corrupte ROM of ROM-hack)."))
             }
             let ramSize = GbRom.ramSize(rom)
-            log("Cartridge-RAM: \(ramSize) bytes; savedata: \(gbSaveDataSize(template.exheader, ramSize: ramSize)) bytes")
-            if let palette = job.gbOptions.palette { log("Palet: \(palette.name)") }
+            log(String(localized: "Cartridge-RAM: \(ramSize) bytes; savedata: \(gbSaveDataSize(template.exheader, ramSize: ramSize)) bytes"))
+            if let palette = job.gbOptions.palette { log(String(localized: "Palet: \(palette.name)")) }
             let cxi = try gbCxi(rom: rom, banner: bannerBin, smdh: smdh, template: template,
                                 uniqueId: job.uniqueId, gameCode: job.rom.gameCode, options: job.gbOptions)
             try await wrapCxi(cxi, in: folder, log: log)
@@ -182,7 +182,7 @@ public enum Builder {
             else {
                 throw InjectorError("Het SD-pad moet beginnen met sd:/ en eindigen op .nds, bijvoorbeeld sd:/roms/nds/game.nds.")
             }
-            log("ROM-pad op SD: \(sdPath)")
+            log(String(localized: "ROM-pad op SD: \(sdPath)"))
             let tools = try Tools.directory()
             for name in ["forwarder.elf", "build-cia.rsf"] {
                 try fm.copyItem(at: tools.appendingPathComponent("nds/\(name)"),
@@ -192,7 +192,7 @@ public enum Builder {
             try fm.createDirectory(at: romfs, withIntermediateDirectories: true)
             // forwarder.elf copies this to sd:/_nds/ntr-forwarder/path.txt; no trailing newline.
             try writeFile(Array(sdPath.utf8), to: romfs.appendingPathComponent("path.txt"))
-            log("makerom draaien…")
+            log(String(localized: "makerom draaien…"))
             try await Tools.run("makerom", [
                 "-f", "cia", "-target", "t", "-exefslogo", "-rsf", "build-cia.rsf", "-elf", "forwarder.elf",
                 "-banner", "banner.bin", "-icon", "output.smdh", "-DAPP_ROMFS=romfs",
@@ -207,7 +207,7 @@ public enum Builder {
         if fm.fileExists(atPath: job.output.path) { try fm.removeItem(at: job.output) }
         try fm.moveItem(at: built, to: job.output)
         IdRegistry.record(job.rom, id: job.uniqueId)
-        log("Klaar: \(job.output.path)")
+        log(String(localized: "Klaar: \(job.output.path)"))
         return job.output
     }
 
@@ -249,13 +249,13 @@ public enum Builder {
     private static func loadRom(_ job: BuildJob, log: (String) -> Void) throws -> [UInt8] {
         let rom = try readFile(job.rom.url)
         guard let patch = job.ipsPatch else { return rom }
-        log("Patch toepassen: \(patch.lastPathComponent)")
+        log(String(localized: "Patch toepassen: \(patch.lastPathComponent)"))
         return try RomPatch.apply(readFile(patch), to: rom)
     }
 
     private static func wrapCxi(_ cxi: [UInt8], in folder: URL, log: (String) -> Void) async throws {
         try writeFile(cxi, to: folder.appendingPathComponent("forwarder.cxi"))
-        log("makerom draaien…")
+        log(String(localized: "makerom draaien…"))
         try await Tools.run("makerom", ["-f", "cia", "-ignoresign", "-target", "t",
                                         "-content", "forwarder.cxi:0:0", "-o", "build.cia"], in: folder)
     }

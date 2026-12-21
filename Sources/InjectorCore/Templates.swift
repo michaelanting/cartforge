@@ -48,13 +48,14 @@ public struct GbaTemplate: Sendable {
         ("romfs.bin", "afcd2d8fd818654d196a385f7207d8011644f89b168dbf6fa9c4904515088f3d"),
         ("logo.darc.lz", "2a98c49d919e254e15dc213cab47a800ed63b248dcd43119e8fb82d9e62ae51c"),
     ]
-    static let donorHint = "Importeer een ontsleutelde GBA Virtual Console-CIA bij Instellingen → GBA-donor: "
-        + "een inject van NSUI of een 3DS Ambassador GBA-game, opnieuw gebouwd in GodMode9 met Build CIA (standard)."
+    static var donorHint: String {
+        String(localized: "Importeer een ontsleutelde GBA Virtual Console-CIA bij Instellingen → GBA-donor: een inject van NSUI of een 3DS Ambassador GBA-game, opnieuw gebouwd in GodMode9 met Build CIA (standard).")
+    }
 
     private var problem: String? {
-        if exheader.count != Ncch.exheaderFullSize { return "exheader heeft de verkeerde grootte" }
-        if !romFs.starts(withASCII: "IVFC") { return "RomFS is geen IVFC-image" }
-        if logo.isEmpty { return "bootlogo is leeg" }
+        if exheader.count != Ncch.exheaderFullSize { return String(localized: "exheader heeft de verkeerde grootte") }
+        if !romFs.starts(withASCII: "IVFC") { return String(localized: "RomFS is geen IVFC-image") }
+        if logo.isEmpty { return String(localized: "bootlogo is leeg") }
         return nil
     }
 
@@ -76,7 +77,7 @@ public struct GbaTemplate: Sendable {
     /// Loads the installed template, else downloads the pinned copy (SHA-256 checked).
     static func ensure(at directory: URL, log: (String) -> Void) async throws -> GbaTemplate {
         if let template = try? load(from: directory) { return template }
-        log("GBA Virtual Console-template downloaden…")
+        log(String(localized: "GBA Virtual Console-template downloaden…"))
         try await download(to: directory)
         return try load(from: directory)
     }
@@ -137,15 +138,16 @@ public struct GbVcTemplate: Sendable {
     let romName: String
 
     private static let fileNames = ["exheader.bin", "code.bin", "logo.bin", "romfs.bin", "romName.txt"]
-    static let donorHint = "Importeer een ontsleutelde Game Boy Color Virtual Console-titel bij Instellingen → "
-        + "GB/GBC-donor (GodMode9: Title manager → de game → Build CIA (standard))."
+    static var donorHint: String {
+        String(localized: "Importeer een ontsleutelde Game Boy Color Virtual Console-titel bij Instellingen → GB/GBC-donor (GodMode9: Title manager → de game → Build CIA (standard)).")
+    }
 
     private var problem: String? {
-        if exheader.count != Ncch.exheaderFullSize { return "exheader heeft de verkeerde grootte" }
-        if code.isEmpty { return "emulatorcode is leeg" }
-        if logo.isEmpty { return "bootlogo is leeg" }
-        if files["/config.ini"] == nil { return "RomFS heeft geen config.ini" }
-        if !romName.hasPrefix("/rom/") || romName.count == 5 { return "ROM-pad ligt niet in /rom/" }
+        if exheader.count != Ncch.exheaderFullSize { return String(localized: "exheader heeft de verkeerde grootte") }
+        if code.isEmpty { return String(localized: "emulatorcode is leeg") }
+        if logo.isEmpty { return String(localized: "bootlogo is leeg") }
+        if files["/config.ini"] == nil { return String(localized: "RomFS heeft geen config.ini") }
+        if !romName.hasPrefix("/rom/") || romName.count == 5 { return String(localized: "ROM-pad ligt niet in /rom/") }
         return nil
     }
 

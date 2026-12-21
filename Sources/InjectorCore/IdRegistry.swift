@@ -64,7 +64,7 @@ public enum IdRegistry {
         let own = [key(for: rom), legacyKey(for: rom)]
         return load().first { !own.contains($0.key) && $0.value == id }
             .map { String($0.key.split(separator: ":", maxSplits: 2).last ?? "") }
-            .map { $0.count == 8 && $0.allSatisfy(\.isHexDigit) ? "een andere ROM (CRC \($0))" : $0 }
+            .map { $0.count == 8 && $0.allSatisfy(\.isHexDigit) ? String(localized: "een andere ROM (CRC \($0))") : $0 }
     }
 
     /// Stores the ID a game was built with.

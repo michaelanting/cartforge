@@ -202,7 +202,7 @@ enum TextureCodec {
                     case .l4, .a4:
                         let nibble = bit % 8 == 0 ? data[byteAt] & 0xF : data[byteAt] >> 4
                         pixel = format == .l4 ? [nibble * 17, nibble * 17, nibble * 17, 255] : [255, 255, 255, nibble * 17]
-                    default: throw InjectorError("Textuurformaat \(format) wordt niet ondersteund.")
+                    default: throw InjectorError("Textuurformaat \(String(describing: format)) wordt niet ondersteund.")
                     }
                     if x < width && y < height { rgba.replaceSubrange((y * width + x) * 4..<((y * width + x) * 4 + 4), with: pixel) }
                     bit += bpp
@@ -240,7 +240,7 @@ enum TextureCodec {
                     case .l4, .a4:
                         let nibble = UInt8(q(format == .l4 ? l : a, 4))
                         out[at] |= bit % 8 == 0 ? nibble : nibble << 4
-                    default: throw InjectorError("Textuurformaat \(format) wordt niet ondersteund.")
+                    default: throw InjectorError("Textuurformaat \(String(describing: format)) wordt niet ondersteund.")
                     }
                     bit += format.bitsPerPixel
                 }

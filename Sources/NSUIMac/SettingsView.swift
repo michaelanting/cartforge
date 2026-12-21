@@ -24,12 +24,12 @@ final class SettingsModel {
 
     func installPack(_ model: AppModel) {
         guard let access = model.sdAccess else {
-            packStatus = "Start ftpd op je 3DS en vul het IP-adres in (tab 3DS-verbinding), of koppel de SD-kaart."
+            packStatus = String(localized: "Start ftpd op je 3DS en vul het IP-adres in (tab 3DS-verbinding), of koppel de SD-kaart.")
             packOk = false
             return
         }
         packBusy = true
-        packStatus = "Bezig…"
+        packStatus = String(localized: "Bezig…")
         let log: @Sendable (String) -> Void = { line in Task { @MainActor in SettingsModel.shared.packStatus = line } }
         Task {
             do {
@@ -55,7 +55,7 @@ final class SettingsModel {
         Task {
             do {
                 try await action()
-                message = "Gelukt."
+                message = String(localized: "Gelukt.")
                 messageIsError = false
             } catch {
                 message = error.localizedDescription
@@ -89,7 +89,7 @@ private struct TemplatesPane: View {
                 HStack {
                     Button("Downloaden") { state.run { try await GbaTemplate.download() } }
                     Button("Importeer donor…") {
-                        if let url = chooseFile(["cia", "cxi", "app"], message: "Kies een ontsleutelde GBA VC-CIA") {
+                        if let url = chooseFile(["cia", "cxi", "app"], message: String(localized: "Kies een ontsleutelde GBA VC-CIA")) {
                             state.run { try GbaTemplate.importDonor(url) }
                         }
                     }
@@ -107,7 +107,7 @@ private struct TemplatesPane: View {
                 status(state.gbInstalled)
                 HStack {
                     Button("Importeer donor…") {
-                        if let url = chooseFile(["cia", "cxi", "app"], message: "Kies een ontsleutelde GBC VC-CIA") {
+                        if let url = chooseFile(["cia", "cxi", "app"], message: String(localized: "Kies een ontsleutelde GBC VC-CIA")) {
                             state.run { try GbVcTemplate.importDonor(url) }
                         }
                     }
@@ -171,7 +171,7 @@ private struct ConnectionPane: View {
                         Task {
                             let error = await FtpUpload.check(target)
                             state.ftpOk = error == nil
-                            state.ftpStatus = error ?? "Verbonden met ftpd."
+                            state.ftpStatus = error ?? String(localized: "Verbonden met ftpd.")
                             state.checkingFtp = false
                         }
                     }
@@ -224,14 +224,14 @@ private struct ConnectionPane: View {
             Section {
                 LabeledContent {
                     HStack {
-                        Text(model.sdCardRoot?.path ?? "Geen").foregroundStyle(model.sdCardMounted ? .primary : .secondary)
+                        Text(model.sdCardRoot?.path ?? String(localized: "Geen")).foregroundStyle(model.sdCardMounted ? .primary : .secondary)
                             .lineLimit(1).truncationMode(.middle)
                         Button("Zoek") { model.sdCardRoot = SdCardAccess.detect().first ?? model.sdCardRoot }
                         Button("Kies…") {
                             let panel = NSOpenPanel()
                             panel.canChooseDirectories = true
                             panel.canChooseFiles = false
-                            panel.message = "Kies de root van je 3DS SD-kaart"
+                            panel.message = String(localized: "Kies de root van je 3DS SD-kaart")
                             if panel.runModal() == .OK { model.sdCardRoot = panel.url }
                         }
                     }
@@ -265,9 +265,9 @@ private struct DsPane: View {
         Form {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
-                    step(1, "Installeer bootstrap.cia met FBI.")
-                    step(2, "Zet de DS Game Forwarder pack op de SD-kaart (knop hieronder, via ftpd of kaartlezer).")
-                    step(3, "Zet elke .nds op het SD-pad dat je in de app invult, of laat de app hem uploaden.")
+                    step(1, String(localized: "Installeer bootstrap.cia met FBI."))
+                    step(2, String(localized: "Zet de DS Game Forwarder pack op de SD-kaart (knop hieronder, via ftpd of kaartlezer)."))
+                    step(3, String(localized: "Zet elke .nds op het SD-pad dat je in de app invult, of laat de app hem uploaden."))
                 }
                 .padding(.vertical, 4)
                 HStack {
@@ -332,7 +332,7 @@ private struct BannerDonorRow: View {
                     }
                 }
                 Button("Importeer…") {
-                    if let url = chooseFile(["cia", "cxi", "app", "bin", "bnr"], message: "Kies een CIA met een 3D-banner") {
+                    if let url = chooseFile(["cia", "cxi", "app", "bin", "bnr"], message: String(localized: "Kies een CIA met een 3D-banner")) {
                         state.run {
                             _ = try BannerTemplate.importDonor(url, for: system)
                             await MainActor.run { BannerTemplates.reset() }

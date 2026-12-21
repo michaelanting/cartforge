@@ -27,14 +27,14 @@ extension SdAccess {
 public struct SdCardAccess: SdAccess {
     public let root: URL
     public init(root: URL) { self.root = root }
-    public var label: String { "SD-kaart \(root.lastPathComponent)" }
+    public var label: String { String(localized: "SD-kaart \(root.lastPathComponent)") }
 
     private func url(_ sdPath: String) -> URL { root.appendingPathComponent(String(sdPath.drop { $0 == "/" })) }
 
     public func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void,
                     progress: (@Sendable (Double) -> Void)?) async throws {
         let target = url(sdPath)
-        log("Kopiëren naar \(label): \(sdPath)…")
+        log(String(localized: "Kopiëren naar \(label): \(sdPath)…"))
         try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
         // In blocks of 4 MB, so large DS ROMs show progress.
@@ -49,7 +49,7 @@ public struct SdCardAccess: SdAccess {
             if size > 0 { progress?(Double(done) / Double(size)) }
             await Task.yield()
         }
-        log("Gekopieerd: \(sdPath)")
+        log(String(localized: "Gekopieerd: \(sdPath)"))
     }
 
     public func list(_ folder: String) async throws -> [String] {

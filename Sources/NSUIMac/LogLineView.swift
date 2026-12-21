@@ -7,15 +7,18 @@ struct LogLineView: View {
     enum Kind {
         case error, warning, success, step, detail
 
+        /// Recognizes log lines by their wording, in Dutch and in English (the app's localizations).
         init(_ line: String) {
             let lower = line.lowercased()
-            if lower.hasPrefix("fout") || lower.contains("mislukt") || lower.hasPrefix("error") {
+            if lower.hasPrefix("fout") || lower.contains("mislukt") || lower.hasPrefix("error") || lower.contains("failed") {
                 self = .error
             } else if lower.hasPrefix("let op") || lower.hasPrefix("waarschuwing") || lower.contains("niet gevonden")
-                        || lower.contains("overgeslagen") {
+                        || lower.contains("overgeslagen") || lower.hasPrefix("note:") || lower.hasPrefix("warning")
+                        || lower.contains("not found") || lower.contains("skipped") {
                 self = .warning
             } else if ["klaar", "geüpload", "gekopieerd", "gelukt", "herkend", "fbi is klaar", "box art gevonden",
-                       "checkpoint-map"].contains(where: lower.hasPrefix) {
+                       "checkpoint-map", "done", "uploaded", "copied", "succeeded", "fbi has finished",
+                       "checkpoint folder"].contains(where: lower.hasPrefix) {
                 self = .success
             } else if line.hasSuffix("…") {
                 self = .step
