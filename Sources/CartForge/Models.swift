@@ -319,8 +319,6 @@ final class AppModel {
     var showsLog = false
     var dropTargeted = false
     var alert: String?
-    /// How far the project page is scrolled, so its header backdrop scrolls along.
-    var detailScrollOffset: CGFloat = 0
     /// The QR install sheet: the game and its serving session.
     var qrInstall: (title: String, state: QrInstall)?
 

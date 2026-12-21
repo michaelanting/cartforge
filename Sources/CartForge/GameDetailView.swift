@@ -8,6 +8,7 @@ struct GameDetailView: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
+        GeometryReader { pane in
         ScrollViewReader { proxy in
         Form {
             Section {
@@ -20,6 +21,13 @@ struct GameDetailView: View {
                     HomeMenuPreview(item: item)
                         .padding(.bottom, 8)
                     Text("HOME Menu")
+                }
+                // Part of the scrolling content, so it moves in the same frame as the form. It spans
+                // the whole pane (the header itself is inset) and reaches up under the toolbar.
+                .background(alignment: .top) {
+                    HeroBackdrop(item: item)
+                        .frame(width: pane.size.width)
+                        .offset(y: -(pane.safeAreaInsets.top + 24))
                 }
             }
 
@@ -95,18 +103,13 @@ struct GameDetailView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
-            model.detailScrollOffset = offset
-        }
-        .background(alignment: .top) {
-            // Moves up with the content, so it scrolls away instead of staying behind the form.
-            HeroBackdrop(item: item).offset(y: -max(0, model.detailScrollOffset))
-        }
+
         .task(id: item.id) {
             // For checking the header while scrolling (CARTFORGE_SCROLL_TEST=1).
             guard ProcessInfo.processInfo.environment["CARTFORGE_SCROLL_TEST"] != nil else { return }
             try? await Task.sleep(for: .seconds(2))
             withAnimation { proxy.scrollTo("output", anchor: .top) }
+        }
         }
         }
         .navigationTitle(item.displayTitle)
@@ -228,7 +231,7 @@ private struct HeroBackdrop: View {
                     .clipped()
                     .blur(radius: 40, opaque: true)
                     .saturation(1.15)
-                    .overlay(Color.black.opacity(0.25))
+                    .overlay(Color.black.opacity(0.38))
             } else {
                 LinearGradient(colors: [item.rom.system.tint.opacity(0.6), item.rom.system.tint.opacity(0.25)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -237,11 +240,10 @@ private struct HeroBackdrop: View {
         .frame(height: height)
         .frame(maxWidth: .infinity)
         .mask {
-            LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.45),
-                                   .init(color: .clear, location: 1)],
+            LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.4),
+                                   .init(color: .clear, location: 0.95)],
                            startPoint: .top, endPoint: .bottom)
         }
-        .ignoresSafeArea(edges: .top)
         .allowsHitTesting(false)
         .animation(.easeInOut(duration: 0.3), value: item.heroCover == nil)
     }
