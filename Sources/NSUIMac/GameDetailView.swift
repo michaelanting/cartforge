@@ -316,7 +316,6 @@ private struct ArtRow: View {
                 Button("Kies…") {
                     if let chosen = chooseFile(kinds, message: title) { url = chosen }
                 }
-                .buttonStyle(.glass)
             }
         } label: {
             Text(title)
