@@ -61,8 +61,7 @@ public enum IdRegistry {
     public static func otherGame(using id: UInt32, besides rom: RomInfo) -> String? {
         lock.lock()
         defer { lock.unlock() }
-        let own = [key(for: rom), legacyKey(for: rom)]
-        return load().first { !own.contains($0.key) && $0.value == id }
+        return load().first { !isSameGame($0.key, rom) && $0.value == id }
             .map { String($0.key.split(separator: ":", maxSplits: 2).last ?? "") }
             .map { $0.count == 8 && $0.allSatisfy(\.isHexDigit) ? String(localized: "een andere ROM (CRC \($0))") : $0 }
     }
@@ -71,8 +70,16 @@ public enum IdRegistry {
     public static func isRecorded(_ rom: RomInfo, id: UInt32) -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        let map = load()
-        return map[key(for: rom)] == id || map[legacyKey(for: rom)] == id
+        return load().contains { isSameGame($0.key, rom) && $0.value == id }
+    }
+
+    /// Whether a registry key belongs to this game: the same system and game code, and either the
+    /// same contents (checksum key) or an older file-name key, which had no checksum to compare.
+    static func isSameGame(_ entry: String, _ rom: RomInfo) -> Bool {
+        let parts = entry.split(separator: ":", maxSplits: 2).map(String.init)
+        guard parts.count == 3, parts[0] == rom.system.rawValue, parts[1] == rom.gameCode else { return false }
+        let isChecksum = parts[2].count == 8 && parts[2].allSatisfy(\.isHexDigit)
+        return !isChecksum || entry == key(for: rom)
     }
 
     /// Stores the ID a game was built with.

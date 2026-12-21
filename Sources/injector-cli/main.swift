@@ -167,6 +167,28 @@ func run() async throws {
         }
         try await ForwarderPack.install(to: access) { print($0) }
 
+    case "installed":
+        // injector installed --host 192.168.1.42 [--port 5000] | installed <sd-root>
+        let access: SdAccess
+        if let host = value(after: "--host", in: args) {
+            access = FtpAccess(target: FtpUpload.Target(host: host, port: value(after: "--port", in: args).flatMap(Int.init) ?? 5000))
+        } else if args.count >= 2 {
+            access = SdCardAccess(root: URL(fileURLWithPath: args[1], isDirectory: true))
+        } else {
+            fail("injector installed --host <3DS-IP> | installed <sd-root>")
+        }
+        let ids = try await InstalledTitles.uniqueIds(on: access).sorted()
+        print("\(ids.count) titels:", ids.map { String(format: "0x%05X", $0) }.joined(separator: " "))
+
+    case "checkpoint-folder":
+        // injector checkpoint-folder <unique ID hex> --host 192.168.1.42
+        guard args.count >= 2, let id = UInt32(args[1].replacingOccurrences(of: "0x", with: ""), radix: 16),
+              let host = value(after: "--host", in: args) else { fail("injector checkpoint-folder <ID> --host <3DS-IP>") }
+        let access = FtpAccess(target: FtpUpload.Target(host: host, port: 5000))
+        let folder = await SaveTransfer.existingCheckpointFolder(in: "/3ds/Checkpoint/saves", prefix: String(format: "0X%05X ", id),
+                                                         access: access)
+        print(folder.map { "\($0)  [\($0.unicodeScalars.map { String(format: "%X", $0.value) }.joined(separator: " "))]" } ?? "geen")
+
     case "find-3ds":
         let found = await Discovery.findFtpd()
         if found.isEmpty { print("Geen 3DS met ftpd gevonden.") }

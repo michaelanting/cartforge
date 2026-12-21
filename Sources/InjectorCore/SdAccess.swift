@@ -80,8 +80,10 @@ public struct FtpAccess: SdAccess {
     public func list(_ folder: String) async throws -> [String] {
         let path = folder.hasSuffix("/") ? folder : folder + "/"
         let output = try await curl(["--list-only", url(path)])
+        // ftpd answers NLST with full paths ("/Nintendo 3DS/abc…"); keep only the names.
         return String(decoding: output, as: UTF8.self).split(whereSeparator: \.isNewline)
             .map { String($0).trimmingCharacters(in: .whitespaces) }
+            .map { $0.split(separator: "/").last.map(String.init) ?? $0 }
             .filter { !$0.isEmpty && $0 != "." && $0 != ".." }
     }
 

@@ -454,3 +454,43 @@ struct DsExtrasTests {
         #expect(ids == [0xE0BFE, 0xFF4])
     }
 }
+
+struct RegistryMatchingTests {
+    @Test func olderFileNameEntriesCountAsTheSameGame() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent("Game (USA).gba")
+        try Data((0..<512).map { UInt8($0 & 0xFF) }).write(to: url)
+        let rom = RomInfo(url: url, system: .gba, gameCode: "BPEE", titleLines: ["", "", ""], internalTitle: "")
+        #expect(IdRegistry.isSameGame("gba:BPEE:Game.gba", rom))           // old key, other file name
+        #expect(IdRegistry.isSameGame(IdRegistry.key(for: rom), rom))       // same contents
+        #expect(!IdRegistry.isSameGame("gba:BPEE:DEADBEEF", rom))           // a hack: other contents
+        #expect(!IdRegistry.isSameGame("gba:AXVE:Game.gba", rom))           // another game
+    }
+}
+
+struct CheckpointFolderTests {
+    @Test func prefersCheckpointsPrecomposedFolder() {
+        let decomposed = "0xF8DDB Poke\u{0301}mon Emerald Version", precomposed = "0xF8DDB Pok\u{00E9}mon Emerald Version"
+        let chosen = SaveTransfer.checkpointMatch(in: [decomposed, "0xAAAAA Other", precomposed], prefix: "0XF8DDB ")
+        #expect(chosen.map { Array($0.unicodeScalars) } == Array(precomposed.unicodeScalars))
+    }
+}
+
+struct CheckpointOwnFolderTests {
+    @Test func prefersTheFolderWithCheckpointsOwnBackups() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let saves = root.appendingPathComponent("3ds/Checkpoint/saves")
+        let decomposed = "0xF8DDB Poke\u{0301}mon Emerald Version", precomposed = "0xF8DDB Pok\u{00E9}mon Emerald Version"
+        try FileManager.default.createDirectory(at: saves.appendingPathComponent(precomposed).appendingPathComponent("NSUI 20261221-230115"),
+                                                withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: saves.appendingPathComponent(decomposed).appendingPathComponent("20261221-223055"),
+                                                withIntermediateDirectories: true)
+        let names = try FileManager.default.contentsOfDirectory(atPath: saves.path)
+        // Some file systems store one spelling for both; only test when both exist.
+        guard names.count == 2 else { return }
+        let chosen = await SaveTransfer.existingCheckpointFolder(in: "/3ds/Checkpoint/saves", prefix: "0XF8DDB ",
+                                                         access: SdCardAccess(root: root))
+        #expect(chosen.map { Array($0.unicodeScalars) } == Array(decomposed.unicodeScalars))
+    }
+}

@@ -2,6 +2,13 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
+## [0.4.1] - 2026-12-22
+
+### Fixed
+- *Check What's on Your 3DS* and Checkpoint lookups over ftpd: ftpd lists full paths, which the app did not expect.
+- Checkpoint backups go to the folder where Checkpoint itself made backups, also when an older build left a twin folder with another "é" spelling.
+- No false "ID already used" warning for the same game under an older file name.
+
 ## [0.4.0] - 2026-12-22
 
 ### Changed

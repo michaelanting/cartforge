@@ -204,8 +204,8 @@ public enum SaveTransfer {
         if let folder = plan.checkpointFolder {
             let root = (folder as NSString).deletingLastPathComponent
             let prefix = String((folder as NSString).lastPathComponent.prefix(8)).uppercased()  // "0xABCDE "
-            if let existing = try? await access.list(root).first(where: { $0.uppercased().hasPrefix(prefix) }),
-               existing != (folder as NSString).lastPathComponent {
+            if let existing = await existingCheckpointFolder(in: root, prefix: prefix, access: access),
+               !existing.unicodeScalars.elementsEqual((folder as NSString).lastPathComponent.unicodeScalars) {
                 let actual = "\(root)/\(existing)"
                 log(String(localized: "Checkpoint-map van deze titel gevonden: \(existing)"))
                 placed.files = plan.files.map { file in
@@ -260,12 +260,38 @@ public enum SaveTransfer {
         }
     }
 
+    /// The Checkpoint folder for a unique ID ("0xABCDE …"). Checkpoint writes names with precomposed
+    /// characters ("é" as one character); older CartForge versions could make a decomposed twin
+    /// ("e" + accent), which macOS treats as equal but Checkpoint does not see. Prefer Checkpoint's.
+    static func checkpointMatch(in names: [String], prefix: String) -> String? {
+        let matches = names.filter { $0.uppercased().hasPrefix(prefix) }
+        let precomposed = { (name: String) in
+            name.unicodeScalars.elementsEqual(name.precomposedStringWithCanonicalMapping.unicodeScalars)
+        }
+        return matches.first(where: precomposed) ?? matches.first
+    }
+
+    /// The Checkpoint folder of a title on the SD card: among the folders for the unique ID, the one
+    /// where Checkpoint itself made backups (it names the folder after the installed title, so an
+    /// older build's title spelling decides), else Checkpoint's usual precomposed spelling.
+    public static func existingCheckpointFolder(in root: String, prefix: String, access: SdAccess) async -> String? {
+        let names = ((try? await access.list(root)) ?? []).filter { $0.uppercased().hasPrefix(prefix) }
+        guard names.count > 1 else { return names.first }
+        for name in names {
+            let backups = (try? await access.list("\(root)/\(name)")) ?? []
+            if backups.contains(where: { !$0.hasPrefix("CartForge ") && !$0.hasPrefix("NSUI ") && !$0.hasPrefix(".") }) {
+                return name
+            }
+        }
+        return checkpointMatch(in: names, prefix: prefix)
+    }
+
     /// The title's Checkpoint folder and its newest backup (Checkpoint's own before ours).
     static func latestCheckpointBackup(uniqueId: UInt32, access: SdAccess) async throws -> (String, String) {
         let root = "/3ds/Checkpoint/saves"
         let prefix = String(format: "0x%05X ", uniqueId)
         let titles = (try? await access.list(root)) ?? []
-        guard let titleFolder = titles.first(where: { $0.uppercased().hasPrefix(prefix.uppercased()) })
+        guard !titles.isEmpty, let titleFolder = await existingCheckpointFolder(in: root, prefix: prefix.uppercased(), access: access)
         else {
             throw InjectorError("Geen Checkpoint-backups voor deze titel. Maak eerst in Checkpoint een backup (Backup) van de game.")
         }
