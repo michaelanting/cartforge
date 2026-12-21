@@ -1,0 +1,223 @@
+import CoreGraphics
+import Foundation
+
+/// Everything needed to turn one ROM into a CIA.
+public struct BuildJob: Sendable {
+    public var rom: RomInfo
+    /// Short title, long title, publisher, as shown on the HOME Menu.
+    public var titleLines: [String]
+    public var uniqueId: UInt32
+    public var iconImage: URL?
+    public var bannerImage: URL?
+    /// Output .cia file.
+    public var output: URL
+    // GBA
+    public var gbaSaveType: GbaSaveType?  // nil = detect
+    public var gbaScreen: GbaScreen = .vc
+    public var gbaGhosting: GbaGhosting = .default
+    // NDS: where the ROM sits on the SD card, e.g. sd:/roms/nds/game.nds.
+    public var ndsSdPath: String = ""
+
+    public init(rom: RomInfo, output: URL) {
+        self.rom = rom
+        self.titleLines = rom.titleLines
+        self.uniqueId = BuildJob.defaultUniqueId(for: rom)
+        self.output = output
+        if rom.system == .nds { ndsSdPath = "sd:/roms/nds/\(rom.url.lastPathComponent)" }
+    }
+
+    /// A stable ID per game, so a rebuild updates the installed title instead of adding one.
+    /// DS forwarders use YANBF's range 0xFF400-0xFF7FF; VC titles 0xC0000-0xFF3FF.
+    public static func defaultUniqueId(for rom: RomInfo) -> UInt32 {
+        let seed = Array("\(rom.system.rawValue):\(rom.gameCode):\(rom.url.lastPathComponent)".utf8).sha256
+        let value = UInt32(seed[0]) << 16 | UInt32(seed[1]) << 8 | UInt32(seed[2])
+        return rom.system == .nds ? 0xFF400 + value % 0x400 : 0xC0000 + value % 0x3F400
+    }
+
+    public static func validUniqueIdRange(for system: GameSystem) -> ClosedRange<UInt32> {
+        system == .nds ? 0xFF400...0xFF7FF : 0xC0000...0xFF3FF
+    }
+}
+
+public enum Builder {
+    /// SMDH title languages in bannertool's flag prefixes.
+    private static let smdhPrefixes = ["", "j", "f", "g", "i", "s", "sc", "k"]
+
+    /// Builds the CIA and returns its location. `log` receives progress lines.
+    public static func build(_ job: BuildJob, log: @escaping @Sendable (String) -> Void) async throws -> URL {
+        let fm = FileManager.default
+        let folder = AppPaths.jobs.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: folder) }
+        let system = job.rom.system
+        let title = job.titleLines.first.flatMap { $0.isEmpty ? nil : $0 } ?? job.rom.internalTitle
+
+        log("Icoon maken…")
+        let icon: CGImage
+        if let iconImage = job.iconImage {
+            icon = try Art.icon(from: Art.loadImage(iconImage))
+        } else if system == .nds, let pixels = try? NdsRom.icon(job.rom.url) {
+            icon = try Art.icon(fromNdsRgba: pixels)
+        } else {
+            icon = try Art.generatedIcon(title: title, system: system)
+        }
+        try Art.pngData(icon).write(to: folder.appendingPathComponent("icon.png"))
+
+        log("SMDH maken…")
+        var lines = job.titleLines + ["", "", ""]
+        lines[0] = String((lines[0].isEmpty ? title : lines[0]).prefix(63))
+        lines[1] = String((lines[1].isEmpty ? lines[0] : lines[1]).prefix(127))
+        lines[2] = String(lines[2].prefix(63))
+        var smdhArguments = ["makesmdh", "-i", "icon.png"]
+        for prefix in smdhPrefixes {
+            smdhArguments += ["-\(prefix)s", lines[0], "-\(prefix)l", lines[1], "-\(prefix)p", lines[2]]
+        }
+        try await Tools.run("bannertool", smdhArguments + ["-o", "output.smdh"], in: folder)
+
+        log("Banner maken…")
+        let banner = try job.bannerImage.map { try Art.banner(from: Art.loadImage($0)) }
+            ?? Art.generatedBanner(title: title, system: system, icon: icon)
+        try Art.pngData(banner).write(to: folder.appendingPathComponent("banner.png"))
+        let sound = folder.appendingPathComponent("sound.wav")
+        if system == .nds {
+            try fm.copyItem(at: Tools.directory().appendingPathComponent("nds/dsboot.wav"), to: sound)
+        } else {
+            try writeFile(SilentWav.data(), to: sound)
+        }
+        try await Tools.run("bannertool", ["makebanner", "-i", "banner.png", "-a", "sound.wav", "-o", "banner.bin"],
+                            in: folder)
+        let bannerBin = try readFile(folder.appendingPathComponent("banner.bin"))
+        let smdh = try readFile(folder.appendingPathComponent("output.smdh"))
+
+        let titleId = Ncch.titleId(uniqueId: job.uniqueId)
+        let productCode = "CTR-H-\(sanitizedCode(job.rom.gameCode))"
+        log(String(format: "Title ID %016llX, product code %@", titleId, productCode))
+
+        switch system {
+        case .gba:
+            let template = try await GbaTemplate.ensure(at: AppPaths.gbaTemplate, log: log)
+            let rom = try readFile(job.rom.url)
+            try GbaFooter.checkRomSize(rom.count)
+            if !GbaFooter.headerValid(rom) {
+                log("Let op: de checksum van de ROM-header klopt niet (corrupte ROM of ROM-hack).")
+            }
+            let saveType = job.gbaSaveType ?? GbaSaveType.detect(rom)
+            log("Save-type: \(saveType.label); scherm: \(job.gbaScreen.label); ghosting: \(job.gbaGhosting.label)")
+            let cxi = try gbaCxi(rom: rom, saveType: saveType, screen: job.gbaScreen, ghosting: job.gbaGhosting,
+                                 banner: bannerBin, smdh: smdh, template: template, uniqueId: job.uniqueId,
+                                 gameCode: job.rom.gameCode)
+            try await wrapCxi(cxi, in: folder, log: log)
+
+        case .gb:
+            let template = try GbVcTemplate.load(from: AppPaths.gbTemplate)
+            let rom = try readFile(job.rom.url)
+            try GbRom.checkRomSize(rom.count)
+            if !GbRom.headerValid(rom) {
+                log("Let op: de checksum van de ROM-header klopt niet (corrupte ROM of ROM-hack).")
+            }
+            let ramSize = GbRom.ramSize(rom)
+            log("Cartridge-RAM: \(ramSize) bytes; savedata: \(gbSaveDataSize(template.exheader, ramSize: ramSize)) bytes")
+            let cxi = try gbCxi(rom: rom, banner: bannerBin, smdh: smdh, template: template,
+                                uniqueId: job.uniqueId, gameCode: job.rom.gameCode)
+            try await wrapCxi(cxi, in: folder, log: log)
+
+        case .nds:
+            let sdPath = job.ndsSdPath.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard sdPath.hasPrefix("sd:/"), sdPath.lowercased().hasSuffix(".nds") || sdPath.lowercased().hasSuffix(".dsi")
+            else {
+                throw InjectorError("Het SD-pad moet beginnen met sd:/ en eindigen op .nds, bijvoorbeeld sd:/roms/nds/game.nds.")
+            }
+            log("ROM-pad op SD: \(sdPath)")
+            let tools = try Tools.directory()
+            for name in ["forwarder.elf", "build-cia.rsf"] {
+                try fm.copyItem(at: tools.appendingPathComponent("nds/\(name)"),
+                                to: folder.appendingPathComponent(name))
+            }
+            let romfs = folder.appendingPathComponent("romfs", isDirectory: true)
+            try fm.createDirectory(at: romfs, withIntermediateDirectories: true)
+            // forwarder.elf copies this to sd:/_nds/ntr-forwarder/path.txt; no trailing newline.
+            try writeFile(Array(sdPath.utf8), to: romfs.appendingPathComponent("path.txt"))
+            log("makerom draaien…")
+            try await Tools.run("makerom", [
+                "-f", "cia", "-target", "t", "-exefslogo", "-rsf", "build-cia.rsf", "-elf", "forwarder.elf",
+                "-banner", "banner.bin", "-icon", "output.smdh", "-DAPP_ROMFS=romfs",
+                "-major", "1", "-minor", "6", "-micro", "3", "-DAPP_VERSION_MAJOR=1", "-o", "build.cia",
+                "-DAPP_PRODUCT_CODE=\(productCode)", "-DAPP_TITLE=\(shortTitle(title, fallback: job.rom.gameCode))",
+                "-DAPP_UNIQUE_ID=\(job.uniqueId)",
+            ], in: folder)
+        }
+
+        let built = folder.appendingPathComponent("build.cia")
+        try fm.createDirectory(at: job.output.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if fm.fileExists(atPath: job.output.path) { try fm.removeItem(at: job.output) }
+        try fm.moveItem(at: built, to: job.output)
+        log("Klaar: \(job.output.path)")
+        return job.output
+    }
+
+    /// The GBA VC CXI: the ROM plus AGB_FIRM footer as ExeFS .code, banner, SMDH and template.
+    static func gbaCxi(rom: [UInt8], saveType: GbaSaveType, screen: GbaScreen, ghosting: GbaGhosting,
+                       banner: [UInt8], smdh: [UInt8], template: GbaTemplate, uniqueId: UInt32,
+                       gameCode: String) throws -> [UInt8] {
+        let titleId = Ncch.titleId(uniqueId: uniqueId)
+        let code = try GbaFooter.buildCode(rom: rom, saveType: saveType, screen: screen, ghosting: ghosting)
+        let exheader = try Ncch.patchExheader(template.exheader, titleId: titleId, appTitle: sanitizedCode(gameCode),
+                                              saveDataSize: UInt64(saveType.sdSaveSize))
+        let exefs = try Ncch.buildExefs([(".code", code), ("banner", banner), ("icon", smdh), ("logo", template.logo)])
+        return try Ncch.buildNcch(titleId: titleId, productCode: "CTR-H-\(sanitizedCode(gameCode))",
+                                  exheader: exheader, exefs: exefs, romFs: template.romFs)
+    }
+
+    /// The GB/GBC VC CXI: the donor's emulator and RomFS with this ROM in place of its game.
+    static func gbCxi(rom: [UInt8], banner: [UInt8], smdh: [UInt8], template: GbVcTemplate, uniqueId: UInt32,
+                      gameCode: String) throws -> [UInt8] {
+        let titleId = Ncch.titleId(uniqueId: uniqueId)
+        var files = template.files
+        files[template.romName] = rom
+        // A game without patches; Pokémon titles ship link-cable patches that fit only them.
+        let patchName = "/" + (template.romName as NSString).lastPathComponent + ".patch"
+        files[patchName] = Array(";Format Sample\r\n;no patches for this game\r\n".utf8)
+        let saveSize = gbSaveDataSize(template.exheader, ramSize: GbRom.ramSize(rom))
+        let exheader = try Ncch.patchExheader(template.exheader, titleId: titleId, appTitle: sanitizedCode(gameCode),
+                                              saveDataSize: saveSize)
+        let exefs = try Ncch.buildExefs([(".code", template.code), ("banner", banner), ("icon", smdh),
+                                         ("logo", template.logo)])
+        return try Ncch.buildNcch(titleId: titleId, productCode: "CTR-H-\(sanitizedCode(gameCode))",
+                                  exheader: exheader, exefs: exefs, romFs: try RomFs.build(files))
+    }
+
+    private static func wrapCxi(_ cxi: [UInt8], in folder: URL, log: (String) -> Void) async throws {
+        try writeFile(cxi, to: folder.appendingPathComponent("forwarder.cxi"))
+        log("makerom draaien…")
+        try await Tools.run("makerom", ["-f", "cia", "-ignoresign", "-target", "t",
+                                        "-content", "forwarder.cxi:0:0", "-o", "build.cia"], in: folder)
+    }
+
+    /// The donor's save data size, doubled until the cartridge RAM fits twice plus overhead.
+    static func gbSaveDataSize(_ exheader: [UInt8], ramSize: Int) -> UInt64 {
+        var size = exheader.u64(0x1C0)
+        let needed = 2 * UInt64(ramSize) + 0x1000
+        if size == 0 { size = 0x1000 }
+        while size < needed { size *= 2 }
+        return size
+    }
+
+    /// Four uppercase letters or digits for product codes and exheader names.
+    static func sanitizedCode(_ code: String) -> String {
+        let clean = code.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
+        return clean.isEmpty ? "HBRW" : String(clean.prefix(4))
+    }
+
+    /// makerom's BasicInfo Title: at most 8 plain characters.
+    static func shortTitle(_ title: String, fallback: String) -> String {
+        let clean = title.filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
+        return clean.isEmpty ? sanitizedCode(fallback) : String(clean.prefix(8))
+    }
+
+    /// A file name for the CIA, e.g. "Pokemon Crystal.cia".
+    public static func outputName(for title: String) -> String {
+        let forbidden = CharacterSet(charactersIn: "/:\\?%*|\"<>")
+        let clean = title.components(separatedBy: forbidden).joined().trimmingCharacters(in: .whitespaces)
+        return (clean.isEmpty ? "game" : clean) + ".cia"
+    }
+}

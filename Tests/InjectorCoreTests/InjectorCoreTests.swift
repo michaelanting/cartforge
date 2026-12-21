@@ -1,0 +1,137 @@
+import Foundation
+import Testing
+@testable import InjectorCore
+
+/// Golden values from ciaGoober's GbaTests.cs (MIT), so the Swift port matches its output.
+struct GbaTests {
+    @Test(arguments: [
+        (GbaSaveType.eeprom8K, 0x200, 0x30000), (.eeprom64K, 0x2000, 0x30000),
+        (.flash512Panasonic, 0x10000, 0x30000), (.flash1MMacronixRtc, 0x20000, 0x40400),
+        (.flash1MSanyo, 0x20000, 0x40400), (.sram256K, 0x8000, 0x30000), (.none, 0, 0x30000),
+    ])
+    func saveSizes(type: GbaSaveType, bytes: Int, sdSize: Int) {
+        #expect(type.saveBytes == bytes)
+        #expect(type.sdSaveSize == sdSize)
+    }
+
+    @Test(arguments: [
+        ("BTSE", "EEPROM_V120", 0x400, GbaSaveType.eeprom8K),
+        ("BTSE", "EEPROM_V124", 0x400, .eeprom64K),
+        ("BTSE", "SRAM_V113", 0x400, .sram256K),
+        ("BTSE", "SRAM_F_V100", 0x400, .sram256K),
+        ("BTSE", "FLASH_V126", 0x400, .flash512Panasonic),
+        ("BTSE", "FLASH512_V131", 0x400, .flash512Panasonic),
+        ("BTSE", "FLASH1M_V103", 0x400, .flash1MMacronix),
+        ("BTSE", "FLASH1M_V103 SIIRTC_V", 0x400, .flash1MMacronixRtc),
+        ("BTSE", "FLASH512_V131 SIIRTC_V", 0x400, .flash512PanasonicRtc),
+        ("BTSE", "", 0x400, .none),
+        ("BTSE", "EEPROM_V12 SRAM_F_V102", 0x400, .sram256K),
+        ("BTSE", "EEPROM_V124", 0x1000010, .eeprom64KLargeRom),
+        ("1BCE", "FLASH1M_V103", 0x400, .eeprom64K),
+    ])
+    func detectsSaveType(gameCode: String, signatures: String, size: Int, expected: GbaSaveType) {
+        #expect(GbaSaveType.detect(Self.makeRom(gameCode, signatures, size)) == expected)
+    }
+
+    @Test(arguments: [
+        (GbaScreen.bright, GbaGhosting.default, "b7837b930506474a180b68885d458948c4491a9d1b4f3814ad96ea2ac45acb0b"),
+        (.vc, .default, "0d6b5e07de9eae548cd012d40848183c8d56a18f79f796ec61f6b5e2ceb89fd8"),
+        (.corrected, .default, "d0046618205df26f5fb7119a5c972e95056d7ec350b14bbfc0ea2a43f5e810c4"),
+        (.corrected, .off, "974066641b6861cd3eec148d3f3b007c9f3c6dd93791122b5a47c18c57bba680"),
+    ])
+    func buildsCodeFooter(screen: GbaScreen, ghosting: GbaGhosting, sha256: String) throws {
+        let code = try GbaFooter.buildCode(rom: Self.footerRom(), saveType: .flash1MMacronixRtc,
+                                           screen: screen, ghosting: ghosting)
+        #expect(code.sha256.hex == sha256)
+    }
+
+    @Test func buildsCxi() throws {
+        var romFs = [UInt8](repeating: 0, count: 0x400)
+        romFs.put(Array("IVFC".utf8), at: 0)
+        romFs.put32(0x1C0, at: 8)
+        let template = GbaTemplate(exheader: (0..<0x800).map { UInt8(truncatingIfNeeded: $0) }, romFs: romFs,
+                                   logo: Array(String(repeating: "LOGO", count: 16).utf8))
+        let rom = Self.footerRom()
+        let cxi = try Builder.gbaCxi(rom: rom, saveType: GbaSaveType.detect(rom), screen: .corrected,
+                                     ghosting: .default, banner: Array("CBMD".utf8) + (0..<60).map { UInt8($0) },
+                                     smdh: Array("SMDH".utf8) + (0..<100).map { UInt8($0) }, template: template,
+                                     uniqueId: 0xFF401, gameCode: "BTSE")
+        #expect(cxi.sha256.hex == "61f0a605f5081e0e8f981d425387abfb1080116d757e65dad1aa02d3a6bf751e")
+    }
+
+    /// Header with a valid checksum, then each signature 0x20 bytes apart from 0x200.
+    static func makeRom(_ gameCode: String, _ signatures: String, _ size: Int) -> [UInt8] {
+        var rom = [UInt8](repeating: 0, count: size)
+        rom.put(Array("TESTGAME".utf8), at: 0xA0)
+        rom.put(Array(gameCode.utf8), at: 0xAC)
+        rom.put(Array("01".utf8), at: 0xB0)
+        rom[0xB2] = 0x96
+        let sum = rom[0xA0..<0xBD].reduce(0) { $0 + Int($1) }
+        rom[0xBD] = UInt8(truncatingIfNeeded: -sum - 0x19)
+        var at = 0x200
+        for signature in signatures.split(separator: " ") {
+            rom.put(Array(signature.utf8), at: at)
+            at += 0x20
+        }
+        return rom
+    }
+
+    /// Odd size so .code pads the ROM to 16 bytes.
+    static func footerRom() -> [UInt8] { makeRom("BTSE", "FLASH1M_V103 SIIRTC_V", 0x400) + [1, 2, 3] }
+}
+
+struct RomFsTests {
+    @Test func roundTrips() throws {
+        let files: [String: [UInt8]] = [
+            "/config.ini": Array("[x]\n".utf8), "/rom/Game.gbc": [UInt8](repeating: 7, count: 0x5000),
+            "/shaders/a.shbin": [1, 2, 3], "/shaders/B.shbin": [], "/Game.gbc.patch": Array(";\r\n".utf8),
+        ]
+        let image = try RomFs.build(files)
+        #expect(try RomFs.read(image) == files)
+        #expect(try RomFs.build(RomFs.read(image)) == image)
+    }
+}
+
+struct GbVcTests {
+    /// A donor built the way the importer expects, then a game built from it.
+    @Test func importsDonorAndBuildsCxi() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        var donorGame = [UInt8](repeating: 0, count: 0x8000)
+        donorGame.put(Array("DONOR".utf8), at: 0x134)
+        donorGame[0x143] = 0x80
+        var sum = 0
+        for value in donorGame[0x134..<0x14D] { sum = sum - Int(value) - 1 }
+        donorGame[0x14D] = UInt8(truncatingIfNeeded: sum)
+        let romFs = try RomFs.build([
+            "/config.ini": Array("[GB]\n".utf8), "/rom/DONOR.gbc": donorGame, "/DONOR.gbc.patch": [1],
+        ])
+        var exheader = [UInt8](repeating: 0, count: 0x800)
+        exheader.put64(0x8000, at: 0x1C0)
+        let exefs = try Ncch.buildExefs([(".code", [0xAA, 0xBB]), ("logo", [1, 2, 3, 4])])
+        let ncch = try Ncch.buildNcch(titleId: 0x0004000000123400, productCode: "CTR-N-QAAA",
+                                      exheader: exheader, exefs: exefs, romFs: romFs)
+        let donor = folder.appendingPathComponent("donor.cxi")
+        try Data(ncch).write(to: donor)
+        let templateFolder = folder.appendingPathComponent("template")
+        try GbVcTemplate.importDonor(donor, to: templateFolder)
+        let template = try GbVcTemplate.load(from: templateFolder)
+        #expect(template.romName == "/rom/DONOR.gbc")
+        #expect(template.files.keys.sorted() == ["/config.ini"])
+
+        var game = donorGame
+        game[0x149] = 3  // 32 KiB RAM
+        let cxi = try Builder.gbCxi(rom: game, banner: [9], smdh: [8], template: template, uniqueId: 0xC0001,
+                                    gameCode: "CGBH")
+        let parts = try Ncch.parse(cxi)
+        #expect(parts.titleId == 0x00040000_0C000100)
+        #expect(parts.productCode == "CTR-H-CGBH")
+        #expect(parts.exefsFiles[".code"] == [0xAA, 0xBB])
+        #expect(parts.exheader.u64(0x1C0) == 0x20000)  // 0x8000 doubled until 2 * 0x8000 + 0x1000 fits
+        let files = try RomFs.read(parts.romFs)
+        #expect(files["/rom/DONOR.gbc"] == game)
+        #expect(files["/DONOR.gbc.patch"] == Array(";Format Sample\r\n;no patches for this game\r\n".utf8))
+    }
+}

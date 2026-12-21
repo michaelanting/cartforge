@@ -1,0 +1,106 @@
+import Foundation
+import InjectorCore
+
+let usage = """
+Gebruik:
+  injector build <rom> [-o out.cia] [--icon png] [--banner png] [--title "Titel"]
+                       [--publisher "Uitgever"] [--uid 0xC1234] [--sd-path sd:/roms/nds/x.nds]
+                       [--save auto|0..15] [--screen vc|bright|corrected]
+                       [--ghosting off|light|default|strong]
+  injector info <rom>
+  injector verify <file.cia>
+  injector gba-template download|import <donor.cia>|remove|status
+  injector gb-template import <donor.cia>|remove|status
+"""
+
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(1)
+}
+
+func value(after flag: String, in args: [String]) -> String? {
+    guard let index = args.firstIndex(of: flag), index + 1 < args.count else { return nil }
+    return args[index + 1]
+}
+
+func run() async throws {
+    let args = Array(CommandLine.arguments.dropFirst())
+    guard let command = args.first else { fail(usage) }
+    switch command {
+    case "info":
+        guard args.count >= 2 else { fail(usage) }
+        let info = try RomInfo.read(URL(fileURLWithPath: args[1]))
+        print("Systeem:   \(info.system.label)")
+        print("Gamecode:  \(info.gameCode)")
+        print("Titel:     \(info.titleLines.joined(separator: " | "))")
+        print("Intern:    \(info.internalTitle)")
+        print(String(format: "Unique ID: 0x%05X", BuildJob.defaultUniqueId(for: info)))
+
+    case "build":
+        guard args.count >= 2 else { fail(usage) }
+        let romURL = URL(fileURLWithPath: args[1])
+        let info = try RomInfo.read(romURL)
+        let output = value(after: "-o", in: args).map { URL(fileURLWithPath: $0) }
+            ?? romURL.deletingLastPathComponent().appendingPathComponent(Builder.outputName(for: info.titleLines[0]))
+        var job = BuildJob(rom: info, output: output)
+        if let title = value(after: "--title", in: args) { job.titleLines[0] = title; job.titleLines[1] = title }
+        if let publisher = value(after: "--publisher", in: args) { job.titleLines[2] = publisher }
+        if let icon = value(after: "--icon", in: args) { job.iconImage = URL(fileURLWithPath: icon) }
+        if let banner = value(after: "--banner", in: args) { job.bannerImage = URL(fileURLWithPath: banner) }
+        if let sdPath = value(after: "--sd-path", in: args) { job.ndsSdPath = sdPath }
+        if let uid = value(after: "--uid", in: args) {
+            guard let parsed = UInt32(uid.replacingOccurrences(of: "0x", with: ""), radix: 16) else {
+                fail("Ongeldige --uid: \(uid)")
+            }
+            job.uniqueId = parsed
+        }
+        if let save = value(after: "--save", in: args), save != "auto" {
+            guard let raw = Int(save), let type = GbaSaveType(rawValue: raw) else { fail("Ongeldig --save: \(save)") }
+            job.gbaSaveType = type
+        }
+        if let screen = value(after: "--screen", in: args) {
+            guard let parsed = GbaScreen(rawValue: screen) else { fail("Ongeldig --screen: \(screen)") }
+            job.gbaScreen = parsed
+        }
+        if let ghosting = value(after: "--ghosting", in: args) {
+            guard let parsed = GbaGhosting(rawValue: ghosting) else { fail("Ongeldig --ghosting: \(ghosting)") }
+            job.gbaGhosting = parsed
+        }
+        let url = try await Builder.build(job) { print($0) }
+        print(url.path)
+
+    case "verify":
+        guard args.count >= 2 else { fail(usage) }
+        let report = try CiaVerifier.verify(URL(fileURLWithPath: args[1]))
+        print(report.lines.joined(separator: "\n"))
+        if !report.ok { exit(2) }
+
+    case "gba-template":
+        switch args.dropFirst().first {
+        case "download": try await GbaTemplate.download(); print("GBA-template gedownload.")
+        case "import":
+            guard args.count >= 3 else { fail(usage) }
+            try GbaTemplate.importDonor(URL(fileURLWithPath: args[2])); print("GBA-donor geïmporteerd.")
+        case "remove": try GbaTemplate.remove(); print("GBA-template verwijderd.")
+        default: print(GbaTemplate.isInstalled() ? "geïnstalleerd" : "niet geïnstalleerd")
+        }
+
+    case "gb-template":
+        switch args.dropFirst().first {
+        case "import":
+            guard args.count >= 3 else { fail(usage) }
+            try GbVcTemplate.importDonor(URL(fileURLWithPath: args[2])); print("GB/GBC-donor geïmporteerd.")
+        case "remove": try GbVcTemplate.remove(); print("GB/GBC-template verwijderd.")
+        default: print(GbVcTemplate.isInstalled() ? "geïnstalleerd" : "niet geïnstalleerd")
+        }
+
+    default:
+        fail(usage)
+    }
+}
+
+do {
+    try await run()
+} catch {
+    fail("Fout: \(error.localizedDescription)")
+}
