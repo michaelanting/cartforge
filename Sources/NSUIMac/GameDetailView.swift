@@ -268,19 +268,19 @@ private struct SaveSection: View {
                 }
                 .disabled(item.savingBusy || item.uniqueId == nil)
             }
-            if let result = item.saveResult {
-                VStack(alignment: .leading, spacing: 6) {
-                    Label(result.message, systemImage: result.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
-                        .foregroundStyle(result.ok ? .green : .red)
-                    ForEach(result.notes, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
-                    if !result.steps.isEmpty {
-                        Text("Op je 3DS:").font(.callout.weight(.semibold)).padding(.top, 4)
-                        ForEach(Array(result.steps.enumerated()), id: \.offset) { index, step in
-                            Text("\(index + 1). \(step)").font(.callout)
-                        }
-                    }
+            if item.rom.system != .nds, let id = item.uniqueId {
+                LabeledContent("Title ID") {
+                    Text(String(format: "%016llX", 0x0004_0000_0000_0000 | UInt64(id) << 8))
+                        .font(.body.monospaced()).textSelection(.enabled)
                 }
-                .textSelection(.enabled)
+                LabeledContent("Checkpoint-map") {
+                    Text(SaveTransfer.checkpointTitleFolder(uniqueId: id, shortTitle: item.shortTitle)
+                        .replacingOccurrences(of: "/3ds/Checkpoint/saves/", with: ""))
+                        .font(.callout.monospaced()).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+                }
+            }
+            if let result = item.saveResult {
+                SaveResultView(result: result)
             }
         } header: {
             Text("Save overzetten")
@@ -289,6 +289,72 @@ private struct SaveSection: View {
             case .nds: Text("Gaat naar de map saves/ naast de ROM op je SD-kaart; nds-bootstrap gebruikt hem direct.")
             case .gba: Text("Wordt omgezet naar het save-type van deze CIA en als Checkpoint-backup klaargezet. Installeer eerst de CIA.")
             case .gb: Text("Wordt omgezet naar sav.dat en als Checkpoint-backup klaargezet. Installeer eerst de CIA.")
+            }
+        }
+    }
+}
+
+/// The outcome of a save transfer: what was placed where, and what to do on the 3DS.
+private struct SaveResultView: View {
+    let result: SaveResult
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(result.message, systemImage: result.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
+                .font(.headline)
+                .foregroundStyle(result.ok ? .green : .red)
+            if !result.files.isEmpty {
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(result.files, id: \.self) { path in
+                        Label(path, systemImage: "doc")
+                            .font(.caption.monospaced())
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1).truncationMode(.middle)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+            if !result.steps.isEmpty {
+                Text("Op je 3DS").font(.subheadline.weight(.semibold))
+                StepList(steps: result.steps)
+            }
+            if !result.fallback.isEmpty {
+                DisclosureGroup("Lukt het niet? Via GodMode9") {
+                    StepList(steps: result.fallback).padding(.top, 6)
+                }
+                .font(.callout)
+            }
+            if !result.notes.isEmpty {
+                VStack(alignment: .leading, spacing: 3) {
+                    ForEach(result.notes, id: \.self) {
+                        Label($0, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// Numbered steps: a bold title per step with its details below.
+private struct StepList: View {
+    let steps: [SaveTransfer.Step]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text("\(index + 1)")
+                        .font(.caption.weight(.bold))
+                        .frame(width: 20, height: 20)
+                        .background(Circle().fill(Color.accentColor.opacity(0.2)))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(step.title).font(.callout.weight(.medium))
+                        if let detail = step.detail {
+                            Text(detail).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                        }
+                    }
+                }
             }
         }
     }

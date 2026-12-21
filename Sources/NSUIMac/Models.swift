@@ -25,7 +25,9 @@ struct SaveResult {
     var ok: Bool
     var message: String
     var notes: [String] = []
-    var steps: [String] = []
+    var steps: [SaveTransfer.Step] = []
+    var fallback: [SaveTransfer.Step] = []
+    var files: [String] = []
 }
 
 /// 3D banner models per system, read once; Settings resets it after an import.
@@ -581,16 +583,18 @@ final class AppModel {
                     plan = try SaveTransfer.gb(save: save, rom: rom, uniqueId: uniqueId, shortTitle: item.shortTitle)
                 }
                 let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
+                var placed = plan
                 if let exportFolder {
                     try SaveTransfer.export(plan, to: exportFolder)
                 } else if let access {
-                    try await SaveTransfer.put(plan, to: access, log: log)
+                    placed = try await SaveTransfer.put(plan, to: access, log: log)
                 } else {
                     throw InjectorError("Stel ftpd in of koppel de SD-kaart (Instellingen → 3DS-verbinding).")
                 }
                 let where_ = exportFolder.map { "naar \($0.lastPathComponent)" } ?? "naar \(access?.label ?? "je 3DS")"
-                item.saveResult = SaveResult(ok: true, message: "Save gekopieerd \(where_): "
-                    + plan.files.map(\.sdPath).joined(separator: ", "), notes: plan.notes, steps: plan.steps)
+                item.saveResult = SaveResult(ok: true, message: "Save klaargezet \(where_)", notes: placed.notes,
+                                             steps: placed.steps, fallback: placed.fallback,
+                                             files: placed.files.map(\.sdPath))
             } catch {
                 item.saveResult = SaveResult(ok: false, message: error.localizedDescription)
             }

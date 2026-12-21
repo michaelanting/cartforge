@@ -14,12 +14,26 @@ public enum SaveTransfer {
         public let data: [UInt8]
     }
 
+    /// One thing to do on the 3DS: a short title and, optionally, details.
+    public struct Step: Sendable, Hashable {
+        public let title: String
+        public let detail: String?
+        public init(_ title: String, _ detail: String? = nil) {
+            self.title = title
+            self.detail = detail
+        }
+    }
+
     public struct Plan: Sendable {
         public var files: [File] = []
         /// What the conversion did, for the log.
         public var notes: [String] = []
         /// What the user still does on the 3DS.
-        public var steps: [String] = []
+        public var steps: [Step] = []
+        /// Another way when the steps do not work (GodMode9 for GBA).
+        public var fallback: [Step] = []
+        /// The Checkpoint folder of the title, when the save goes through Checkpoint.
+        public var checkpointFolder: String?
     }
 
     // MARK: NDS
@@ -40,7 +54,7 @@ public enum SaveTransfer {
         let base = ((romPath as NSString).lastPathComponent as NSString).deletingPathExtension
         plan.files.append(File(sdPath: "\(folder == "/" ? "" : folder)/saves/\(base).sav", data: data))
         plan.notes.append("Save: \(data.count) bytes.")
-        plan.steps = ["Start de game niet terwijl de save wordt gekopieerd. Daarna gewoon starten: de forwarder gebruikt hem meteen."]
+        plan.steps = [Step("Start de game", "De forwarder gebruikt de save meteen. Start de game niet terwijl hij gekopieerd wordt.")]
         return plan
     }
 
@@ -81,12 +95,23 @@ public enum SaveTransfer {
         }
         let backup = checkpointFolder(uniqueId: uniqueId, shortTitle: shortTitle, date: date)
         plan.files.append(File(sdPath: backup + "/00000001.sav", data: checkpoint))
-        let gm9Name = sanitize(shortTitle).isEmpty ? "gba" : sanitize(shortTitle)
+        // GodMode9 shows only ASCII, so this file name is plain ASCII.
+        let gm9Name = asciiName(shortTitle).isEmpty ? "gba" : asciiName(shortTitle)
         plan.files.append(File(sdPath: "/gm9/in/\(gm9Name).sav", data: raw))
+        plan.checkpointFolder = (backup as NSString).deletingLastPathComponent
+        let backupName = (backup as NSString).lastPathComponent
         plan.steps = [
-            "Start de game één keer, sla op in de game en sluit hem af.",
-            "Open Checkpoint (versie 5 of nieuwer), kies de game en zet de backup \"\((backup as NSString).lastPathComponent)\" terug (Restore).",
-            "Lukt dat niet: start de game, herstart in GodMode9, kopieer sd:/gm9/in/\(gm9Name).sav naar het klembord (Y), open [S:] SYSNAND VIRTUAL → agbsave.bin → AGBSAVE options… → Inject GBA VC save.",
+            Step("Start de game één keer", "Sla op in de game en sluit hem af. Zo bestaat de save op de 3DS."),
+            Step("Open Checkpoint (versie 5 of nieuwer)", "Kies de game in de lijst."),
+            Step("Zet de backup terug", "Kies \"\(backupName)\" en druk op Restore (Y)."),
+            Step("Start de game", "Je save staat erin."),
+        ]
+        plan.fallback = [
+            Step("Start de game en sluit hem af", "Speel daarna geen andere GBA-game."),
+            Step("Herstart in GodMode9", "Zet de 3DS uit, houd START ingedrukt en druk op POWER."),
+            Step("Kopieer de save", "[0:] SDCARD → gm9 → in → \(gm9Name).sav, druk op Y."),
+            Step("Injecteer", "[S:] SYSNAND VIRTUAL → agbsave.bin → AGBSAVE options… → Inject GBA VC save."),
+            Step("Herstart", "Druk op START en start de game."),
         ]
         return plan
     }
@@ -122,9 +147,12 @@ public enum SaveTransfer {
         let savDat = try gbSavDat(save, rom: rom, notes: &plan.notes)
         let backup = checkpointFolder(uniqueId: uniqueId, shortTitle: shortTitle, date: date)
         plan.files.append(File(sdPath: backup + "/sav.dat", data: savDat))
+        plan.checkpointFolder = (backup as NSString).deletingLastPathComponent
         plan.steps = [
-            "Start de game één keer, sla op in de game en sluit hem af.",
-            "Open Checkpoint, kies de game en zet de backup \"\((backup as NSString).lastPathComponent)\" terug (Restore).",
+            Step("Start de game één keer", "Sla op in de game en sluit hem af. Zo bestaat de save op de 3DS."),
+            Step("Open Checkpoint", "Kies de game in de lijst."),
+            Step("Zet de backup terug", "Kies \"\((backup as NSString).lastPathComponent)\" en druk op Restore (Y)."),
+            Step("Start de game", "Je save staat erin."),
         ]
         plan.notes.append("Experimenteel: getest op het formaat, nog niet op alle games.")
         return plan
@@ -135,18 +163,27 @@ public enum SaveTransfer {
     /// Checkpoint's folder for a title: "0x" + unique ID (5 hex digits) + " " + the English short
     /// title with .,!\/:?*"<>| replaced by spaces, then a backup folder of our own.
     public static func checkpointFolder(uniqueId: UInt32, shortTitle: String, date: Date) -> String {
-        let cleaned = String(shortTitle.prefix(0x40).map { ".,!\\/:?*\"<>|".contains($0) ? " " : $0 })
-            .replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression)
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        return String(format: "/3ds/Checkpoint/saves/0x%05X ", uniqueId) + cleaned
-            + "/NSUI \(formatter.string(from: date))"
+        return checkpointTitleFolder(uniqueId: uniqueId, shortTitle: shortTitle) + "/NSUI \(formatter.string(from: date))"
     }
 
-    private static func sanitize(_ name: String) -> String {
-        name.filter { $0.isLetter || $0.isNumber || $0 == " " || $0 == "-" }.trimmingCharacters(in: .whitespaces)
+    /// Checkpoint's folder name for the title, as Checkpoint makes it from the HOME Menu title.
+    public static func checkpointTitleFolder(uniqueId: UInt32, shortTitle: String) -> String {
+        let title = shortTitle.precomposedStringWithCanonicalMapping
+        let cleaned = String(title.prefix(0x40).map { ".,!\\/:?*\"<>|".contains($0) ? " " : $0 })
+            .replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression)
+        return String(format: "/3ds/Checkpoint/saves/0x%05X ", uniqueId) + cleaned
     }
+
+    /// Plain ASCII: "Pokémon" becomes "Pokemon".
+    static func asciiName(_ name: String) -> String {
+        name.folding(options: [.diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == " " || $0 == "-") }
+            .trimmingCharacters(in: .whitespaces)
+    }
+
 
     /// Writes the plan's files under `folder` (as if it were the SD card root).
     public static func export(_ plan: Plan, to folder: URL) throws {
@@ -158,8 +195,27 @@ public enum SaveTransfer {
     }
 
     /// Puts the plan's files on the SD card (over ftpd or on a mounted card).
-    public static func put(_ plan: Plan, to access: SdAccess, log: @escaping @Sendable (String) -> Void) async throws {
-        for file in plan.files { try await access.put(file.data, at: file.sdPath, log: log) }
+    /// Puts the plan's files on the SD card. A Checkpoint backup goes into the title's existing
+    /// Checkpoint folder when there is one (found by unique ID), whatever Checkpoint named it.
+    @discardableResult
+    public static func put(_ plan: Plan, to access: SdAccess,
+                           log: @escaping @Sendable (String) -> Void) async throws -> Plan {
+        var placed = plan
+        if let folder = plan.checkpointFolder {
+            let root = (folder as NSString).deletingLastPathComponent
+            let prefix = String((folder as NSString).lastPathComponent.prefix(8)).uppercased()  // "0xABCDE "
+            if let existing = try? await access.list(root).first(where: { $0.uppercased().hasPrefix(prefix) }),
+               existing != (folder as NSString).lastPathComponent {
+                let actual = "\(root)/\(existing)"
+                log("Checkpoint-map van deze titel gevonden: \(existing)")
+                placed.files = plan.files.map { file in
+                    file.sdPath.hasPrefix(folder + "/") ? File(sdPath: actual + file.sdPath.dropFirst(folder.count), data: file.data) : file
+                }
+                placed.checkpointFolder = actual
+            }
+        }
+        for file in placed.files { try await access.put(file.data, at: file.sdPath, log: log) }
+        return placed
     }
 
     // MARK: Back to the Mac

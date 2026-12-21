@@ -224,7 +224,7 @@ struct SaveTransferTests {
         #expect(plan.files[0].sdPath.hasPrefix("/3ds/Checkpoint/saves/0xEC7AB Pokémon Emerald/NSUI "))
         #expect(plan.files[0].sdPath.hasSuffix("/00000001.sav"))
         #expect(plan.files[0].data == [UInt8](repeating: 0x11, count: 0x20000))
-        #expect(plan.files[1].sdPath == "/gm9/in/Pokémon Emerald.sav")
+        #expect(plan.files[1].sdPath == "/gm9/in/Pokemon Emerald.sav")
     }
 
     @Test func swapsEepromBlocksForCheckpointOnly() throws {
@@ -334,5 +334,39 @@ struct SaveRoundTripTests {
             _ = try await SaveTransfer.pull(rom: rom(.gb, "Game.gbc"), uniqueId: 0xC0001, ndsSdPath: "",
                                             gbaSaveType: nil, from: sd)
         }
+    }
+}
+
+struct NameAndFolderTests {
+    @Test func titlesArePrecomposed() {
+        let decomposed = "Poke\u{0301}mon - Emerald Version (USA)"
+        let titles = Titles.fromNoIntro(decomposed)
+        #expect(titles.long.unicodeScalars.contains { $0.value == 0xE9 })
+        #expect(!titles.long.unicodeScalars.contains { $0.value == 0x301 })
+    }
+
+    @Test func checkpointBackupGoesIntoExistingFolder() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let existing = root.appendingPathComponent("3ds/Checkpoint/saves/0xC1234 Pokemon Emerald")
+        try FileManager.default.createDirectory(at: existing.appendingPathComponent("20261221-120000"),
+                                                withIntermediateDirectories: true)
+        let sd = SdCardAccess(root: root)
+        let plan = try SaveTransfer.gba(save: [UInt8](repeating: 1, count: 0x20000), saveType: .flash1MMacronix,
+                                        uniqueId: 0xC1234, shortTitle: "Pokémon Emerald Version")
+        let placed = try await SaveTransfer.put(plan, to: sd) { _ in }
+        #expect(placed.checkpointFolder == "/3ds/Checkpoint/saves/0xC1234 Pokemon Emerald")
+        let backups = try FileManager.default.contentsOfDirectory(atPath: existing.path)
+        #expect(backups.contains { $0.hasPrefix("NSUI ") })
+    }
+
+    @Test func sameRomKeepsItsIdUnderAnotherName() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let data = Data((0..<4096).map { UInt8($0 & 0xFF) })
+        let a = folder.appendingPathComponent("Game.gba"), b = folder.appendingPathComponent("Game (Copy).gba")
+        try data.write(to: a)
+        try data.write(to: b)
+        let info = { (url: URL) in RomInfo(url: url, system: .gba, gameCode: "ABCE", titleLines: ["", "", ""], internalTitle: "") }
+        #expect(IdRegistry.key(for: info(a)) == IdRegistry.key(for: info(b)))
     }
 }

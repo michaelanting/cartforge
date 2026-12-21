@@ -6,9 +6,27 @@ public enum IdRegistry {
     private static let lock = NSLock()
     private static var file: URL { AppPaths.support.appendingPathComponent("unique-ids.json") }
 
-    /// The registry key of a ROM: system, game code and file name.
+    /// The registry key of a ROM: system, game code and a checksum of its contents, so the same
+    /// game keeps its ID under another file name (a ROM hack has other contents, so its own ID).
     public static func key(for rom: RomInfo) -> String {
+        "\(rom.system.rawValue):\(rom.gameCode):\(String(format: "%08X", contentChecksum(rom.url)))"
+    }
+
+    /// The key older versions used (file name instead of checksum), to keep their IDs.
+    static func legacyKey(for rom: RomInfo) -> String {
         "\(rom.system.rawValue):\(rom.gameCode):\(rom.url.lastPathComponent)"
+    }
+
+    private static let checksums = ChecksumCache()
+
+    /// CRC-32 of the ROM file, cached by path, size and date (DS ROMs are large).
+    static func contentChecksum(_ url: URL) -> UInt32 {
+        let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        let stamp = "\(url.path)|\(values?.fileSize ?? 0)|\(values?.contentModificationDate?.timeIntervalSince1970 ?? 0)"
+        if let known = checksums.get(stamp) { return known }
+        let crc = (try? Data(contentsOf: url, options: .alwaysMapped)).map { Crc32.of($0) } ?? 0
+        checksums.set(stamp, crc)
+        return crc
     }
 
     private static func load() -> [String: UInt32] {
@@ -21,9 +39,15 @@ public enum IdRegistry {
     public static func suggestedId(for rom: RomInfo) -> UInt32 {
         lock.lock()
         defer { lock.unlock() }
-        let map = load()
+        var map = load()
         let key = key(for: rom)
         if let known = map[key] { return known }
+        // Moved over from an older version, which keyed by file name.
+        if let legacy = map[legacyKey(for: rom)] {
+            map[key] = legacy
+            save(map)
+            return legacy
+        }
         let used = Set(map.filter { $0.key != key }.values)
         let range = BuildJob.validUniqueIdRange(for: rom.system)
         var id = BuildJob.defaultUniqueId(for: rom)
@@ -37,9 +61,10 @@ public enum IdRegistry {
     public static func otherGame(using id: UInt32, besides rom: RomInfo) -> String? {
         lock.lock()
         defer { lock.unlock() }
-        let key = key(for: rom)
-        return load().first { $0.key != key && $0.value == id }
+        let own = [key(for: rom), legacyKey(for: rom)]
+        return load().first { !own.contains($0.key) && $0.value == id }
             .map { String($0.key.split(separator: ":", maxSplits: 2).last ?? "") }
+            .map { $0.count == 8 && $0.allSatisfy(\.isHexDigit) ? "een andere ROM (CRC \($0))" : $0 }
     }
 
     /// Stores the ID a game was built with.
@@ -48,7 +73,18 @@ public enum IdRegistry {
         defer { lock.unlock() }
         var map = load()
         map[key(for: rom)] = id
+        save(map)
+    }
+
+    private static func save(_ map: [String: UInt32]) {
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(map) { try? data.write(to: file, options: .atomic) }
     }
+}
+
+private final class ChecksumCache: @unchecked Sendable {
+    private var values: [String: UInt32] = [:]
+    private let lock = NSLock()
+    func get(_ key: String) -> UInt32? { lock.lock(); defer { lock.unlock() }; return values[key] }
+    func set(_ key: String, _ value: UInt32) { lock.lock(); values[key] = value; lock.unlock() }
 }

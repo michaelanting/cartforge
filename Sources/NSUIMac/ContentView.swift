@@ -200,14 +200,9 @@ private struct LogInspector: View {
             if let item, !item.log.isEmpty {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: 7) {
                             ForEach(Array(item.log.enumerated()), id: \.offset) { index, line in
-                                Text(line)
-                                    .font(.callout.monospaced())
-                                    .foregroundStyle(line.hasPrefix("Fout") ? .red : .primary)
-                                    .textSelection(.enabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .id(index)
+                                LogLineView(line: line).id(index)
                             }
                         }
                         .padding()

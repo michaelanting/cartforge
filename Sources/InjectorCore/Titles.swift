@@ -20,6 +20,6 @@ public enum Titles {
         let joinWithSpace = ["Pokémon", "Mega Man", "Kirby", "Mario"].contains(first)
         let long = parts.joined(separator: joinWithSpace ? " " : ": ")
         let short = long.count <= 32 || parts.count == 1 ? long : first
-        return (short, long)
+        return (short.precomposedStringWithCanonicalMapping, long.precomposedStringWithCanonicalMapping)
     }
 }

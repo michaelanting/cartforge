@@ -85,7 +85,8 @@ public enum Builder {
         try Art.pngData(icon).write(to: folder.appendingPathComponent("icon.png"))
 
         log("SMDH maken…")
-        var lines = job.titleLines + ["", "", ""]
+        // Precomposed characters: the 3DS font has "é" but no combining accent ("e" + "´" shows "e?").
+        var lines = job.titleLines.map(\.precomposedStringWithCanonicalMapping) + ["", "", ""]
         lines[0] = String((lines[0].isEmpty ? title : lines[0]).prefix(63))
         lines[1] = String((lines[1].isEmpty ? lines[0] : lines[1]).prefix(127))
         lines[2] = String(lines[2].prefix(63))
