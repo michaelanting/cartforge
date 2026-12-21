@@ -1,5 +1,5 @@
 #!/bin/bash
-# Packs dist/NSUI for Mac.app into dist/NSUI-for-Mac-<version>.dmg. Run scripts/bundle-app.sh first.
+# Packs dist/CartForge.app into dist/CartForge-<version>.dmg. Run scripts/bundle-app.sh first.
 #
 # Optional environment:
 #   VERSION                   version in the DMG name (default: CFBundleShortVersionString of the app)
@@ -12,16 +12,16 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/dist/NSUI for Mac.app"
-VOLNAME="NSUI for Mac"
+APP="$ROOT/dist/CartForge.app"
+VOLNAME="CartForge"
 
 [ -d "$APP" ] || { echo "Not found: $APP (run scripts/bundle-app.sh first)" >&2; exit 1; }
 
 if [ -z "${VERSION:-}" ]; then
   VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 fi
-DMG="$ROOT/dist/NSUI-for-Mac-$VERSION.dmg"
-echo "==> NSUI for Mac $VERSION"
+DMG="$ROOT/dist/CartForge-$VERSION.dmg"
+echo "==> CartForge $VERSION"
 
 SIGN_ID="${DEVELOPER_ID_APPLICATION:-}"
 
@@ -40,7 +40,7 @@ fi
 echo "==> Building $(basename "$DMG")"
 STAGING="$(mktemp -d)"
 trap 'rm -rf "$STAGING"' EXIT
-ditto "$APP" "$STAGING/NSUI for Mac.app"
+ditto "$APP" "$STAGING/CartForge.app"
 ln -s /Applications "$STAGING/Applications"
 rm -f "$DMG"
 hdiutil create -volname "$VOLNAME" -srcfolder "$STAGING" -ov -format UDZO "$DMG" >/dev/null

@@ -88,3 +88,29 @@ public enum InstalledTitles {
         return ids
     }
 }
+
+/// YANBF's bootstrap.cia (GPL-2.0-or-later), downloaded from YANBF's release when needed instead of
+/// being bundled, and cached in Application Support.
+public enum BootstrapCia {
+    private static let latestRelease = URL(string: "https://api.github.com/repos/YANBForwarder/YANBF/releases/latest")!
+
+    public static var cached: URL { AppPaths.support.appendingPathComponent("downloads/bootstrap.cia") }
+
+    public static func ensure(log: @escaping @Sendable (String) -> Void) async throws -> URL {
+        if FileManager.default.fileExists(atPath: cached.path) { return cached }
+        log(String(localized: "bootstrap.cia downloaden van YANBF…"))
+        let (data, _) = try await URLSession.shared.data(from: latestRelease)
+        guard let release = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let assets = release["assets"] as? [[String: Any]],
+              let asset = assets.first(where: { ($0["name"] as? String) == "bootstrap.cia" }),
+              let urlText = asset["browser_download_url"] as? String, let url = URL(string: urlText) else {
+            throw InjectorError("bootstrap.cia niet gevonden in de laatste release van YANBF.")
+        }
+        let (file, response) = try await URLSession.shared.download(from: url)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw InjectorError("Download mislukt.") }
+        try FileManager.default.createDirectory(at: cached.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if FileManager.default.fileExists(atPath: cached.path) { try FileManager.default.removeItem(at: cached) }
+        try FileManager.default.moveItem(at: file, to: cached)
+        return cached
+    }
+}

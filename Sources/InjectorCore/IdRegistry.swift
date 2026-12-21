@@ -90,9 +90,25 @@ public enum IdRegistry {
     }
 }
 
+/// Checksums by path, size and date, kept on disk so a launch does not read every ROM again.
 private final class ChecksumCache: @unchecked Sendable {
-    private var values: [String: UInt32] = [:]
+    private var values: [String: UInt32]
     private let lock = NSLock()
+    private var file: URL { AppPaths.support.appendingPathComponent("checksums.json") }
+
+    init() {
+        values = (try? JSONDecoder().decode([String: UInt32].self,
+                                            from: Data(contentsOf: AppPaths.support.appendingPathComponent("checksums.json")))) ?? [:]
+    }
+
     func get(_ key: String) -> UInt32? { lock.lock(); defer { lock.unlock() }; return values[key] }
-    func set(_ key: String, _ value: UInt32) { lock.lock(); values[key] = value; lock.unlock() }
+
+    func set(_ key: String, _ value: UInt32) {
+        lock.lock()
+        values[key] = value
+        let snapshot = values
+        lock.unlock()
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(snapshot) { try? data.write(to: file, options: .atomic) }
+    }
 }

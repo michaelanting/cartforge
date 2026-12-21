@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds "NSUI for Mac.app" in dist/: the SwiftUI app plus Vendor/tools in Resources/tools.
+# Builds "CartForge.app" in dist/: the SwiftUI app plus Vendor/tools in Resources/tools.
 # Uses Xcode when installed (also when xcode-select points to the Command Line Tools), else the
 # Command Line Tools. Run scripts/fetch-tools.sh first.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/dist/NSUI for Mac.app"
-VERSION="${VERSION:-0.3.0}"
+APP="$ROOT/dist/CartForge.app"
+VERSION="${VERSION:-0.4.0}"
 
 [ -x "$ROOT/Vendor/tools/makerom" ] || { echo "Vendor/tools ontbreekt: draai eerst scripts/fetch-tools.sh" >&2; exit 1; }
 
@@ -16,14 +16,15 @@ if [ -d /Applications/Xcode.app/Contents/Developer ] && [ -z "${DEVELOPER_DIR:-}
 fi
 
 cd "$ROOT"
-swift build -c release --product NSUIMac
+swift build -c release --product CartForge
 BIN="$(swift build -c release --show-bin-path)"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN/NSUIMac" "$APP/Contents/MacOS/NSUIMac"
+cp "$BIN/CartForge" "$APP/Contents/MacOS/CartForge"
 cp -R "$ROOT/Vendor/tools" "$APP/Contents/Resources/tools"
 cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$ROOT/CHANGELOG.md" "$APP/Contents/Resources/" 2>/dev/null || true
+cp -R "$ROOT/LICENSES" "$APP/Contents/Resources/LICENSES"
 
 # App icon: compile the Icon Composer file (Liquid Glass) with Xcode's actool; without Xcode,
 # use the prebuilt .icns.
@@ -63,12 +64,12 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>NSUI for Mac</string>
-  <key>CFBundleDisplayName</key><string>NSUI for Mac</string>
-  <key>CFBundleIdentifier</key><string>nl.mlanting.nsui-mac</string>
+  <key>CFBundleName</key><string>CartForge</string>
+  <key>CFBundleDisplayName</key><string>CartForge</string>
+  <key>CFBundleIdentifier</key><string>nl.mlanting.cartforge</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key><array><string>nl</string><string>en</string></array>
-  <key>CFBundleExecutable</key><string>NSUIMac</string>
+  <key>CFBundleExecutable</key><string>CartForge</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>

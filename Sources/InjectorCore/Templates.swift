@@ -4,7 +4,16 @@ import Foundation
 public enum AppPaths {
     public static var support: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("NSUIMac", isDirectory: true)
+        return base.appendingPathComponent("CartForge", isDirectory: true)
+    }
+
+    /// Moves the data folder of the app's old name ("NSUIMac") to the new one, once.
+    public static func migrateLegacyFolder() {
+        let fm = FileManager.default
+        let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let legacy = base.appendingPathComponent("NSUIMac", isDirectory: true)
+        guard fm.fileExists(atPath: legacy.path), !fm.fileExists(atPath: support.path) else { return }
+        try? fm.moveItem(at: legacy, to: support)
     }
 
     public static var gbaTemplate: URL { support.appendingPathComponent("templates/gba", isDirectory: true) }

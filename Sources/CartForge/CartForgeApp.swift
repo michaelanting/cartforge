@@ -1,13 +1,19 @@
 import AppKit
+import InjectorCore
 import SwiftUI
 
 @main
-struct NSUIMacApp: App {
+struct CartForgeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    private let model = AppModel.shared
+    private var model: AppModel { AppModel.shared }
+
+    init() {
+        // Before AppModel reads its preferences: carry data over from the old name.
+        Migration.fromNsuiForMac()
+    }
 
     var body: some Scene {
-        Window("NSUI for Mac", id: "main") {
+        Window("CartForge", id: "main") {
             ContentView(model: model)
                 .frame(minWidth: 900, minHeight: 620)
         }
@@ -52,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             QueueStore.restore(into: AppModel.shared)
             UpdateChecker.checkInBackground()
         }
-        // ROM paths as arguments, e.g. `open -a "NSUI for Mac" --args game.gba`. Values of options
+        // ROM paths as arguments, e.g. `open -a "CartForge" --args game.gba`. Values of options
         // such as `-AppleLanguages "(en)"` are not files, so only existing files and folders count.
         let paths = CommandLine.arguments.dropFirst().filter {
             !$0.hasPrefix("-") && FileManager.default.fileExists(atPath: $0)
@@ -71,5 +77,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { QueueStore.save(AppModel.shared) }
+    }
+}
+
+/// The app was called "NSUI for Mac" (bundle ID nl.mlanting.nsui-mac, data folder NSUIMac).
+enum Migration {
+    private static let doneKey = "migratedFromNsuiForMac"
+    private static let keys = ["ftpHost", "ftpPort", "afterBuild", "uploadNdsRom", "ciaFolderOnSd", "outputFolder",
+                               "sdCardRoot", "systemDefaults", "lastUpdateCheck", "uploadCia"]
+
+    static func fromNsuiForMac() {
+        AppPaths.migrateLegacyFolder()
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: doneKey) else { return }
+        if let old = UserDefaults(suiteName: "nl.mlanting.nsui-mac") {
+            for key in keys where defaults.object(forKey: key) == nil {
+                if let value = old.object(forKey: key) { defaults.set(value, forKey: key) }
+            }
+        }
+        defaults.set(true, forKey: doneKey)
     }
 }

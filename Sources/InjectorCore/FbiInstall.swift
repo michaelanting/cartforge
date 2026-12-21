@@ -36,7 +36,7 @@ public enum FbiInstall {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let once = Once()
             connection.stateUpdateHandler = { state in
-                if ProcessInfo.processInfo.environment["NSUI_DEBUG"] != nil { log("debug: \(state)") }
+                if ProcessInfo.processInfo.environment["CARTFORGE_DEBUG"] != nil { log("debug: \(state)") }
                 switch state {
                 case .ready:
                     connection.send(content: Data(message), completion: .contentProcessed { error in
@@ -102,7 +102,7 @@ final class FileServer: @unchecked Sendable {
     let files: [String: URL]
     let paths: [String]
     private var listener: NWListener?
-    private let queue = DispatchQueue(label: "nsui.fileserver")
+    private let queue = DispatchQueue(label: "cartforge.fileserver")
 
     init(files: [URL]) throws {
         var map: [String: URL] = [:]

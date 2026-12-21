@@ -41,7 +41,7 @@ public enum Discovery {
         defer { connection.cancel() }
         return await withCheckedContinuation { continuation in
             let once = OnceFlag()
-            let queue = DispatchQueue(label: "nsui.discovery.\(host)")
+            let queue = DispatchQueue(label: "cartforge.discovery.\(host)")
             queue.asyncAfter(deadline: .now() + 1.5) { once.run { continuation.resume(returning: nil) } }
             connection.stateUpdateHandler = { state in
                 switch state {

@@ -665,6 +665,16 @@
         }
       }
     },
+    "CartForge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CartForge"
+          }
+        }
+      }
+    },
     "Cartridge-RAM: %lld bytes; savedata: %llu bytes": {
       "localizations": {
         "en": {
@@ -2797,16 +2807,6 @@
         }
       }
     },
-    "NSUI for Mac": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NSUI for Mac"
-          }
-        }
-      }
-    },
     "Na het bouwen": {
       "localizations": {
         "en": {
@@ -3501,6 +3501,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save: %lld bytes."
+          }
+        }
+      }
+    },
+    "Scan de QR-code in het hoofdvenster met FBI.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan the QR code in the main window with FBI."
           }
         }
       }
@@ -4479,6 +4489,26 @@
         }
       }
     },
+    "bootstrap.cia downloaden van YANBF…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading bootstrap.cia from YANBF…"
+          }
+        }
+      }
+    },
+    "bootstrap.cia niet gevonden in de laatste release van YANBF.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bootstrap.cia not found in the latest YANBF release."
+          }
+        }
+      }
+    },
     "een andere ROM (CRC %@)": {
       "localizations": {
         "en": {
@@ -4539,12 +4569,12 @@
         }
       }
     },
-    "makerom en bannertool niet gevonden. Draai scripts/fetch-tools.sh of zet NSUI_TOOLS.": {
+    "makerom en bannertool niet gevonden. Draai scripts/fetch-tools.sh of zet CARTFORGE_TOOLS.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "makerom and bannertool not found. Run scripts/fetch-tools.sh or set NSUI_TOOLS."
+            "value": "makerom and bannertool not found. Run scripts/fetch-tools.sh or set CARTFORGE_TOOLS."
           }
         }
       }

@@ -67,14 +67,14 @@ struct EndToEndTests {
         return try await Builder.build(job) { _ in }
     }
 
-    /// Runs `body` with NSUI_TOOLS set and a temp folder, and puts the user's ID registry back
+    /// Runs `body` with CARTFORGE_TOOLS set and a temp folder, and puts the user's ID registry back
     /// afterwards: a build records its unique ID there.
     private func withScratch(_ body: (URL) async throws -> Void) async throws {
         let fm = FileManager.default
-        setenv("NSUI_TOOLS", Self.toolsFolder.path, 1)
+        setenv("CARTFORGE_TOOLS", Self.toolsFolder.path, 1)
         let registry = AppPaths.support.appendingPathComponent("unique-ids.json")
         let saved = try? Data(contentsOf: registry)
-        let folder = fm.temporaryDirectory.appendingPathComponent("nsui-e2e-\(UUID().uuidString)", isDirectory: true)
+        let folder = fm.temporaryDirectory.appendingPathComponent("cartforge-e2e-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
         defer {
             try? fm.removeItem(at: folder)

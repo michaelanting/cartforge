@@ -221,7 +221,7 @@ struct SaveTransferTests {
         let date = Date(timeIntervalSince1970: 0)
         let plan = try SaveTransfer.gba(save: save, saveType: .flash1MMacronixRtc, uniqueId: 0xEC7AB,
                                         shortTitle: "Pokémon Emerald", date: date)
-        #expect(plan.files[0].sdPath.hasPrefix("/3ds/Checkpoint/saves/0xEC7AB Pokémon Emerald/NSUI "))
+        #expect(plan.files[0].sdPath.hasPrefix("/3ds/Checkpoint/saves/0xEC7AB Pokémon Emerald/CartForge "))
         #expect(plan.files[0].sdPath.hasSuffix("/00000001.sav"))
         #expect(plan.files[0].data == [UInt8](repeating: 0x11, count: 0x20000))
         #expect(plan.files[1].sdPath == "/gm9/in/Pokemon Emerald.sav")
@@ -240,7 +240,7 @@ struct SaveTransferTests {
         rom[0x149] = 0x03  // 32 KiB
         let emulator = [UInt8](repeating: 5, count: 0x8000) + [UInt8](repeating: 9, count: 48)
         let plan = try SaveTransfer.gb(save: emulator, rom: rom, uniqueId: 0xC1234, shortTitle: "Crystal: Test!")
-        #expect(plan.files[0].sdPath.contains("/0xC1234 Crystal  Test/NSUI "))
+        #expect(plan.files[0].sdPath.contains("/0xC1234 Crystal  Test/CartForge "))
         #expect(plan.files[0].data.count == 0x8000 + 16)
         #expect(Array(plan.files[0].data.suffix(16)) == [UInt8](repeating: 9, count: 16))
     }
@@ -356,7 +356,7 @@ struct NameAndFolderTests {
         let placed = try await SaveTransfer.put(plan, to: sd) { _ in }
         #expect(placed.checkpointFolder == "/3ds/Checkpoint/saves/0xC1234 Pokemon Emerald")
         let backups = try FileManager.default.contentsOfDirectory(atPath: existing.path)
-        #expect(backups.contains { $0.hasPrefix("NSUI ") })
+        #expect(backups.contains { $0.hasPrefix("CartForge ") })
     }
 
     @Test func sameRomKeepsItsIdUnderAnotherName() throws {

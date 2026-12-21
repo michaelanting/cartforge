@@ -124,7 +124,8 @@ final class GameItem: Identifiable {
         shortTitle = rom.titleLines[0]
         longTitle = rom.titleLines[1]
         publisher = rom.titleLines[2]
-        uniqueIdText = String(format: "%05X", IdRegistry.suggestedId(for: rom))
+        // A restored game gets its saved ID right after; skip reading the whole ROM for a checksum.
+        uniqueIdText = restoring ? "" : String(format: "%05X", IdRegistry.suggestedId(for: rom))
         ndsSdPath = rom.system == .nds ? "sd:/roms/nds/\(rom.url.lastPathComponent)" : ""
         canForceDmg = rom.system == .gb && GbRom.canForceDmg(rom.url)
         // DS games look like DSiWare forwarders by default; the others get the 3D model.

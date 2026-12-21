@@ -1,6 +1,13 @@
 # Changelog
 
-All notable changes to NSUI for Mac.
+All notable changes to CartForge (called NSUI for Mac before 0.4.0).
+
+## [0.4.0] - 2026-12-22
+
+### Changed
+- **Renamed to CartForge.** Settings, queue, templates and IDs carry over from NSUI for Mac.
+- `bootstrap.cia` (GPL-2) is no longer bundled: the app downloads it from YANBF's release when you install it.
+- Third-party license texts are included in the app and in `LICENSES/`.
 
 ## [0.3.0] - 2026-12-22
 

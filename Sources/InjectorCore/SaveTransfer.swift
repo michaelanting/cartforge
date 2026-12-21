@@ -166,7 +166,7 @@ public enum SaveTransfer {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         formatter.locale = Locale(identifier: "en_US_POSIX")
-        return checkpointTitleFolder(uniqueId: uniqueId, shortTitle: shortTitle) + "/NSUI \(formatter.string(from: date))"
+        return checkpointTitleFolder(uniqueId: uniqueId, shortTitle: shortTitle) + "/CartForge \(formatter.string(from: date))"
     }
 
     /// Checkpoint's folder name for the title, as Checkpoint makes it from the HOME Menu title.
@@ -271,7 +271,8 @@ public enum SaveTransfer {
         }
         let folder = "\(root)/\(titleFolder)"
         let backups = try await access.list(folder)
-        let own = backups.filter { !$0.hasPrefix("NSUI ") }.sorted()
+        // Ours start with "CartForge " (older versions: "NSUI "); Checkpoint's own backups come first.
+        let own = backups.filter { !$0.hasPrefix("CartForge ") && !$0.hasPrefix("NSUI ") }.sorted()
         guard let backup = own.last ?? backups.sorted().last else {
             throw InjectorError("De Checkpoint-map van deze titel is leeg. Maak eerst een backup in Checkpoint.")
         }

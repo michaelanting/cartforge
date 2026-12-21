@@ -22,6 +22,26 @@ final class SettingsModel {
     var packStatus: String?
     var packOk = false
 
+    /// Downloads YANBF's bootstrap.cia (not bundled: GPL-2) and shows it as an FBI QR code.
+    func installBootstrap(_ model: AppModel) {
+        packBusy = true
+        packStatus = String(localized: "Bezig…")
+        let log: @Sendable (String) -> Void = { line in Task { @MainActor in SettingsModel.shared.packStatus = line } }
+        Task {
+            do {
+                let cia = try await BootstrapCia.ensure(log: log)
+                model.showQr([cia], title: "bootstrap.cia")
+                NSApp.windows.first { $0.title == "CartForge" || $0.title == "CartForge" }?.makeKeyAndOrderFront(nil)
+                packStatus = String(localized: "Scan de QR-code in het hoofdvenster met FBI.")
+                packOk = true
+            } catch {
+                packStatus = error.localizedDescription
+                packOk = false
+            }
+            packBusy = false
+        }
+    }
+
     func installWidescreen(_ model: AppModel) {
         guard let access = model.sdAccess else {
             packStatus = String(localized: "Start ftpd op je 3DS en vul het IP-adres in (tab 3DS-verbinding), of koppel de SD-kaart.")
@@ -301,19 +321,9 @@ private struct DsPane: View {
                     Button("Zet breedbeeld-pack op SD") { state.installWidescreen(AppModel.shared) }
                         .disabled(state.packBusy)
                         .help("widescreen.pck van TWiLight Menu++, nodig voor Breedbeeld bij een DS-game")
-                    Button("Installeer bootstrap.cia (QR-code)") {
-                        if let url = try? Tools.directory().appendingPathComponent("nds/bootstrap.cia") {
-                            AppModel.shared.showQr([url], title: "bootstrap.cia")
-                            NSApp.windows.first { $0.identifier?.rawValue == "main" || $0.title == "NSUI for Mac" }?
-                                .makeKeyAndOrderFront(nil)
-                        }
-                    }
-                    .buttonStyle(.glassProminent)
-                    Button("Toon bootstrap.cia in Finder") {
-                        if let url = try? Tools.directory().appendingPathComponent("nds/bootstrap.cia") {
-                            NSWorkspace.shared.activateFileViewerSelecting([url])
-                        }
-                    }
+                    Button("Installeer bootstrap.cia (QR-code)") { state.installBootstrap(AppModel.shared) }
+                        .buttonStyle(.glassProminent)
+                        .disabled(state.packBusy)
                     Link("DS Game Forwarder pack",
                          destination: URL(string: "https://github.com/RocketRobz/NTR_Forwarder/releases")!)
                 }

@@ -2,7 +2,8 @@
 # Fetches and builds the command-line tools into Vendor/tools:
 #   makerom      3DSGuy/Project_CTR (MIT), prebuilt macOS release, made universal with lipo
 #   bannertool   carstene1ns/3ds-bannertool (MIT), built from source as a universal binary
-#   nds/         YANBF (MIT; bootstrap GPL-2): forwarder.elf, build-cia.rsf, dsboot.wav, bootstrap.cia
+#   nds/         YANBF forwarder (MIT): forwarder.elf, build-cia.rsf, dsboot.wav
+#                (bootstrap.cia, GPL-2, is downloaded by the app when needed, not bundled)
 set -euo pipefail
 
 MAKEROM_VERSION="v0.19.0"
@@ -50,9 +51,7 @@ fetch "$YANBF/YANBF-macOS.zip" "$WORK/yanbf-outer.zip"
 # The release asset is a zip that holds the real YANBF-macOS.zip.
 unzip -oq "$WORK/yanbf-outer.zip" -d "$WORK/yanbf"
 unzip -oqj "$WORK/yanbf/YANBF-macOS.zip" 'generator/data/forwarder.elf' 'generator/data/build-cia.rsf' \
-  'generator/data/dsboot.wav' 'bootstrap.cia' -d "$OUT/nds"
-fetch "https://raw.githubusercontent.com/YANBForwarder/YANBF/$YANBF_VERSION/license.txt" "$OUT/nds/YANBF-LICENSE.txt" \
-  || echo "   (YANBF license not fetched; see https://github.com/YANBForwarder/YANBF)"
+  'generator/data/dsboot.wav' -d "$OUT/nds"
 
 echo "==> done: $OUT"
 ls -la "$OUT" "$OUT/nds"

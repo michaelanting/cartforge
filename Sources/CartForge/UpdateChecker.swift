@@ -5,7 +5,7 @@ import Foundation
 /// of a private one without signing in.
 @MainActor
 enum UpdateChecker {
-    private static let api = URL(string: "https://api.github.com/repos/michaelanting/nsui-mac/releases/latest")!
+    private static let api = URL(string: "https://api.github.com/repos/michaelanting/cartforge/releases/latest")!
     private static let lastCheckKey = "lastUpdateCheck"
 
     static var currentVersion: String {

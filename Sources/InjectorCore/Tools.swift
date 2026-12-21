@@ -3,11 +3,13 @@ import Foundation
 /// The bundled command-line tools (makerom, bannertool) and NDS forwarder files.
 public enum Tools {
     /// Folder with makerom, bannertool and the nds/ files: the app bundle's Resources/tools, the
-    /// NSUI_TOOLS environment variable, or Vendor/tools next to the package during development.
+    /// CARTFORGE_TOOLS (or the older NSUI_TOOLS) environment variable, or Vendor/tools next to the
+    /// package during development.
     public static func directory() throws -> URL {
         let fm = FileManager.default
         var candidates: [URL] = []
-        if let env = ProcessInfo.processInfo.environment["NSUI_TOOLS"] {
+        let environment = ProcessInfo.processInfo.environment
+        if let env = environment["CARTFORGE_TOOLS"] ?? environment["NSUI_TOOLS"] {
             candidates.append(URL(fileURLWithPath: env, isDirectory: true))
         }
         if let resources = Bundle.main.resourceURL {
@@ -24,7 +26,7 @@ public enum Tools {
         for candidate in candidates where fm.isExecutableFile(atPath: candidate.appendingPathComponent("makerom").path) {
             return candidate
         }
-        throw InjectorError("makerom en bannertool niet gevonden. Draai scripts/fetch-tools.sh of zet NSUI_TOOLS.")
+        throw InjectorError("makerom en bannertool niet gevonden. Draai scripts/fetch-tools.sh of zet CARTFORGE_TOOLS.")
     }
 
     /// Runs a tool from the tools folder in `workingDirectory`; throws with its output on failure.

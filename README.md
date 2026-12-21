@@ -1,8 +1,8 @@
-# NSUI for Mac
+# CartForge
 
 <!-- Static shields.io badges work for a private repo; dynamic ones (latest release, downloads) need a public repo. -->
-[![CI](https://github.com/michaelanting/nsui-mac/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelanting/nsui-mac/actions/workflows/ci.yml)
-[![Release](https://github.com/michaelanting/nsui-mac/actions/workflows/release.yml/badge.svg)](https://github.com/michaelanting/nsui-mac/actions/workflows/release.yml)
+[![CI](https://github.com/michaelanting/cartforge/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelanting/cartforge/actions/workflows/ci.yml)
+[![Release](https://github.com/michaelanting/cartforge/actions/workflows/release.yml/badge.svg)](https://github.com/michaelanting/cartforge/actions/workflows/release.yml)
 ![macOS 27+](https://img.shields.io/badge/macOS-27%2B-000000?logo=apple&logoColor=white)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -10,8 +10,12 @@
 ![3DS CFW](https://img.shields.io/badge/3DS-CFW-D12228?logo=nintendo3ds&logoColor=white)
 
 A native macOS app that turns Game Boy, Game Boy Color, Game Boy Advance and Nintendo DS ROMs
-into installable CIA files for a 3DS with custom firmware, in the spirit of the Windows tool
-New Super Ultimate Injector (NSUI). It shares no code with NSUI.
+into installable CIA files for a 3DS with custom firmware. It is inspired by the Windows tool
+New Super Ultimate Injector (NSUI), shares no code with it and is not affiliated with NSUI.
+
+> **No games included.** CartForge contains no ROMs and no Nintendo software. Use games you own,
+> dumped from your own cartridges or consoles. CartForge is not affiliated with or endorsed by
+> Nintendo; Nintendo, Game Boy, Nintendo DS and Nintendo 3DS are trademarks of Nintendo.
 
 | System | How | What you supply |
 |---|---|---|
@@ -53,7 +57,7 @@ Liquid Glass app icon).
 
 ```bash
 scripts/fetch-tools.sh     # makerom, bannertool (built from source), YANBF files → Vendor/tools
-scripts/bundle-app.sh      # → dist/NSUI for Mac.app
+scripts/bundle-app.sh      # → dist/CartForge.app
 ```
 
 During development: `swift build`, `swift test`, and the CLI:
@@ -77,7 +81,8 @@ Game Boy Color Virtual Console game you own → *Build CIA (standard)*. Copy the
 `sd:/gm9/out/` to your Mac and import it in Settings → GB/GBC donor. A GBC title is needed: its
 emulator also plays Game Boy games.
 
-**NDS forwarders.** In Settings → Nintendo DS: install `bootstrap.cia` with FBI's QR code, and put
+**NDS forwarders.** In Settings → Nintendo DS: install `bootstrap.cia` with FBI's QR code (the app
+downloads it from YANBF's release), and put
 the [DS Game Forwarder pack](https://github.com/RocketRobz/NTR_Forwarder/releases) on the SD card
 (the app downloads the latest release and copies `_nds/` over ftpd or to a mounted card; existing
 `.ini` files are kept). Each game's `.nds` goes to its SD path with "Zet ROM op SD".
@@ -96,7 +101,7 @@ git tag v0.3.0 && git push origin v0.3.0
 ```
 
 `.github/workflows/release.yml` then fetches the tools, builds the app with version `0.3.0`, packs
-`NSUI-for-Mac-0.3.0.dmg` and publishes it as a GitHub release with generated notes. It can also be
+`CartForge-0.3.0.dmg` and publishes it as a GitHub release with generated notes. It can also be
 started by hand (Actions → Release → Run workflow); that only uploads the DMG as a workflow artifact.
 
 The app needs the macOS 27 SDK. If GitHub's `macos-latest` image lacks it, set the repository
@@ -121,12 +126,17 @@ Settings → Privacy & Security).
 Locally, after `scripts/bundle-app.sh`:
 
 ```bash
-scripts/make-dmg.sh    # → dist/NSUI-for-Mac-<version>.dmg (ad-hoc, not notarized)
+scripts/make-dmg.sh    # → dist/CartForge-<version>.dmg (ad-hoc, not notarized)
 
 # Signed and notarized, with a profile from `xcrun notarytool store-credentials`:
 DEVELOPER_ID_APPLICATION="Developer ID Application: Name (TEAMID)" \
-  NOTARY_KEYCHAIN_PROFILE=nsui scripts/make-dmg.sh
+  NOTARY_KEYCHAIN_PROFILE=cartforge scripts/make-dmg.sh
 ```
 
 `VERSION` overrides the version in the DMG name; `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` and
 `NOTARY_KEY_PATH` can be used instead of a keychain profile.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Third-party code and tools and their licenses are listed in
+[THIRD_PARTY.md](THIRD_PARTY.md); the license texts are in [LICENSES/](LICENSES).

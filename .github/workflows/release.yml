@@ -115,15 +115,15 @@ jobs:
       - name: Upload the DMG
         uses: actions/upload-artifact@v4
         with:
-          name: NSUI-for-Mac-dmg
-          path: dist/NSUI-for-Mac-*.dmg
+          name: CartForge-dmg
+          path: dist/CartForge-*.dmg
           if-no-files-found: error
 
       - name: Publish the GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/NSUI-for-Mac-*.dmg
+          files: dist/CartForge-*.dmg
           prerelease: false
           generate_release_notes: true
           fail_on_unmatched_files: true
