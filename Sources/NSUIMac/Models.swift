@@ -316,9 +316,6 @@ final class AppModel {
         ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] {
         didSet { UserDefaults.standard.set(outputFolder, forKey: "outputFolder") }
     }
-    var uiScale: UIScale = UIScale.nearest(UserDefaults.standard.double(forKey: "uiScale")) {
-        didSet { UserDefaults.standard.set(uiScale.rawValue, forKey: "uiScale") }
-    }
     var ftpHost: String = UserDefaults.standard.string(forKey: "ftpHost") ?? "" {
         didSet { UserDefaults.standard.set(ftpHost, forKey: "ftpHost") }
     }

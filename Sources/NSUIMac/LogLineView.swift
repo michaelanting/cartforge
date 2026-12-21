@@ -53,7 +53,7 @@ struct LogLineView: View {
                 .foregroundStyle(kind.color)
                 .frame(width: 14)
             Text(Self.highlighted(line, kind: kind))
-                .font(F.callout)
+                .font(.callout)
                 .foregroundStyle(kind == .detail ? .secondary : .primary)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -78,7 +78,7 @@ struct LogLineView: View {
                 guard let range = Range(match.range, in: line),
                       let lower = AttributedString.Index(range.lowerBound, within: text),
                       let upper = AttributedString.Index(range.upperBound, within: text) else { continue }
-                text[lower..<upper].font = F.callout.monospaced()
+                text[lower..<upper].font = .callout.monospaced()
                 text[lower..<upper].foregroundColor = kind == .error ? .red : .accentColor
             }
         }

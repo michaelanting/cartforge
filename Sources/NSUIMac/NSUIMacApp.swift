@@ -9,27 +9,13 @@ struct NSUIMacApp: App {
     var body: some Scene {
         Window("NSUI for Mac", id: "main") {
             ContentView(model: model)
-                .font(F.body)
-                .frame(minWidth: 900 * model.uiScale.rawValue, minHeight: 620)
+                .frame(minWidth: 900, minHeight: 620)
         }
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("ROMs toevoegen…") { model.openRoms() }
                     .keyboardShortcut("o")
-            }
-            CommandGroup(before: .toolbar) {
-                Button("Groter") {
-                    model.uiScale = UIScale.allCases.first { $0.rawValue > model.uiScale.rawValue } ?? model.uiScale
-                }
-                .keyboardShortcut("+")
-                Button("Kleiner") {
-                    model.uiScale = UIScale.allCases.last { $0.rawValue < model.uiScale.rawValue } ?? model.uiScale
-                }
-                .keyboardShortcut("-")
-                Button("Standaardgrootte") { model.uiScale = .standard }
-                    .keyboardShortcut("0")
-                Divider()
             }
             CommandGroup(after: .sidebar) {
                 Button(model.showsLog ? "Verberg log" : "Toon log") { model.showsLog.toggle() }
@@ -39,8 +25,6 @@ struct NSUIMacApp: App {
 
         Settings {
             SettingsView()
-                .font(F.body)
-                .scaledControls()
         }
     }
 }

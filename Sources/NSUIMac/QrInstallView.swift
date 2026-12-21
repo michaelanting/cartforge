@@ -48,7 +48,7 @@ struct QrInstallSheet: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("Installeer \(title) met FBI").font(F.title2.weight(.semibold))
+            Text("Installeer \(title) met FBI").font(.title2.weight(.semibold))
             Group {
                 if let image = state.image {
                     Image(nsImage: image).interpolation(.none).resizable().frame(width: 280, height: 280)
@@ -65,8 +65,8 @@ struct QrInstallSheet: View {
                 Text("2. Richt de camera op deze code en bevestig met A.")
                 Text("3. Laat dit venster open tot FBI klaar is met installeren.")
             }
-            .font(F.callout)
-            Text(state.text).font(F.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+            .font(.callout)
+            Text(state.text).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
             Button("Klaar", action: close).buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
         }
         .padding(28)
