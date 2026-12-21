@@ -428,3 +428,29 @@ struct NetworkParsingTests {
 
     final class Box: @unchecked Sendable { var value = 0.0 }
 }
+
+struct DsExtrasTests {
+    @Test func writesForwarderSettings() {
+        var settings = DsGameSettings()
+        #expect(settings.isDefault)
+        settings.boostCpu = 1
+        settings.widescreen = 1
+        #expect(!settings.isDefault)
+        #expect(settings.iniText.contains("[GAMESETTINGS]\nDSI_MODE = -1\nBOOST_CPU = 1\n"))
+        #expect(settings.iniText.contains("WIDESCREEN = 1"))
+        #expect(DsGameSettings.sdPath(forRom: "sd:/roms/nds/Game (USA).nds")
+                == "/_nds/ntr-forwarder/gamesettings/Game (USA).nds.ini")
+    }
+
+    @Test func findsInstalledTitles() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let id0 = String(repeating: "a", count: 32), id1 = String(repeating: "b", count: 32)
+        for name in ["0e0bfe00", "000ff400", "notatitle"] {
+            try FileManager.default.createDirectory(
+                at: root.appendingPathComponent("Nintendo 3DS/\(id0)/\(id1)/title/00040000/\(name)"),
+                withIntermediateDirectories: true)
+        }
+        let ids = try await InstalledTitles.uniqueIds(on: SdCardAccess(root: root))
+        #expect(ids == [0xE0BFE, 0xFF4])
+    }
+}

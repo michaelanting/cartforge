@@ -13,6 +13,7 @@ struct SavedGame: Codable {
     var forceDmg: Bool
     var darkFilter, motionBlur: Bool?
     var ndsSdPath: String
+    var dsSettings: DsGameSettings?
     var bannerStyle, labelArt, iconArt: String
 }
 
@@ -33,7 +34,7 @@ enum QueueStore {
                       gbaSave: item.gbaSave?.rawValue, gbaScreen: item.gbaScreen.rawValue, gbaGhosting: item.gbaGhosting,
                       palette: item.gbOptions.palette?.id, forceDmg: item.gbOptions.forceDmg,
                       darkFilter: item.gbOptions.darkFilter, motionBlur: item.gbOptions.motionBlur,
-                      ndsSdPath: item.ndsSdPath, bannerStyle: item.bannerStyle.rawValue,
+                      ndsSdPath: item.ndsSdPath, dsSettings: item.dsSettings, bannerStyle: item.bannerStyle.rawValue,
                       labelArt: item.labelArt.rawValue, iconArt: item.iconArt.rawValue)
         }
         let queue = SavedQueue(games: games, selected: model.selected?.rom.url)
@@ -66,6 +67,7 @@ enum QueueStore {
             item.gbOptions.darkFilter = game.darkFilter
             item.gbOptions.motionBlur = game.motionBlur
             item.ndsSdPath = game.ndsSdPath
+            item.dsSettings = game.dsSettings ?? DsGameSettings()
             item.bannerStyle = BannerStyle(rawValue: game.bannerStyle) ?? item.bannerStyle
             // A 3D choice without a model (YANBF's flat plane is no longer offered) falls back.
             if item.bannerStyle == .model3D && BannerTemplates.get(info.system) == nil {

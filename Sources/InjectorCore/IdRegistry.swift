@@ -67,6 +67,14 @@ public enum IdRegistry {
             .map { $0.count == 8 && $0.allSatisfy(\.isHexDigit) ? String(localized: "een andere ROM (CRC \($0))") : $0 }
     }
 
+    /// Whether this game was built before with this ID (so a title with it on the 3DS is this game).
+    public static func isRecorded(_ rom: RomInfo, id: UInt32) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        let map = load()
+        return map[key(for: rom)] == id || map[legacyKey(for: rom)] == id
+    }
+
     /// Stores the ID a game was built with.
     static func record(_ rom: RomInfo, id: UInt32) {
         lock.lock()

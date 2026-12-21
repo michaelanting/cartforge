@@ -1,0 +1,58 @@
+name: CI
+
+# Builds the package and runs the unit tests on every push and pull request.
+# The package needs the macOS 27 SDK: set the repository variable MACOS_RUNNER to a runner label
+# (hosted image or self-hosted) that has an Xcode with it. The newest Xcode on the runner is used.
+# The end-to-end tests skip themselves here: they need makerom, bannertool and installed templates.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Select the newest Xcode
+        run: |
+          best=""; best_version="0"
+          for app in /Applications/Xcode*.app; do
+            [ -d "$app/Contents/Developer" ] || continue
+            [ -L "$app" ] && continue
+            version="$(defaults read "$app/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo 0)"
+            if [ "$(printf '%s\n%s\n' "$best_version" "$version" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" = "$version" ]; then
+              best="$app"; best_version="$version"
+            fi
+          done
+          [ -n "$best" ] || { echo "No Xcode found in /Applications" >&2; exit 1; }
+          echo "Using $best (Xcode $best_version)"
+          sudo xcode-select -s "$best/Contents/Developer"
+          echo "DEVELOPER_DIR=$best/Contents/Developer" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun --show-sdk-version
+
+      - name: Cache .build
+        uses: actions/cache@v4
+        with:
+          path: .build
+          key: ${{ runner.os }}-spm-${{ hashFiles('Package.swift', '**/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test

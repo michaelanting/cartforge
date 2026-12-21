@@ -17,6 +17,19 @@ struct NSUIMacApp: App {
                 Button("ROMs toevoegen…") { model.openRoms() }
                     .keyboardShortcut("o")
             }
+            CommandGroup(after: .appInfo) {
+                Button("Zoek naar updates…") { Task { await UpdateChecker.check(manual: true) } }
+            }
+            CommandGroup(after: .newItem) {
+                Divider()
+                Button("Alles bouwen") { model.build(model.items) }
+                    .keyboardShortcut("b", modifiers: [.command, .shift])
+                    .disabled(model.buildable.isEmpty || model.isBuilding)
+                Button("Back-up van alle saves…") { model.backupAllSaves() }
+                    .disabled(model.sdAccess == nil || model.items.isEmpty)
+                Button("Kijk wat op je 3DS staat") { model.refreshInstalled() }
+                    .disabled(model.sdAccess == nil)
+            }
             CommandGroup(after: .sidebar) {
                 Button(model.showsLog ? "Verberg log" : "Toon log") { model.showsLog.toggle() }
                     .keyboardShortcut("l", modifiers: [.command, .option])
@@ -35,7 +48,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
-        MainActor.assumeIsolated { QueueStore.restore(into: AppModel.shared) }
+        MainActor.assumeIsolated {
+            QueueStore.restore(into: AppModel.shared)
+            UpdateChecker.checkInBackground()
+        }
         // ROM paths as arguments, e.g. `open -a "NSUI for Mac" --args game.gba`. Values of options
         // such as `-AppleLanguages "(en)"` are not files, so only existing files and folders count.
         let paths = CommandLine.arguments.dropFirst().filter {

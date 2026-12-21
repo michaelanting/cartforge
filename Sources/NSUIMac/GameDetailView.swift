@@ -61,6 +61,12 @@ struct GameDetailView: View {
                         .controlSize(.small)
                     }
                 }
+                if let installed = model.installedIds, let id = item.uniqueId, installed.contains(id),
+                   item.idClash == nil, !model.knownBuilt(item) {
+                    Label("Er staat al een titel met dit ID op je 3DS. Installeren vervangt die.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
                 if let other = item.idClash {
                     Label("Dit ID is al gebruikt door \(other). Installeren vervangt die titel.",
                           systemImage: "exclamationmark.triangle.fill")
@@ -566,6 +572,32 @@ private struct NdsOptionsSection: View {
             } label: {
                 Text("ROM op de SD-kaart")
                 Text(model.sdAccess.map { "Via \($0.label)" } ?? "Start ftpd of koppel de SD-kaart")
+            }
+            Picker("Modus", selection: $item.dsSettings.dsiMode) {
+                Text("Standaard").tag(-1)
+                Text("DS").tag(0)
+                Text("Automatisch").tag(1)
+                Text("DSi").tag(2)
+            }
+            Picker("Processor", selection: $item.dsSettings.boostCpu) {
+                Text("Standaard").tag(-1)
+                Text("67 MHz (DS)").tag(0)
+                Text("133 MHz (DSi)").tag(1)
+            }
+            Picker("VRAM", selection: $item.dsSettings.boostVram) {
+                Text("Standaard").tag(-1)
+                Text("DS").tag(0)
+                Text("DSi").tag(1)
+            }
+            Picker("Breedbeeld", selection: $item.dsSettings.widescreen) {
+                Text("Standaard").tag(-1)
+                Text("Uit").tag(0)
+                Text("Aan").tag(1)
+                Text("Geforceerd").tag(2)
+            }
+            if !item.dsSettings.isDefault {
+                Label("Deze instellingen gaan met \"ROM op SD\" mee naar de SD-kaart.", systemImage: "info.circle")
+                    .foregroundStyle(.secondary)
             }
         } header: {
             Text("Nintendo DS-forwarder")

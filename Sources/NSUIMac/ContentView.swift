@@ -34,7 +34,7 @@ struct ContentView: View {
                 QrInstallSheet(state: qr.state, title: qr.title) { model.closeQrInstall() }
             }
         }
-        .alert("Niet alles is toegevoegd", isPresented: Binding(
+        .alert("NSUI for Mac", isPresented: Binding(
             get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -112,6 +112,20 @@ private struct Sidebar: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if model.sdAccess != nil {
+                Button {
+                    model.refreshInstalled()
+                } label: {
+                    Label(model.installedIds == nil ? "Kijk wat op je 3DS staat" : "3DS-status vernieuwen",
+                          systemImage: model.checkingInstalled ? "hourglass" : "arrow.triangle.2.circlepath")
+                }
+                .buttonStyle(.borderless)
+                .disabled(model.checkingInstalled)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
         .onDeleteCommand {
             if let item = model.selected { model.remove(item) }
         }
@@ -137,6 +151,11 @@ private struct GameRow: View {
                 Text(item.rom.system.shortLabel).font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
+            if let installed = AppModel.shared.installedIds, let id = item.uniqueId, installed.contains(id) {
+                Image(systemName: "checkmark.seal.fill")
+                    .foregroundStyle(.tint)
+                    .help("Staat op je 3DS")
+            }
             StatusBadge(status: item.status, blocked: item.blocker != nil)
         }
         .padding(.vertical, 2)

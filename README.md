@@ -1,5 +1,14 @@
 # NSUI for Mac
 
+<!-- Static shields.io badges work for a private repo; dynamic ones (latest release, downloads) need a public repo. -->
+[![CI](https://github.com/michaelanting/nsui-mac/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelanting/nsui-mac/actions/workflows/ci.yml)
+[![Release](https://github.com/michaelanting/nsui-mac/actions/workflows/release.yml/badge.svg)](https://github.com/michaelanting/nsui-mac/actions/workflows/release.yml)
+![macOS 27+](https://img.shields.io/badge/macOS-27%2B-000000?logo=apple&logoColor=white)
+![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Systems: GB · GBC · GBA · NDS](https://img.shields.io/badge/systems-GB%20%C2%B7%20GBC%20%C2%B7%20GBA%20%C2%B7%20NDS-8A2BE2)
+![3DS CFW](https://img.shields.io/badge/3DS-CFW-D12228?logo=nintendo3ds&logoColor=white)
+
 A native macOS app that turns Game Boy, Game Boy Color, Game Boy Advance and Nintendo DS ROMs
 into installable CIA files for a 3DS with custom firmware, in the spirit of the Windows tool
 New Super Ultimate Injector (NSUI). It shares no code with NSUI.

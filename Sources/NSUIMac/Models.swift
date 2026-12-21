@@ -87,6 +87,7 @@ final class GameItem: Identifiable {
     let canForceDmg: Bool
     // NDS
     var ndsSdPath: String
+    var dsSettings = DsGameSettings()
     // Look
     var bannerStyle: BannerStyle = .cartridge { didSet { refreshPreviews() } }
     /// For the 3D style the preview is the model's texture, not a 256x128 banner.
@@ -539,6 +540,35 @@ final class AppModel {
         qrInstall = nil
     }
 
+    /// Unique IDs of the titles installed on the 3DS (from the SD card), when checked.
+    var installedIds: Set<UInt32>?
+    var checkingInstalled = false
+
+    /// Whether this game was built with its current ID before, so a title with that ID is this game.
+    func knownBuilt(_ item: GameItem) -> Bool {
+        item.uniqueId.map { IdRegistry.isRecorded(item.rom, id: $0) } ?? false
+    }
+
+    /// Reads which titles are installed on the 3DS (ftpd or SD card).
+    func refreshInstalled() {
+        guard let access = sdAccess, !checkingInstalled else { return }
+        checkingInstalled = true
+        Task {
+            do {
+                installedIds = try await InstalledTitles.uniqueIds(on: access)
+            } catch {
+                alert = error.localizedDescription
+            }
+            checkingInstalled = false
+        }
+    }
+
+    /// Puts the DS game's nds-bootstrap settings file on the SD card.
+    func putDsSettings(_ item: GameItem, log: @escaping @Sendable (String) -> Void) async throws {
+        guard let access = sdAccess, !item.dsSettings.isDefault else { return }
+        try await access.put(Array(item.dsSettings.iniText.utf8), at: DsGameSettings.sdPath(forRom: item.ndsSdPath), log: log)
+    }
+
     /// Puts a DS game's .nds at its SD path (ftpd or the mounted card).
     func putNdsRom(_ item: GameItem) {
         guard let access = sdAccess else {
@@ -552,6 +582,7 @@ final class AppModel {
                 let progress: @Sendable (Double) -> Void = { value in Task { @MainActor in item.transferProgress = value } }
                 try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: item.ndsSdPath), log: log,
                                      progress: progress)
+                try await putDsSettings(item, log: log)
                 item.romUpload = .done(access.label)
             } catch {
                 item.romUpload = .failed(error.localizedDescription)
@@ -573,6 +604,46 @@ final class AppModel {
                 alert = error.localizedDescription
             }
             item.status = .done(cia)
+        }
+    }
+
+    /// Fetches every game's save from the 3DS and saves them as one zip on the Mac.
+    func backupAllSaves() {
+        guard let access = sdAccess, !items.isEmpty else { return }
+        let panel = NSSavePanel()
+        let stamp = Date().formatted(.iso8601.year().month().day())
+        panel.nameFieldStringValue = "3DS saves \(stamp).zip"
+        panel.message = String(localized: "Waar wil je de back-up bewaren?")
+        guard panel.runModal() == .OK, let target = panel.url else { return }
+        let games = items.map { ($0.rom, $0.uniqueId, $0.ndsSdPath, $0.gbaSave ?? $0.detectedSave) }
+        Task {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("saves-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            var saved: [String] = [], missing: [String] = []
+            for (rom, id, sdPath, saveType) in games {
+                guard let id else { continue }
+                do {
+                    let pulled = try await SaveTransfer.pull(rom: rom, uniqueId: id, ndsSdPath: sdPath,
+                                                             gbaSaveType: saveType, from: access)
+                    try Data(pulled.data).write(to: folder.appendingPathComponent(pulled.fileName))
+                    saved.append(pulled.fileName)
+                } catch {
+                    missing.append("\(rom.url.deletingPathExtension().lastPathComponent): \(error.localizedDescription)")
+                }
+            }
+            guard !saved.isEmpty else {
+                alert = String(localized: "Geen saves gevonden.") + "\n" + missing.joined(separator: "\n")
+                return
+            }
+            let zip = Process()
+            zip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            zip.arguments = ["-c", "-k", "--norsrc", folder.path, target.path]
+            try? zip.run()
+            zip.waitUntilExit()
+            var summary = String(localized: "\(saved.count) saves bewaard in \(target.lastPathComponent).")
+            if !missing.isEmpty { summary += "\n\n" + String(localized: "Niet gevonden:") + "\n" + missing.joined(separator: "\n") }
+            alert = summary
         }
     }
 

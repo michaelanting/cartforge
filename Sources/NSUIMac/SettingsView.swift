@@ -22,6 +22,28 @@ final class SettingsModel {
     var packStatus: String?
     var packOk = false
 
+    func installWidescreen(_ model: AppModel) {
+        guard let access = model.sdAccess else {
+            packStatus = String(localized: "Start ftpd op je 3DS en vul het IP-adres in (tab 3DS-verbinding), of koppel de SD-kaart.")
+            packOk = false
+            return
+        }
+        packBusy = true
+        packStatus = String(localized: "Bezig…")
+        let log: @Sendable (String) -> Void = { line in Task { @MainActor in SettingsModel.shared.packStatus = line } }
+        Task {
+            do {
+                try await WidescreenPack.install(to: access, log: log)
+                packStatus = String(localized: "Breedbeeld-pack staat op de SD-kaart.")
+                packOk = true
+            } catch {
+                packStatus = error.localizedDescription
+                packOk = false
+            }
+            packBusy = false
+        }
+    }
+
     func installPack(_ model: AppModel) {
         guard let access = model.sdAccess else {
             packStatus = String(localized: "Start ftpd op je 3DS en vul het IP-adres in (tab 3DS-verbinding), of koppel de SD-kaart.")
@@ -96,6 +118,7 @@ private struct TemplatesPane: View {
                     Spacer()
                     Button("Verwijder", role: .destructive) { state.run { try GbaTemplate.remove() } }
                         .disabled(!state.gbaInstalled)
+                    RebuildButton(system: .gba)
                 }
             } header: {
                 Text("GBA-template")
@@ -114,6 +137,7 @@ private struct TemplatesPane: View {
                     Spacer()
                     Button("Verwijder", role: .destructive) { state.run { try GbVcTemplate.remove() } }
                         .disabled(!state.gbInstalled)
+                    RebuildButton(system: .gb)
                 }
             } header: {
                 Text("GB/GBC-donor")
@@ -273,6 +297,9 @@ private struct DsPane: View {
                 HStack {
                     Button("Zet Forwarder pack op SD") { state.installPack(AppModel.shared) }
                         .disabled(state.packBusy)
+                    Button("Zet breedbeeld-pack op SD") { state.installWidescreen(AppModel.shared) }
+                        .disabled(state.packBusy)
+                        .help("widescreen.pck van TWiLight Menu++, nodig voor Breedbeeld bij een DS-game")
                     Button("Installeer bootstrap.cia (QR-code)") {
                         if let url = try? Tools.directory().appendingPathComponent("nds/bootstrap.cia") {
                             AppModel.shared.showQr([url], title: "bootstrap.cia")
@@ -411,5 +438,18 @@ private struct DefaultsPane: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Rebuilds the queue's games of one system, e.g. after a new donor or template.
+private struct RebuildButton: View {
+    let system: GameSystem
+
+    var body: some View {
+        let games = AppModel.shared.items.filter { $0.rom.system == system }
+        if !games.isEmpty {
+            Button("Bouw \(games.count) opnieuw") { AppModel.shared.build(games) }
+                .help("Bouwt de games van dit systeem in de wachtrij opnieuw, met de nieuwe template")
+        }
     }
 }
