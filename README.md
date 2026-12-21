@@ -15,8 +15,8 @@ New Super Ultimate Injector (NSUI). It shares no code with NSUI.
 - A queue: drop several ROMs, edit each, build one or all.
 - Recognition by checksum in libretro's No-Intro database; box art, title screen and in-game
   shots from libretro-thumbnails (DS also GameTDB). The official name fills in the title.
-- 3D banners: the model of a banner you own (your GBC donor, or a GBA CIA of your own) or YANBF's
-  open DS model, with the game's art and title painted into its textures (ETC1/RGBA encoders).
+- 3D banners: the model of a banner you own (your GBC donor, or a GBA CIA of your own)
+  with the game's art and title painted into its textures (ETC1/RGBA encoders).
 - DS style (default for DS games): the icon on a white tile with the banner lines below, like the
   HOME Menu shows DSiWare forwarders; the theme shows through.
 - 2D banner styles: a drawn cartridge of the system with the art as label, a card, or a full image.

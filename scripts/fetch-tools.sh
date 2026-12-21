@@ -51,8 +51,6 @@ fetch "$YANBF/YANBF-macOS.zip" "$WORK/yanbf-outer.zip"
 unzip -oq "$WORK/yanbf-outer.zip" -d "$WORK/yanbf"
 unzip -oqj "$WORK/yanbf/YANBF-macOS.zip" 'generator/data/forwarder.elf' 'generator/data/build-cia.rsf' \
   'generator/data/dsboot.wav' 'bootstrap.cia' -d "$OUT/nds"
-fetch "https://raw.githubusercontent.com/YANBForwarder/YANBF/2e56f2cc25350b0ad533099c8c1135d8a8c4231a/generator/data/template.bcmdl" \
-  "$OUT/nds/template.bcmdl"
 fetch "https://raw.githubusercontent.com/YANBForwarder/YANBF/$YANBF_VERSION/license.txt" "$OUT/nds/YANBF-LICENSE.txt" \
   || echo "   (YANBF license not fetched; see https://github.com/YANBForwarder/YANBF)"
 

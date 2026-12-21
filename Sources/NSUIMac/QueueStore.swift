@@ -67,6 +67,10 @@ enum QueueStore {
             item.gbOptions.motionBlur = game.motionBlur
             item.ndsSdPath = game.ndsSdPath
             item.bannerStyle = BannerStyle(rawValue: game.bannerStyle) ?? item.bannerStyle
+            // A 3D choice without a model (YANBF's flat plane is no longer offered) falls back.
+            if item.bannerStyle == .model3D && BannerTemplates.get(info.system) == nil {
+                item.bannerStyle = info.system == .nds ? .dsTile : .cartridge
+            }
             item.labelArt = ArtChoice(rawValue: game.labelArt) ?? item.labelArt
             item.iconArt = ArtChoice(rawValue: game.iconArt) ?? item.iconArt
             model.items.append(item)

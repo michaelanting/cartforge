@@ -458,8 +458,8 @@ public struct BannerTemplate: Sendable {
         AppPaths.support.appendingPathComponent("templates/banner-\(system.rawValue)", isDirectory: true)
     }
 
-    /// The template for a system: an imported donor, else the bundled YANBF model (open, MIT),
-    /// which frames any art and so also serves GB and GBA games without a donor.
+    /// The template for a system: an imported donor with a real 3D model. YANBF's template is only
+    /// a flat textured plane, so it is not offered as a 3D banner.
     public static func load(for system: GameSystem) -> BannerTemplate? {
         let folder = directory(for: system)
         if let data = try? readFile(folder.appendingPathComponent("banner.cgfx")),
@@ -467,14 +467,6 @@ public struct BannerTemplate: Sendable {
            let configData = try? Data(contentsOf: folder.appendingPathComponent("config.json")),
            let config = try? JSONDecoder().decode(Config.self, from: configData) {
             return BannerTemplate(cgfx: cgfx, cwav: try? readFile(folder.appendingPathComponent("banner.cwav")), config: config)
-        }
-        if let tools = try? Tools.directory(),
-           let data = try? readFile(tools.appendingPathComponent("nds/template.bcmdl")), let cgfx = try? Cgfx(data),
-           cgfx.texture(named: "COMMON") != nil {
-            // YANBF: art 150 px tall at (106, 53) in the 512x256 ETC1A4 texture.
-            return BannerTemplate(cgfx: cgfx, cwav: nil, config: Config(
-                art: Region(texture: "COMMON", x: 106, y: 53, width: 300, height: 150, fill: false, clearAll: true),
-                text: nil))
         }
         return nil
     }
