@@ -278,13 +278,14 @@ final class GameItem: Identifiable {
 }
 
 enum AfterBuild: String, CaseIterable, Identifiable {
-    case nothing, ftp, fbi, sdCard
+    case nothing, ftp, fbi, qr, sdCard
     var id: String { rawValue }
     var label: String {
         switch self {
         case .nothing: "Niets"
         case .ftp: "Uploaden via ftpd"
-        case .fbi: "Installeren via FBI"
+        case .fbi: "Installeren via FBI (netwerk)"
+        case .qr: "Installeren via FBI (QR-code)"
         case .sdCard: "Kopiëren naar SD-kaart"
         }
     }
@@ -302,7 +303,7 @@ final class AppModel {
     var dropTargeted = false
     var alert: String?
     /// The QR install sheet: the game and its serving session.
-    var qrInstall: (item: GameItem, state: QrInstall)?
+    var qrInstall: (title: String, state: QrInstall)?
 
     // Preferences
     var outputFolder: URL = AppModel.storedURL("outputFolder")
@@ -348,6 +349,7 @@ final class AppModel {
         case .nothing: nil
         case .ftp: ftpConfigured ? "Na het bouwen naar \(ftpHost) uploaden (ftpd)" : nil
         case .fbi: ftpConfigured ? "Na het bouwen installeren via FBI op \(ftpHost)" : nil
+        case .qr: "Na het bouwen een QR-code tonen voor FBI"
         case .sdCard: sdCardMounted ? "Na het bouwen naar de SD-kaart \(sdCardRoot!.lastPathComponent) kopiëren" : nil
         }
     }
@@ -397,6 +399,15 @@ final class AppModel {
             // One at a time: makerom and the FTP link do not gain from parallel runs.
             for item in queue { await build(item) }
             QueueStore.save(self)
+            // QR route: one code for everything that was built.
+            if afterBuild == .qr {
+                let built = queue.compactMap { item -> URL? in
+                    if case .done(let url) = item.status { return url } else { return nil }
+                }
+                if !built.isEmpty {
+                    showQr(built, title: built.count == 1 ? queue[0].displayTitle : "\(built.count) games")
+                }
+            }
         }
     }
 
@@ -411,6 +422,16 @@ final class AppModel {
             switch afterBuild {
             case .nothing:
                 break
+            case .qr:
+                // The QR code appears once the whole queue is built; the .nds still has to reach the SD card.
+                if item.rom.system == .nds && uploadNdsRom {
+                    if sdCardMounted, let root = sdCardRoot {
+                        try await SdCardAccess(root: root).put(item.rom.url, at: FtpUpload.remotePath(forSdPath: job.ndsSdPath),
+                                                               log: log)
+                    } else {
+                        log("Let op: zet de .nds zelf op \(job.ndsSdPath) (via ftpd of de SD-kaart); FBI installeert alleen de CIA.")
+                    }
+                }
             case .ftp, .sdCard:
                 guard let access: SdAccess = afterBuild == .sdCard
                     ? (sdCardMounted ? sdCardRoot.map { SdCardAccess(root: $0) } : nil)
@@ -452,9 +473,14 @@ final class AppModel {
     /// Shows a QR code for FBI's "Scan QR Code" while the Mac serves the CIA.
     func installViaQr(_ item: GameItem) {
         guard let cia = builtCia(item) else { return }
+        showQr([cia], title: item.displayTitle)
+    }
+
+    private func showQr(_ files: [URL], title: String) {
+        qrInstall?.state.stop()
         let state = QrInstall()
-        state.start(cia: cia, host: ftpHost)
-        qrInstall = (item, state)
+        state.start(files: files, host: ftpHost)
+        qrInstall = (title, state)
     }
 
     func closeQrInstall() {

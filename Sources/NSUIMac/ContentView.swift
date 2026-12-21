@@ -31,7 +31,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: Binding(get: { model.qrInstall != nil }, set: { if !$0 { model.closeQrInstall() } })) {
             if let qr = model.qrInstall {
-                QrInstallSheet(state: qr.state, title: qr.item.displayTitle) { model.closeQrInstall() }
+                QrInstallSheet(state: qr.state, title: qr.title) { model.closeQrInstall() }
             }
         }
         .alert("Niet alles kon worden geopend", isPresented: Binding(

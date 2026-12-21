@@ -13,10 +13,10 @@ final class QrInstall {
     var error: String?
     private var session: FbiQrSession?
 
-    func start(cia: URL, host: String) {
+    func start(files: [URL], host: String) {
         Task {
             do {
-                let session = try FbiQrSession(files: [cia])
+                let session = try FbiQrSession(files: files)
                 self.session = session
                 text = try await session.start(reaching: host)
                 image = Self.qr(text)

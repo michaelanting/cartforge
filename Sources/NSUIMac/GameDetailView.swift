@@ -65,7 +65,7 @@ struct GameDetailView: View {
                         .buttonStyle(.link)
                 }
                 if let summary = model.afterBuildSummary {
-                    Label(summary, systemImage: model.afterBuild == .sdCard ? "sdcard" : "wifi")
+                    Label(summary, systemImage: model.afterBuild == .sdCard ? "sdcard" : model.afterBuild == .qr ? "qrcode" : "wifi")
                         .foregroundStyle(.secondary)
                 }
             }
