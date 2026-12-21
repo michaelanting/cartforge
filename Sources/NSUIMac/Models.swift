@@ -301,6 +301,8 @@ final class AppModel {
     var showsLog = false
     var dropTargeted = false
     var alert: String?
+    /// The QR install sheet: the game and its serving session.
+    var qrInstall: (item: GameItem, state: QrInstall)?
 
     // Preferences
     var outputFolder: URL = AppModel.storedURL("outputFolder")
@@ -440,9 +442,29 @@ final class AppModel {
         }
     }
 
+    /// The item's CIA on disk: from the last build, also when the install step after it failed.
+    func builtCia(_ item: GameItem) -> URL? {
+        if case .done(let url) = item.status { return url }
+        let url = outputURL(for: item)
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// Shows a QR code for FBI's "Scan QR Code" while the Mac serves the CIA.
+    func installViaQr(_ item: GameItem) {
+        guard let cia = builtCia(item) else { return }
+        let state = QrInstall()
+        state.start(cia: cia, host: ftpHost)
+        qrInstall = (item, state)
+    }
+
+    func closeQrInstall() {
+        qrInstall?.state.stop()
+        qrInstall = nil
+    }
+
     /// Installs a built CIA with FBI's remote install.
     func installViaFbi(_ item: GameItem) {
-        guard case .done(let cia) = item.status else { return }
+        guard let cia = builtCia(item) else { return }
         item.status = .uploading
         let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
         Task {

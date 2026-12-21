@@ -23,6 +23,7 @@ public enum FbiInstall {
         let length = UInt32(payload.count)
         for i in 0..<4 { message[i] = UInt8(truncatingIfNeeded: length >> (8 * (3 - i))) }
         message += payload
+        log("Naar FBI: lengte \(payload.count) (\(message.prefix(4).map { String(format: "%02X", $0) }.joined(separator: " "))), \(urls.joined(separator: " "))")
         try await sendAndWait(message, host: host, port: port, log: log)
         log("FBI is klaar met installeren.")
     }
@@ -74,6 +75,26 @@ private final class Once: @unchecked Sendable {
         done = true
         body()
     }
+}
+
+/// Serves files for FBI's "Scan QR Code": the QR holds the URLs, so nothing goes to port 5000.
+public final class FbiQrSession: @unchecked Sendable {
+    private let server: FileServer
+    public private(set) var urls: [String] = []
+
+    public init(files: [URL]) throws { server = try FileServer(files: files) }
+
+    /// Starts serving; returns the text for the QR code (URLs separated by newlines).
+    public func start(reaching host: String) async throws -> String {
+        guard let localIp = LocalAddress.ipv4(reaching: host.isEmpty ? "192.168.1.1" : host) else {
+            throw InjectorError("Geen netwerkverbinding gevonden.")
+        }
+        let port = try await server.start()
+        urls = server.paths.map { "http://\(localIp):\(port)/\($0)" }
+        return urls.joined(separator: "\n")
+    }
+
+    public func stop() { server.stop() }
 }
 
 /// A tiny HTTP server for a fixed set of files: GET and HEAD, with Range support.

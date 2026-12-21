@@ -501,15 +501,25 @@ private struct BuildFooter: View {
                     Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Button("Toon in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-                    if model.ftpConfigured && model.afterBuild != .fbi {
-                        Button("Installeer via FBI") { model.installViaFbi(item) }
-                            .help("Open op je 3DS FBI → Remote Install → Receive URLs over the network")
+                    Menu("Installeer via FBI") {
+                        Button("Via netwerk (Receive URLs)") { model.installViaFbi(item) }
+                            .disabled(!model.ftpConfigured)
+                        Button("Via QR-code (Scan QR Code)") { model.installViaQr(item) }
                     }
+                    .fixedSize()
                 case .failed(let message):
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.title3)
                     Text(message).font(.callout).lineLimit(3)
                     Spacer()
                     Button("Log") { model.showsLog = true }
+                    if model.builtCia(item) != nil {
+                        Menu("Installeer via FBI") {
+                            Button("Via netwerk (Receive URLs)") { model.installViaFbi(item) }
+                                .disabled(!model.ftpConfigured)
+                            Button("Via QR-code (Scan QR Code)") { model.installViaQr(item) }
+                        }
+                        .fixedSize()
+                    }
                 case .idle:
                     if let blocker = item.blocker {
                         Label(blocker, systemImage: "info.circle").foregroundStyle(.secondary)

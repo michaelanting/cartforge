@@ -29,6 +29,11 @@ struct ContentView: View {
         .overlay {
             if model.dropTargeted { DropHighlight() }
         }
+        .sheet(isPresented: Binding(get: { model.qrInstall != nil }, set: { if !$0 { model.closeQrInstall() } })) {
+            if let qr = model.qrInstall {
+                QrInstallSheet(state: qr.state, title: qr.item.displayTitle) { model.closeQrInstall() }
+            }
+        }
         .alert("Niet alles kon worden geopend", isPresented: Binding(
             get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })) {
             Button("OK", role: .cancel) {}
