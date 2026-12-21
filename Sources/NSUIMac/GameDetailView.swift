@@ -189,7 +189,7 @@ private struct LookSection: View {
                 Text("Voor een 3D-banner: importeer een banner-donor bij Instellingen → Templates.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            if item.bannerImage == nil, item.match?.hasArt == true, item.bannerStyle != .card {
+            if item.bannerImage == nil, item.match?.hasArt == true, item.bannerStyle != .card, item.bannerStyle != .dsTile {
                 Picker(item.bannerStyle == .cartridge ? "Label" : "Afbeelding", selection: $item.labelArt) {
                     ForEach(ArtChoice.allCases.filter { $0 == .none || item.art($0) != nil }) { Text($0.label).tag($0) }
                 }

@@ -17,6 +17,8 @@ New Super Ultimate Injector (NSUI). It shares no code with NSUI.
   shots from libretro-thumbnails (DS also GameTDB). The official name fills in the title.
 - 3D banners: the model of a banner you own (your GBC donor, or a GBA CIA of your own) or YANBF's
   open DS model, with the game's art and title painted into its textures (ETC1/RGBA encoders).
+- DS style (default for DS games): the icon on a white tile with the banner lines below, like the
+  HOME Menu shows DSiWare forwarders; the theme shows through.
 - 2D banner styles: a drawn cartridge of the system with the art as label, a card, or a full image.
   Own icon, label, banner and banner sound (WAV/OGG).
 - GB/GBC: DMG palettes, play a dual-mode GBC game as Game Boy, dimming filter and motion blur

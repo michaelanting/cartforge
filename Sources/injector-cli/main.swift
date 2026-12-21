@@ -112,7 +112,8 @@ func run() async throws {
         let romIcon = info.system == .nds ? try? NdsRom.icon(info.url) : nil
         let icon = try Art.renderIcon(system: info.system, title: info.titleLines[0], custom: nil, romIcon: romIcon, art: iconArt)
         let banner = try Art.renderBanner(style: style, system: info.system, isColor: info.isColor,
-                                          title: info.titleLines[0], art: art, icon: icon)
+                                          title: info.titleLines[0], art: art, icon: icon,
+                                          textLines: BuildJob.bannerTextLines(rom: info, titleLines: info.titleLines))
         try Art.pngData(icon).write(to: out.appendingPathComponent("icon.png"))
         try Art.pngData(banner).write(to: out.appendingPathComponent("banner.png"))
         print(out.path)

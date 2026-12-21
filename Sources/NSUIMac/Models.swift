@@ -114,7 +114,8 @@ final class GameItem: Identifiable {
         uniqueIdText = String(format: "%05X", BuildJob.defaultUniqueId(for: rom))
         ndsSdPath = rom.system == .nds ? "sd:/roms/nds/\(rom.url.lastPathComponent)" : ""
         canForceDmg = rom.system == .gb && GbRom.canForceDmg(rom.url)
-        bannerStyle = BannerTemplates.get(rom.system) != nil ? .model3D : .cartridge
+        // DS games look like DSiWare forwarders by default; the others get the 3D model.
+        bannerStyle = rom.system == .nds ? .dsTile : BannerTemplates.get(rom.system) != nil ? .model3D : .cartridge
         lookUpArt()
         if rom.system == .gba {
             let url = rom.url
@@ -199,7 +200,8 @@ final class GameItem: Identifiable {
             if let found {
                 // Use the official name when the user has not edited the title yet.
                 let official = found.name.map { RomInfo.displayName(URL(fileURLWithPath: $0 + ".x"), fallback: $0) } ?? ""
-                if shortTitle == rom.titleLines[0] && longTitle == rom.titleLines[1] && !official.isEmpty {
+                // DS banners carry good titles of their own; keep them.
+                if rom.system != .nds, shortTitle == rom.titleLines[0] && longTitle == rom.titleLines[1], !official.isEmpty {
                     shortTitle = official
                     longTitle = official
                 }
@@ -242,7 +244,9 @@ final class GameItem: Identifiable {
                 }
             } else {
                 banner = try Art.renderBanner(style: bannerStyle, system: rom.system, isColor: rom.isColor,
-                                              title: displayTitle, art: resolvedBannerArt, icon: icon)
+                                              title: displayTitle, art: resolvedBannerArt, icon: icon,
+                                              textLines: BuildJob.bannerTextLines(
+                                                rom: rom, titleLines: [shortTitle, longTitle, publisher]))
                 previewIsTexture = false
                 preview3D = nil
             }

@@ -39,6 +39,19 @@ public struct BuildJob: Sendable {
         if rom.system == .nds { ndsSdPath = "sd:/roms/nds/\(rom.url.lastPathComponent)" }
     }
 
+    /// The lines for the DS-style banner: the ROM's own banner lines while the title is unchanged,
+    /// else the (long) title and the publisher.
+    public var bannerTextLines: [String] {
+        BuildJob.bannerTextLines(rom: rom, titleLines: titleLines)
+    }
+
+    public static func bannerTextLines(rom: RomInfo, titleLines: [String]) -> [String] {
+        if !rom.bannerLines.isEmpty, titleLines.first == rom.titleLines.first { return rom.bannerLines }
+        let long = titleLines.count > 1 && !titleLines[1].isEmpty ? titleLines[1] : titleLines.first ?? ""
+        let publisher = titleLines.count > 2 ? titleLines[2] : ""
+        return [long] + (publisher.isEmpty ? [] : [publisher])
+    }
+
     /// A stable ID per game, so a rebuild updates the installed title instead of adding one.
     /// DS forwarders use YANBF's range 0xFF400-0xFF7FF; VC titles 0xC0000-0xFF3FF.
     public static func defaultUniqueId(for rom: RomInfo) -> UInt32 {
@@ -97,7 +110,8 @@ public enum Builder {
             if job.bannerStyle == .model3D { log("Geen 3D-model voor dit systeem; cartridge-banner gebruikt.") }
             let style: BannerStyle = job.bannerStyle == .model3D ? .cartridge : job.bannerStyle
             let banner = try Art.renderBanner(style: style, system: system, isColor: job.rom.isColor,
-                                              title: title, art: job.bannerImage, icon: icon)
+                                              title: title, art: job.bannerImage, icon: icon,
+                                              textLines: job.bannerTextLines)
             try Art.pngData(banner).write(to: folder.appendingPathComponent("banner.png"))
             imageArguments = ["-i", "banner.png"]
         }

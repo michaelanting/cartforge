@@ -7,11 +7,12 @@ import UniformTypeIdentifiers
 /// Icon (48x48) and banner (256x128) PNGs in the sizes bannertool expects.
 /// How the banner looks on the HOME Menu.
 public enum BannerStyle: String, CaseIterable, Identifiable, Sendable {
-    case model3D, cartridge, card, image
+    case model3D, dsTile, cartridge, card, image
     public var id: String { rawValue }
     public var label: String {
         switch self {
         case .model3D: "3D"
+        case .dsTile: "DS"
         case .cartridge: "Cartridge"
         case .card: "Kaart"
         case .image: "Afbeelding"
@@ -112,9 +113,11 @@ public enum Art {
     /// Renders the banner the HOME Menu shows for the given style. `art` is box art, a title
     /// screen or the user's image; `icon` is the title's icon.
     public static func renderBanner(style: BannerStyle, system: GameSystem, isColor: Bool, title: String,
-                                    art: URL?, icon: CGImage?) throws -> CGImage {
+                                    art: URL?, icon: CGImage?, textLines: [String] = []) throws -> CGImage {
         let image = try art.map(loadImage)
         switch style {
+        case .dsTile:
+            return try dsTileBanner(icon: icon, lines: textLines.isEmpty ? [title] : textLines)
         case .model3D:
             return try cartridgeBanner(system: system, isColor: isColor, label: image, title: title)
         case .image:
@@ -125,6 +128,63 @@ public enum Art {
         case .cartridge:
             return try cartridgeBanner(system: system, isColor: isColor, label: image, title: title)
         }
+    }
+
+    /// The look the HOME Menu gives DS(iWare) titles: the icon large on a white tile, and below it a
+    /// light box with the banner's lines. The rest stays transparent, so the theme shows through.
+    public static func dsTileBanner(icon: CGImage?, lines: [String]) throws -> CGImage {
+        try draw(width: bannerWidth, height: bannerHeight, background: nil) { context in
+            // Icon tile, top center (CoreGraphics' origin is bottom-left).
+            let tile = CGRect(x: 128 - 29, y: 128 - 6 - 58, width: 58, height: 58)
+            let tilePath = CGPath(roundedRect: tile, cornerWidth: 9, cornerHeight: 9, transform: nil)
+            context.saveGState()
+            context.setShadow(offset: CGSize(width: 0, height: -1.5), blur: 4, color: CGColor(gray: 0, alpha: 0.45))
+            context.addPath(tilePath)
+            context.setFillColor(CGColor(gray: 0.97, alpha: 1))
+            context.fillPath()
+            context.restoreGState()
+            context.saveGState()
+            context.addPath(tilePath)
+            context.clip()
+            fillGradient(context, tile, top: CGColor(gray: 1, alpha: 1), bottom: CGColor(gray: 0.86, alpha: 1))
+            context.restoreGState()
+            if let icon {
+                let iconRect = tile.insetBy(dx: 5, dy: 5)
+                context.interpolationQuality = .none
+                context.draw(icon, in: iconRect)
+            }
+
+            // Text box with up to three centered lines.
+            let shown = Array(lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.prefix(3))
+            let lineHeight: CGFloat = 11.5
+            let boxHeight = CGFloat(max(1, shown.count)) * lineHeight + 9
+            let longest = shown.map { textWidth($0, size: 9) }.max() ?? 60
+            let boxWidth = min(236, max(112, longest + 26))
+            let box = CGRect(x: 128 - boxWidth / 2, y: 128 - 70 - boxHeight, width: boxWidth, height: boxHeight)
+            let boxPath = CGPath(roundedRect: box, cornerWidth: 7, cornerHeight: 7, transform: nil)
+            context.saveGState()
+            context.setShadow(offset: CGSize(width: 0, height: -1), blur: 3, color: CGColor(gray: 0, alpha: 0.3))
+            context.addPath(boxPath)
+            context.setFillColor(CGColor(gray: 0.93, alpha: 0.96))
+            context.fillPath()
+            context.restoreGState()
+            context.addPath(boxPath)
+            context.setStrokeColor(CGColor(gray: 0.7, alpha: 0.8))
+            context.setLineWidth(0.75)
+            context.strokePath()
+            for (index, line) in shown.enumerated() {
+                let y = box.maxY - 4.5 - CGFloat(index + 1) * lineHeight
+                drawText(line, in: CGRect(x: box.minX + 4, y: y, width: box.width - 8, height: lineHeight + 2), size: 9,
+                         color: CGColor(gray: 0.22, alpha: 1), context: context, centered: true, regular: true)
+            }
+        }
+    }
+
+    private static func textWidth(_ text: String, size: CGFloat) -> CGFloat {
+        let font = CTFontCreateWithName("Helvetica" as CFString, size, nil)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [
+            NSAttributedString.Key(kCTFontAttributeName as String): font]))
+        return CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
     }
 
     /// A drawn cartridge of the system with `label` as its sticker, like the boxes NSUI shows.
@@ -337,8 +397,8 @@ public enum Art {
     }
 
     static func drawText(_ text: String, in rect: CGRect, size: CGFloat, color: CGColor,
-                                 context: CGContext, centered: Bool = false) {
-        let font = CTFontCreateWithName("Helvetica-Bold" as CFString, size, nil)
+                         context: CGContext, centered: Bool = false, regular: Bool = false) {
+        let font = CTFontCreateWithName((regular ? "Helvetica" : "Helvetica-Bold") as CFString, size, nil)
         var alignment = centered ? CTTextAlignment.center : CTTextAlignment.left
         let style = withUnsafeMutablePointer(to: &alignment) { pointer in
             CTParagraphStyleCreate([CTParagraphStyleSetting(spec: .alignment,

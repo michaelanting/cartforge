@@ -32,6 +32,8 @@ public struct RomInfo: Sendable {
     /// Short title, long title, publisher.
     public let titleLines: [String]
     public let internalTitle: String
+    /// DS: the banner's own lines, e.g. ["Pokémon", "Black Version 2", "Nintendo"].
+    public var bannerLines: [String] = []
 
     /// A Game Boy Color game (for the cartridge color); false for other systems.
     public var isColor: Bool { system == .gb && gameCode != "DMGH" }
@@ -155,8 +157,10 @@ public enum NdsRom {
         } else {
             titleLines = [internalTitle, internalTitle, ""]
         }
-        return RomInfo(url: url, system: .nds, gameCode: code, titleLines: titleLines,
-                       internalTitle: internalTitle)
+        var info = RomInfo(url: url, system: .nds, gameCode: code, titleLines: titleLines,
+                           internalTitle: internalTitle)
+        info.bannerLines = lines ?? []
+        return info
     }
 
     /// Banner titles per language; nil marks a missing or single-line title.
