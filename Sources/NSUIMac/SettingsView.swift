@@ -96,6 +96,7 @@ struct SettingsView: View {
             Tab("Standaarden", systemImage: "slider.horizontal.3") { DefaultsPane(model: AppModel.shared) }
             Tab("3DS-verbinding", systemImage: "wifi") { ConnectionPane(model: AppModel.shared) }
             Tab("Nintendo DS", systemImage: "rectangle.split.1x2") { DsPane() }
+            Tab("Wat is er nieuw", systemImage: "sparkles") { ChangelogPane() }
         }
         .frame(width: 560, height: 470)
     }
@@ -450,6 +451,63 @@ private struct RebuildButton: View {
         if !games.isEmpty {
             Button("Bouw \(games.count) opnieuw") { AppModel.shared.build(games) }
                 .help("Bouwt de games van dit systeem in de wachtrij opnieuw, met de nieuwe template")
+        }
+    }
+}
+
+/// CHANGELOG.md from the app bundle: versions as headings, sections and bullet points.
+private struct ChangelogPane: View {
+    private enum Line: Hashable {
+        case version(String), section(String), bullet(String), text(String)
+    }
+
+    private var lines: [Line] {
+        guard let url = Bundle.main.url(forResource: "CHANGELOG", withExtension: "md"),
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        return text.components(separatedBy: .newlines).compactMap { raw in
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("## ") {
+                return .version(line.dropFirst(3).replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: ""))
+            }
+            if line.hasPrefix("### ") { return .section(String(line.dropFirst(4))) }
+            if line.hasPrefix("- ") { return .bullet(String(line.dropFirst(2))) }
+            if line.hasPrefix("#") || line.isEmpty { return nil }
+            return .text(line)
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Versie \(UpdateChecker.currentVersion)")
+                    .font(.caption).foregroundStyle(.secondary)
+                if lines.isEmpty {
+                    ContentUnavailableView("Geen changelog", systemImage: "doc.text")
+                }
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    switch line {
+                    case .version(let title):
+                        Text(title).font(.title3.weight(.semibold)).padding(.top, 14)
+                    case .section(let title):
+                        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 4)
+                    case .bullet(let text):
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text("•").foregroundStyle(.tint)
+                            Text((try? AttributedString(markdown: text)) ?? AttributedString(text))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    case .text(let text):
+                        Text((try? AttributedString(markdown: text)) ?? AttributedString(text)).foregroundStyle(.secondary)
+                    }
+                }
+                HStack {
+                    Spacer()
+                    Button("Zoek naar updates…") { Task { await UpdateChecker.check(manual: true) } }
+                }
+                .padding(.top, 12)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

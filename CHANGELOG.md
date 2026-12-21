@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to NSUI for Mac.
+
+## [0.3.0] - 2026-12-22
+
+### Added
+- **English** user interface; the app follows the Mac's language (Dutch or English).
+- **BPS and UPS patches** next to IPS, checked against the ROM's checksum.
+- **Progress bar** while CIAs and ROMs go to the 3DS (ftpd or SD card).
+- **Find my 3DS**: scans the network for ftpd.
+- **Folders of ROMs**: drop a folder; the same game is added only once.
+- **Defaults per system** (banner style, GBA screen and ghosting, GB palette), also via *Save as default*.
+- **Installed titles**: see which games are on your 3DS and get a warning when an ID is taken.
+- **DS game settings** for nds-bootstrap: mode, CPU, VRAM and widescreen.
+- **Widescreen pack** from TWiLight Menu++ to the SD card.
+- **Back up all saves** as one zip.
+- **Open With** for ROMs and folders, **Build All** (⇧⌘B) and *Rebuild* after a template change.
+- **Update check** against GitHub releases.
+- **Release workflow** (DMG) and **CI** on GitHub, end-to-end tests with the real tools.
+
+### Changed
+- Unique IDs follow the ROM's contents, so a renamed copy keeps its ID.
+- Checkpoint backups go into the title's existing Checkpoint folder.
+- Readable save steps with a Checkpoint/GodMode9 choice, and a colored log.
+
+### Fixed
+- Titles with "é" showed as "Poke?mon" on some 3DS tools.
+- Toolbar buttons kept their round shape; the ghosting slider lost its tick line.
+- YANBF's flat plane is no longer offered as a 3D banner.
+
+## [0.2.0] - 2026-12-21
+
+### Added
+- Queue with sidebar, HOME Menu preview, floating Liquid Glass action bar and log inspector.
+- ROM recognition in the No-Intro database with box art, title screens and official titles.
+- Banner styles: 3D (from your own banner donor), DS, cartridge, card and image; rotating 3D preview.
+- GB/GBC palettes and screen options, GBA ghosting, IPS patches, custom banner sound.
+- Install with FBI (network or QR code), upload over ftpd or copy to the SD card.
+- DS ROMs and the DS Game Forwarder pack to the SD card from the app.
+- Emulator saves to and from the 3DS (DS, Checkpoint, GodMode9).
+- Liquid Glass app icon.
+
+## [0.1.0] - 2026-12-21
+
+### Added
+- First version: GB/GBC Virtual Console (own donor), GBA Virtual Console (AGB_FIRM) and NDS forwarders (YANBF) as installable CIAs.

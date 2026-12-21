@@ -1717,6 +1717,16 @@
         }
       }
     },
+    "Geen changelog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Changelog"
+          }
+        }
+      }
+    },
     "Geen map \"Nintendo 3DS\" gevonden op de SD-kaart.": {
       "localizations": {
         "en": {
@@ -4063,6 +4073,16 @@
         }
       }
     },
+    "Versie %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        }
+      }
+    },
     "Versie %@ is beschikbaar": {
       "localizations": {
         "en": {
@@ -4199,6 +4219,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Queue"
+          }
+        }
+      }
+    },
+    "Wat is er nieuw": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's New"
           }
         }
       }

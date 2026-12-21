@@ -23,7 +23,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/NSUIMac" "$APP/Contents/MacOS/NSUIMac"
 cp -R "$ROOT/Vendor/tools" "$APP/Contents/Resources/tools"
-cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$APP/Contents/Resources/" 2>/dev/null || true
+cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$ROOT/CHANGELOG.md" "$APP/Contents/Resources/" 2>/dev/null || true
 
 # App icon: compile the Icon Composer file (Liquid Glass) with Xcode's actool; without Xcode,
 # use the prebuilt .icns.
