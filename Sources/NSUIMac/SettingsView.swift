@@ -136,6 +136,7 @@ private struct TemplatesPane: View {
         }
         .formStyle(.grouped)
         .font(F.body)
+        .scaledControls()
         .disabled(state.busy)
         .onAppear { state.refresh() }
     }
@@ -223,6 +224,7 @@ private struct ConnectionPane: View {
         }
         .formStyle(.grouped)
         .font(F.body)
+        .scaledControls()
     }
 }
 
@@ -271,6 +273,7 @@ private struct DsPane: View {
         }
         .formStyle(.grouped)
         .font(F.body)
+        .scaledControls()
     }
 
     private func step(_ number: Int, _ text: String) -> some View {
@@ -332,5 +335,6 @@ private struct GeneralPane: View {
         }
         .formStyle(.grouped)
         .font(F.body)
+        .scaledControls()
     }
 }

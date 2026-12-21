@@ -74,6 +74,7 @@ struct GameDetailView: View {
         }
         .formStyle(.grouped)
         .font(F.body)
+        .scaledControls()
         .navigationTitle(item.displayTitle)
         .navigationSubtitle(item.rom.url.lastPathComponent)
         .safeAreaInset(edge: .bottom, spacing: 0) {

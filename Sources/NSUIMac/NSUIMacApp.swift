@@ -10,7 +10,6 @@ struct NSUIMacApp: App {
         Window("NSUI for Mac", id: "main") {
             ContentView(model: model)
                 .font(F.body)
-                .controlSize(model.uiScale.controlSize)
                 .frame(minWidth: 900 * model.uiScale.rawValue, minHeight: 620)
         }
         .windowToolbarStyle(.unified)
@@ -41,7 +40,7 @@ struct NSUIMacApp: App {
         Settings {
             SettingsView()
                 .font(F.body)
-                .controlSize(model.uiScale.controlSize)
+                .scaledControls()
         }
     }
 }
