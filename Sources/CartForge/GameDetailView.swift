@@ -103,6 +103,13 @@ struct GameDetailView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
+        // The band behind the toolbar shows only once the page is scrolled, so the header runs up
+        // to the top of the window.
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 4 } action: { _, atTop in
+            model.detailAtTop = atTop
+        }
+        .scrollEdgeEffectHidden(model.detailAtTop, for: .top)
+        .toolbarBackgroundVisibility(model.detailAtTop ? .hidden : .automatic, for: .windowToolbar)
 
         .task(id: item.id) {
             // For checking the header while scrolling (CARTFORGE_SCROLL_TEST=1).

@@ -319,6 +319,8 @@ final class AppModel {
     var showsLog = false
     var dropTargeted = false
     var alert: String?
+    /// The project page is scrolled to its top: the toolbar band stays hidden over the header.
+    var detailAtTop = true
     /// The QR install sheet: the game and its serving session.
     var qrInstall: (title: String, state: QrInstall)?
 
