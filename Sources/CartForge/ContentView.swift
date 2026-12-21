@@ -78,7 +78,7 @@ private struct Sidebar: View {
 
     @ViewBuilder private func rows(_ games: [GameItem]) -> some View {
         ForEach(games) { item in
-            GameRow(item: item, selected: model.selection == item.id)
+            GameRow(item: item, selected: model.selection == item.id, showsSystem: !model.groupBySystem)
                 .tag(item.id)
                 .contextMenu {
                     Button("Bouw CIA") { model.build([item]) }
@@ -112,11 +112,7 @@ private struct Sidebar: View {
                                                     })) {
                             rows(games)
                         } header: {
-                            HStack {
-                                Text(system.shortLabel)
-                                Spacer()
-                                Text("\(games.count)").monospacedDigit().foregroundStyle(.tertiary)
-                            }
+                            Text(system.shortLabel)
                             .contextMenu {
                                 Button("Bouw alle \(games.count)") { model.build(games) }
                                     .disabled(model.isBuilding)
@@ -125,13 +121,13 @@ private struct Sidebar: View {
                     }
                 }
             } else if !model.items.isEmpty {
-                Section("Wachtrij") { rows(model.items) }
+                Section("Projecten") { rows(model.items) }
             }
         }
         .overlay {
             if model.items.isEmpty {
                 ContentUnavailableView {
-                    Label("Geen ROMs", systemImage: "tray")
+                    Label("Geen projecten", systemImage: "tray")
                 } description: {
                     Text("Sleep ROMs hierheen")
                 }
@@ -160,6 +156,8 @@ private struct Sidebar: View {
 private struct GameRow: View {
     let item: GameItem
     let selected: Bool
+    /// Under a console heading the console name would repeat, so the row leaves it out.
+    let showsSystem: Bool
     /// A selected row in an active window has an accent background: colored badges turn white there.
     @Environment(\.controlActiveState) private var activeState
     private var onAccent: Bool { selected && activeState != .inactive }
@@ -177,7 +175,9 @@ private struct GameRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.displayTitle).lineLimit(1)
-                Text(item.rom.system.shortLabel).font(.caption).foregroundStyle(.secondary)
+                if showsSystem {
+                    Text(item.rom.system.shortLabel).font(.caption).foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 4)
             if let installed = AppModel.shared.installedIds, let id = item.uniqueId, installed.contains(id) {

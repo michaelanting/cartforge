@@ -97,7 +97,14 @@ final class GameItem: Identifiable {
     var labelArt: ArtChoice = .boxArt { didSet { refreshPreviews() } }
     /// For GB/GBA: which downloaded picture becomes the icon. DS games use their own icon.
     var iconArt: ArtChoice = .titleScreen { didSet { refreshPreviews() } }
-    var match: ArtDatabase.Match? { didSet { refreshPreviews() } }
+    var match: ArtDatabase.Match? {
+        didSet {
+            refreshPreviews()
+            heroCover = (match?.cover ?? match?.boxArt).flatMap { NSImage(contentsOf: $0) }
+        }
+    }
+    /// The game's cover in the best quality found, for the header of the project.
+    var heroCover: NSImage?
     enum RomUpload: Equatable { case idle, busy, done(String), failed(String) }
     var romUpload: RomUpload = .idle
     // Save import

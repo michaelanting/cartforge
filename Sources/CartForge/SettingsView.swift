@@ -460,7 +460,7 @@ private struct RebuildButton: View {
         let games = AppModel.shared.items.filter { $0.rom.system == system }
         if !games.isEmpty {
             Button("Bouw \(games.count) opnieuw") { AppModel.shared.build(games) }
-                .help("Bouwt de games van dit systeem in de wachtrij opnieuw, met de nieuwe template")
+                .help("Bouwt de projecten van dit systeem opnieuw, met de nieuwe template")
         }
     }
 }

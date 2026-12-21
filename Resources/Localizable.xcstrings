@@ -575,12 +575,12 @@
         }
       }
     },
-    "Bouwt de games van dit systeem in de wachtrij opnieuw, met de nieuwe template": {
+    "Bouwt de projecten van dit systeem opnieuw, met de nieuwe template": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rebuilds this system's games in the queue with the new template"
+            "value": "Rebuilds this system's projects with the new template"
           }
         }
       }
@@ -1707,16 +1707,6 @@
         }
       }
     },
-    "Geen ROMs": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No ROMs"
-          }
-        }
-      }
-    },
     "Geen RomFS-image.": {
       "localizations": {
         "en": {
@@ -1773,6 +1763,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No network connection found."
+          }
+        }
+      }
+    },
+    "Geen projecten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Projects"
           }
         }
       }
@@ -3243,6 +3243,16 @@
         }
       }
     },
+    "Projecten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projects"
+          }
+        }
+      }
+    },
     "ROM naar SD": {
       "localizations": {
         "en": {
@@ -4239,16 +4249,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where do you want to save the save file?"
-          }
-        }
-      }
-    },
-    "Wachtrij": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Queue"
           }
         }
       }

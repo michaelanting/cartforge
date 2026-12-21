@@ -10,6 +10,9 @@ public enum ArtDatabase {
         public var boxArt: URL?
         public var titleScreen: URL?
         public var snapshot: URL?
+        /// The sharpest cover there is, for large display: GameTDB's HQ cover for DS (about 1800 px),
+        /// else the box art.
+        public var cover: URL?
 
         public var hasArt: Bool { boxArt != nil || titleScreen != nil || snapshot != nil }
     }
@@ -46,13 +49,15 @@ public enum ArtDatabase {
             match.boxArt = await thumbnail(repo: system.repo, kind: "Named_Boxarts", name: name)
             match.titleScreen = await thumbnail(repo: system.repo, kind: "Named_Titles", name: name)
             match.snapshot = await thumbnail(repo: system.repo, kind: "Named_Snaps", name: name)
+            match.cover = rom.system == .nds ? await gameTdbCover(rom.gameCode, quality: "coverHQ") ?? match.boxArt : match.boxArt
             if rom.system == .nds, match.boxArt == nil {
                 match.boxArt = await gameTdbCover(rom.gameCode)
             }
             return match
         }
         if rom.system == .nds, let cover = await gameTdbCover(rom.gameCode) {
-            return Match(name: nil, boxArt: cover)
+            let hq = await gameTdbCover(rom.gameCode, quality: "coverHQ")
+            return Match(name: nil, boxArt: cover, cover: hq ?? cover)
         }
         return nil
     }
@@ -163,15 +168,15 @@ public enum ArtDatabase {
         return await download(url, to: local)
     }
 
-    private static func gameTdbCover(_ gameCode: String) async -> URL? {
+    private static func gameTdbCover(_ gameCode: String, quality: String = "coverM") async -> URL? {
         guard gameCode.count == 4 else { return nil }
         let regions: [Character: String] = ["D": "DE", "E": "US", "F": "FR", "H": "NL", "I": "IT", "J": "JA",
                                             "K": "KO", "S": "ES", "U": "AU"]
         let region = regions[gameCode.last!] ?? "EN"
         for folder in region == "EN" ? ["EN"] : [region, "EN"] {
-            let local = cache.appendingPathComponent("gametdb/\(folder)-\(gameCode).jpg")
+            let local = cache.appendingPathComponent("gametdb/\(quality)-\(folder)-\(gameCode).jpg")
             if FileManager.default.fileExists(atPath: local.path) { return local }
-            if let url = URL(string: "https://art.gametdb.com/ds/coverM/\(folder)/\(gameCode).jpg"),
+            if let url = URL(string: "https://art.gametdb.com/ds/\(quality)/\(folder)/\(gameCode).jpg"),
                let saved = await download(url, to: local) {
                 return saved
             }

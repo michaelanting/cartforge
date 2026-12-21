@@ -10,15 +10,16 @@ struct GameDetailView: View {
     var body: some View {
         Form {
             Section {
-                HomeMenuPreview(item: item)
-                    .listRowInsets(EdgeInsets())
-                    .clipShape(ConcentricRectangle(corners: .concentric, isUniform: true))
-            }
-
-            Section("HOME Menu") {
                 TextField("Titel", text: $item.shortTitle)
                 TextField("Lange titel", text: $item.longTitle, prompt: Text(item.shortTitle))
                 TextField("Uitgever", text: $item.publisher)
+            } header: {
+                // In the header, so it sits on the backdrop without a form card behind it.
+                VStack(alignment: .leading, spacing: 18) {
+                    HomeMenuPreview(item: item)
+                        .padding(.bottom, 8)
+                    Text("HOME Menu")
+                }
             }
 
             LookSection(item: item)
@@ -91,6 +92,8 @@ struct GameDetailView: View {
 
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(alignment: .top) { HeroBackdrop(item: item) }
         .navigationTitle(item.displayTitle)
         .navigationSubtitle(item.rom.url.lastPathComponent)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -108,9 +111,16 @@ private struct HomeMenuPreview: View {
     let item: GameItem
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [item.rom.system.tint.opacity(0.55), item.rom.system.tint.opacity(0.15)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
+        HStack(alignment: .center, spacing: 32) {
+            if let cover = item.heroCover {
+                Image(nsImage: cover)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .frame(maxWidth: 220, maxHeight: 240)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
+            }
             VStack(spacing: 14) {
                 if let preview = item.preview3D {
                     BannerModelView(preview: preview)
@@ -174,12 +184,49 @@ private struct HomeMenuPreview: View {
                 .glassEffect(.regular, in: .rect(cornerRadius: 18))
             }
             .padding(.vertical, 22)
-            .padding(.horizontal)
+        }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .bottom) {
             if let error = item.previewError {
                 Text(error).font(.caption).foregroundStyle(.red).padding(6)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
             }
         }
+    }
+}
+
+/// The project's header behind the form: the game's cover over the full width, blurred and
+/// fading into the window background. Without art, the console's color.
+private struct HeroBackdrop: View {
+    let item: GameItem
+    private let height: CGFloat = 460
+
+    var body: some View {
+        ZStack {
+            if let cover = item.heroCover {
+                Image(nsImage: cover)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: height)
+                    .clipped()
+                    .blur(radius: 40, opaque: true)
+                    .saturation(1.15)
+                    .overlay(Color.black.opacity(0.25))
+            } else {
+                LinearGradient(colors: [item.rom.system.tint.opacity(0.6), item.rom.system.tint.opacity(0.25)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
+        }
+        .frame(height: height)
+        .frame(maxWidth: .infinity)
+        .mask {
+            LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.45),
+                                   .init(color: .clear, location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+        .ignoresSafeArea(edges: .top)
+        .allowsHitTesting(false)
+        .animation(.easeInOut(duration: 0.3), value: item.heroCover == nil)
     }
 }
 
