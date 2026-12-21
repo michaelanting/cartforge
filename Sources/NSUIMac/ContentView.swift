@@ -59,7 +59,6 @@ struct ContentView: View {
             } label: {
                 Label("Bouw CIA", systemImage: "hammer.fill")
             }
-            .buttonStyle(.glassProminent)
             .disabled(model.selected?.blocker != nil || model.selected?.isBusy != false)
             .help(model.selected?.blocker ?? "Bouw de CIA (⌘B)")
             .keyboardShortcut("b", modifiers: .command)

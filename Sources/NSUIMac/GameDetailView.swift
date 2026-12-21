@@ -12,6 +12,7 @@ struct GameDetailView: View {
             Section {
                 HomeMenuPreview(item: item)
                     .listRowInsets(EdgeInsets())
+                    .clipShape(ConcentricRectangle(corners: .concentric, isUniform: true))
             }
 
             Section("HOME Menu") {
@@ -70,11 +71,13 @@ struct GameDetailView: View {
                 }
             }
 
-            BuildFooter(item: item, model: model)
         }
         .formStyle(.grouped)
         .navigationTitle(item.displayTitle)
         .navigationSubtitle(item.rom.url.lastPathComponent)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ActionBar(item: item, model: model)
+        }
     }
 
     private var imageTypes: [String] { ["png", "jpg", "jpeg", "gif", "bmp", "tiff", "heic", "webp"] }
@@ -313,6 +316,7 @@ private struct ArtRow: View {
                 Button("Kies…") {
                     if let chosen = chooseFile(kinds, message: title) { url = chosen }
                 }
+                .buttonStyle(.glass)
             }
         } label: {
             Text(title)
@@ -490,62 +494,99 @@ private struct NdsOptionsSection: View {
     }
 }
 
-// MARK: - Footer
+// MARK: - Floating action bar
 
-private struct BuildFooter: View {
+/// The main actions for the selected game, floating in glass at the bottom of the window.
+struct ActionBar: View {
     let item: GameItem
     let model: AppModel
 
     var body: some View {
-        Section {
-            HStack(spacing: 12) {
-                switch item.status {
-                case .building:
-                    ProgressView().controlSize(.small)
-                    Text(item.log.last ?? "Bouwen…").foregroundStyle(.secondary).lineLimit(1)
-                case .uploading:
-                    ProgressView().controlSize(.small)
-                    Text(item.log.last ?? "Uploaden…").foregroundStyle(.secondary).lineLimit(1)
-                case .done(let url):
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.title3)
-                    Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                    Spacer()
-                    Button("Toon in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-                    Menu("Installeer via FBI") {
-                        Button("Via netwerk (Receive URLs)") { model.installViaFbi(item) }
-                            .disabled(!model.ftpConfigured)
-                        Button("Via QR-code (Scan QR Code)") { model.installViaQr(item) }
+        GlassEffectContainer(spacing: 12) {
+            HStack(spacing: 10) {
+                status
+                    .frame(maxWidth: 320, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .frame(height: 38)
+                    .glassEffect(.regular, in: .capsule)
+
+                if item.rom.system == .nds {
+                    Button {
+                        model.putNdsRom(item)
+                    } label: {
+                        Label("ROM op SD", systemImage: item.romUpload.isDone ? "checkmark.circle.fill" : "sdcard")
                     }
-                    .fixedSize()
-                case .failed(let message):
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.title3)
-                    Text(message).font(.callout).lineLimit(3)
-                    Spacer()
-                    Button("Log") { model.showsLog = true }
-                    if model.builtCia(item) != nil {
-                        Menu("Installeer via FBI") {
-                            Button("Via netwerk (Receive URLs)") { model.installViaFbi(item) }
-                                .disabled(!model.ftpConfigured)
-                            Button("Via QR-code (Scan QR Code)") { model.installViaQr(item) }
-                        }
-                        .fixedSize()
-                    }
-                case .idle:
-                    if let blocker = item.blocker {
-                        Label(blocker, systemImage: "info.circle").foregroundStyle(.secondary)
-                    }
+                    .buttonStyle(.glass)
+                    .disabled(item.romUpload == .busy)
+                    .help(model.sdAccess.map { "Zet de .nds op \(item.ndsSdPath) via \($0.label)" } ?? "Start ftpd of koppel de SD-kaart")
                 }
-                if case .done = item.status {} else { Spacer() }
+
+                if let cia = model.builtCia(item) {
+                    Menu {
+                        Button("Via QR-code (Scan QR Code)", systemImage: "qrcode") { model.installViaQr(item) }
+                        Button("Via netwerk (Receive URLs)", systemImage: "wifi") { model.installViaFbi(item) }
+                            .disabled(!model.ftpConfigured)
+                        Divider()
+                        Button("Toon in Finder", systemImage: "folder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([cia])
+                        }
+                    } label: {
+                        Label("Installeer", systemImage: "square.and.arrow.down.on.square")
+                    }
+                    .menuStyle(.button)
+                    .buttonStyle(.glass)
+                    .fixedSize()
+                    .disabled(item.isBusy)
+                }
+
                 Button {
                     model.build([item])
                 } label: {
-                    Text(item.status == .idle ? "Bouw CIA" : "Opnieuw bouwen").frame(minWidth: 90)
+                    Label(model.builtCia(item) == nil ? "Bouw CIA" : "Opnieuw bouwen", systemImage: "hammer.fill")
+                        .frame(minWidth: 110)
                 }
                 .buttonStyle(.glassProminent)
-                .controlSize(.large)
                 .disabled(item.blocker != nil || item.isBusy)
+                .help(item.blocker ?? "Bouw de CIA (⌘B)")
             }
-            .padding(.vertical, 4)
+            .controlSize(.large)
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 14)
+    }
+
+    @ViewBuilder private var status: some View {
+        switch item.status {
+        case .building, .uploading:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(item.log.last ?? (item.status == .building ? "Bouwen…" : "Uploaden…")).lineLimit(1)
+            }
+            .foregroundStyle(.secondary)
+        case .done(let url):
+            Label(url.lastPathComponent, systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green).lineLimit(1).truncationMode(.middle)
+        case .failed(let message):
+            Button {
+                model.showsLog = true
+            } label: {
+                Label(message, systemImage: "exclamationmark.triangle.fill").lineLimit(1)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.orange)
+            .help(message)
+        case .idle:
+            if let blocker = item.blocker {
+                Label(blocker, systemImage: "info.circle").foregroundStyle(.secondary).lineLimit(1).help(blocker)
+            } else if let summary = model.afterBuildSummary {
+                Label(summary, systemImage: "sparkles").foregroundStyle(.secondary).lineLimit(1)
+            } else {
+                Label("Klaar om te bouwen", systemImage: "checkmark.seal").foregroundStyle(.secondary)
+            }
         }
     }
+}
+
+extension GameItem.RomUpload {
+    var isDone: Bool { if case .done = self { true } else { false } }
 }
