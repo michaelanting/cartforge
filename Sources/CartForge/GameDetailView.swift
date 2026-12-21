@@ -103,13 +103,28 @@ struct GameDetailView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        // The band behind the toolbar shows only once the page is scrolled, so the header runs up
-        // to the top of the window.
-        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 4 } action: { _, atTop in
-            model.detailAtTop = atTop
+        // The system's band behind the toolbar only switches on or off; ours fades in over the first
+        // 80 points of scrolling, so the header runs up to the top of the window at rest.
+        .onScrollGeometryChange(for: Double.self) { geometry in
+            min(1, max(0, Double(geometry.contentOffset.y + geometry.contentInsets.top) / 80))
+        } action: { _, opacity in
+            model.toolbarBandOpacity = opacity
         }
-        .scrollEdgeEffectHidden(model.detailAtTop, for: .top)
-        .toolbarBackgroundVisibility(model.detailAtTop ? .hidden : .automatic, for: .windowToolbar)
+        .scrollEdgeEffectHidden(true, for: .top)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(.bar)
+                .mask {
+                    LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7),
+                                           .init(color: .clear, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+                .frame(height: pane.safeAreaInsets.top + 14)
+                .offset(y: -pane.safeAreaInsets.top)
+                .opacity(model.toolbarBandOpacity)
+                .allowsHitTesting(false)
+        }
 
         .task(id: item.id) {
             // For checking the header while scrolling (CARTFORGE_SCROLL_TEST=1).
