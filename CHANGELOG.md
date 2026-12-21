@@ -2,6 +2,14 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
+## [Unreleased]
+
+### Added
+- The queue is grouped by console, with a count per group; fold groups away, build a whole group from its header's menu, or switch grouping off in View → *Group by Console* (⌃⌘G).
+
+### Fixed
+- The "on your 3DS" badge stayed accent-colored on the selected row and could not be seen.
+
 ## [0.4.1] - 2026-12-22
 
 ### Fixed

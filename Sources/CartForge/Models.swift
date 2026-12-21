@@ -320,6 +320,15 @@ final class AppModel {
         ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] {
         didSet { UserDefaults.standard.set(outputFolder, forKey: "outputFolder") }
     }
+    /// The sidebar shows the queue in a section per console.
+    var groupBySystem: Bool = UserDefaults.standard.object(forKey: "groupBySystem") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(groupBySystem, forKey: "groupBySystem") }
+    }
+    /// Consoles whose section is folded in the sidebar.
+    var collapsedSystems: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "collapsedSystems") ?? []) {
+        didSet { UserDefaults.standard.set(Array(collapsedSystems), forKey: "collapsedSystems") }
+    }
+
     /// Per system (GameSystem raw value): the settings new games start with.
     var systemDefaults: [String: SystemDefaults] = SystemDefaults.load() {
         didSet { SystemDefaults.save(systemDefaults) }

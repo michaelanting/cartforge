@@ -525,6 +525,16 @@
         }
       }
     },
+    "Bouw alle %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build All %lld"
+          }
+        }
+      }
+    },
     "Bouw alle ROMs in de lijst": {
       "localizations": {
         "en": {
@@ -1903,6 +1913,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grayscale"
+          }
+        }
+      }
+    },
+    "Groepeer per console": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group by Console"
           }
         }
       }

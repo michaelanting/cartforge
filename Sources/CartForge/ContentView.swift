@@ -76,31 +76,56 @@ struct ContentView: View {
 private struct Sidebar: View {
     @Bindable var model: AppModel
 
+    @ViewBuilder private func rows(_ games: [GameItem]) -> some View {
+        ForEach(games) { item in
+            GameRow(item: item, selected: model.selection == item.id)
+                .tag(item.id)
+                .contextMenu {
+                    Button("Bouw CIA") { model.build([item]) }
+                        .disabled(item.blocker != nil || item.isBusy)
+                    if case .done(let url) = item.status {
+                        Button("Toon in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                    }
+                    Button("Toon ROM in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([item.rom.url])
+                    }
+                    Divider()
+                    Button("Verwijder uit lijst", role: .destructive) { model.remove(item) }
+                        .disabled(item.isBusy)
+                }
+        }
+        .onDelete { offsets in
+            for item in offsets.map({ games[$0] }) { model.remove(item) }
+        }
+    }
+
     var body: some View {
         List(selection: $model.selection) {
-            if !model.items.isEmpty {
-                Section("Wachtrij") {
-                    ForEach(model.items) { item in
-                        GameRow(item: item)
-                            .tag(item.id)
-                            .contextMenu {
-                                Button("Bouw CIA") { model.build([item]) }
-                                    .disabled(item.blocker != nil || item.isBusy)
-                                if case .done(let url) = item.status {
-                                    Button("Toon in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-                                }
-                                Button("Toon ROM in Finder") {
-                                    NSWorkspace.shared.activateFileViewerSelecting([item.rom.url])
-                                }
-                                Divider()
-                                Button("Verwijder uit lijst", role: .destructive) { model.remove(item) }
-                                    .disabled(item.isBusy)
+            if model.groupBySystem {
+                ForEach(GameSystem.allCases) { system in
+                    let games = model.items.filter { $0.rom.system == system }
+                    if !games.isEmpty {
+                        Section(isExpanded: Binding(get: { !model.collapsedSystems.contains(system.rawValue) },
+                                                    set: { open in
+                                                        if open { model.collapsedSystems.remove(system.rawValue) }
+                                                        else { model.collapsedSystems.insert(system.rawValue) }
+                                                    })) {
+                            rows(games)
+                        } header: {
+                            HStack {
+                                Text(system.shortLabel)
+                                Spacer()
+                                Text("\(games.count)").monospacedDigit().foregroundStyle(.tertiary)
                             }
-                    }
-                    .onDelete { offsets in
-                        for item in offsets.map({ model.items[$0] }) { model.remove(item) }
+                            .contextMenu {
+                                Button("Bouw alle \(games.count)") { model.build(games) }
+                                    .disabled(model.isBuilding)
+                            }
+                        }
                     }
                 }
+            } else if !model.items.isEmpty {
+                Section("Wachtrij") { rows(model.items) }
             }
         }
         .overlay {
@@ -134,6 +159,10 @@ private struct Sidebar: View {
 
 private struct GameRow: View {
     let item: GameItem
+    let selected: Bool
+    /// A selected row in an active window has an accent background: colored badges turn white there.
+    @Environment(\.controlActiveState) private var activeState
+    private var onAccent: Bool { selected && activeState != .inactive }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -153,10 +182,10 @@ private struct GameRow: View {
             Spacer(minLength: 4)
             if let installed = AppModel.shared.installedIds, let id = item.uniqueId, installed.contains(id) {
                 Image(systemName: "checkmark.seal.fill")
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(onAccent ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
                     .help("Staat op je 3DS")
             }
-            StatusBadge(status: item.status, blocked: item.blocker != nil)
+            StatusBadge(status: item.status, blocked: item.blocker != nil, onSelection: onAccent)
         }
         .padding(.vertical, 2)
     }
@@ -165,15 +194,18 @@ private struct GameRow: View {
 struct StatusBadge: View {
     let status: GameItem.Status
     let blocked: Bool
+    var onSelection = false
+
+    private func color(_ color: Color) -> Color { onSelection ? .white : color }
 
     var body: some View {
         switch status {
         case .building, .uploading:
             ProgressView().controlSize(.small)
         case .done:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(color(.green))
         case .failed:
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(color(.orange))
         case .idle:
             if blocked {
                 Image(systemName: "exclamationmark.circle").foregroundStyle(.secondary)

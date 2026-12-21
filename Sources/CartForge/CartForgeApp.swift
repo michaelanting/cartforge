@@ -37,6 +37,9 @@ struct CartForgeApp: App {
                     .disabled(model.sdAccess == nil)
             }
             CommandGroup(after: .sidebar) {
+                Toggle("Groepeer per console", isOn: Binding(get: { model.groupBySystem },
+                                                             set: { model.groupBySystem = $0 }))
+                    .keyboardShortcut("g", modifiers: [.command, .control])
                 Button(model.showsLog ? "Verberg log" : "Toon log") { model.showsLog.toggle() }
                     .keyboardShortcut("l", modifiers: [.command, .option])
             }
