@@ -4,12 +4,17 @@ import Foundation
 /// Paths are SD paths starting with "/", e.g. "/cias/game.cia".
 public protocol SdAccess: Sendable {
     var label: String { get }
-    func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void) async throws
+    func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void,
+             progress: (@Sendable (Double) -> Void)?) async throws
     func list(_ folder: String) async throws -> [String]
     func get(_ sdPath: String) async throws -> [UInt8]
 }
 
 extension SdAccess {
+    public func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void) async throws {
+        try await put(local, at: sdPath, log: log, progress: nil)
+    }
+
     public func put(_ data: [UInt8], at sdPath: String, log: @escaping @Sendable (String) -> Void) async throws {
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try writeFile(data, to: temp)
@@ -26,12 +31,24 @@ public struct SdCardAccess: SdAccess {
 
     private func url(_ sdPath: String) -> URL { root.appendingPathComponent(String(sdPath.drop { $0 == "/" })) }
 
-    public func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void) async throws {
+    public func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void,
+                    progress: (@Sendable (Double) -> Void)?) async throws {
         let target = url(sdPath)
         log("Kopiëren naar \(label): \(sdPath)…")
         try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
         if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
-        try FileManager.default.copyItem(at: local, to: target)
+        // In blocks of 4 MB, so large DS ROMs show progress.
+        let size = (try? FileManager.default.attributesOfItem(atPath: local.path)[.size] as? Int) ?? 0
+        FileManager.default.createFile(atPath: target.path, contents: nil)
+        let input = try FileHandle(forReadingFrom: local), output = try FileHandle(forWritingTo: target)
+        defer { try? input.close(); try? output.close() }
+        var done = 0
+        while let chunk = try input.read(upToCount: 4 << 20), !chunk.isEmpty {
+            try output.write(contentsOf: chunk)
+            done += chunk.count
+            if size > 0 { progress?(Double(done) / Double(size)) }
+            await Task.yield()
+        }
         log("Gekopieerd: \(sdPath)")
     }
 
@@ -55,8 +72,9 @@ public struct FtpAccess: SdAccess {
     public init(target: FtpUpload.Target) { self.target = target }
     public var label: String { "3DS (\(target.host))" }
 
-    public func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void) async throws {
-        try await FtpUpload.upload(local, to: sdPath, target: target, log: log)
+    public func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void,
+                    progress: (@Sendable (Double) -> Void)?) async throws {
+        try await FtpUpload.upload(local, to: sdPath, target: target, log: log, progress: progress)
     }
 
     public func list(_ folder: String) async throws -> [String] {

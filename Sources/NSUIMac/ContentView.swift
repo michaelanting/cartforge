@@ -34,7 +34,7 @@ struct ContentView: View {
                 QrInstallSheet(state: qr.state, title: qr.title) { model.closeQrInstall() }
             }
         }
-        .alert("Niet alles kon worden geopend", isPresented: Binding(
+        .alert("Niet alles is toegevoegd", isPresented: Binding(
             get: { model.alert != nil }, set: { if !$0 { model.alert = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

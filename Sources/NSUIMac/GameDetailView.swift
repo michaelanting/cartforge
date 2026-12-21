@@ -29,11 +29,23 @@ struct GameDetailView: View {
             case .nds: NdsOptionsSection(item: item, model: model)
             }
 
+            Section {
+                LabeledContent {
+                    Button("Bewaar als standaard") {
+                        model.systemDefaults[item.rom.system.rawValue] = item.settingsAsDefaults
+                    }
+                } label: {
+                    Text("Standaard voor \(item.rom.system.shortLabel)")
+                    Text("Nieuwe games van dit systeem beginnen met deze banner- en beeldinstellingen")
+                }
+            }
+
             SaveSection(item: item, model: model)
 
             Section("Geavanceerd") {
                 if item.rom.system != .nds {
-                    ArtRow(title: "IPS-patch", detail: "op de ROM vóór het injecteren", url: $item.ipsPatch, kinds: ["ips"])
+                    ArtRow(title: "Patch", detail: "IPS, BPS of UPS, op de ROM vóór het injecteren", url: $item.ipsPatch,
+                           kinds: RomPatch.fileExtensions)
                 }
                 LabeledContent("Unique ID") {
                     HStack(spacing: 8) {
@@ -625,6 +637,19 @@ struct ActionBar: View {
     }
 
     @ViewBuilder private var status: some View {
+        if let fraction = item.transferProgress {
+            HStack(spacing: 8) {
+                ProgressView(value: fraction).frame(width: 110)
+                Text("\(Int(fraction * 100))%").monospacedDigit()
+                Text(item.romUpload == .busy ? "ROM naar SD" : "Uploaden").lineLimit(1)
+            }
+            .foregroundStyle(.secondary)
+        } else {
+            statusText
+        }
+    }
+
+    @ViewBuilder private var statusText: some View {
         switch item.status {
         case .building, .uploading:
             HStack(spacing: 8) {

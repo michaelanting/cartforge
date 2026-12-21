@@ -1,0 +1,137 @@
+name: Release
+
+# Builds the app, packs it into a DMG and, for a v* tag, publishes a GitHub release.
+# The package needs the macOS 27 SDK: set the repository variable MACOS_RUNNER to a runner label
+# (hosted image or self-hosted) that has an Xcode with it. The newest Xcode on the runner is used.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version for the app and DMG name (empty: the default in bundle-app.sh)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
+    timeout-minutes: 60
+    env:
+      HAS_SIGNING_CERT: ${{ secrets.DEVELOPER_ID_CERT_P12 != '' && secrets.DEVELOPER_ID_CERT_PASSWORD != '' }}
+      HAS_NOTARY_KEY: ${{ secrets.NOTARY_KEY_ID != '' && secrets.NOTARY_ISSUER_ID != '' && secrets.NOTARY_KEY_P8 != '' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Select the newest Xcode
+        run: |
+          best=""; best_version="0"
+          for app in /Applications/Xcode*.app; do
+            [ -d "$app/Contents/Developer" ] || continue
+            [ -L "$app" ] && continue
+            version="$(defaults read "$app/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo 0)"
+            if [ "$(printf '%s\n%s\n' "$best_version" "$version" | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)" = "$version" ]; then
+              best="$app"; best_version="$version"
+            fi
+          done
+          [ -n "$best" ] || { echo "No Xcode found in /Applications" >&2; exit 1; }
+          echo "Using $best (Xcode $best_version)"
+          sudo xcode-select -s "$best/Contents/Developer"
+          echo "DEVELOPER_DIR=$best/Contents/Developer" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun --show-sdk-version
+
+      - name: Determine version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version="$INPUT_VERSION"
+          fi
+          if [ -n "$version" ]; then
+            echo "VERSION=$version" >> "$GITHUB_ENV"
+            echo "Version: $version"
+          else
+            echo "Version: default from scripts/bundle-app.sh"
+          fi
+
+      - name: Fetch tools
+        run: scripts/fetch-tools.sh
+
+      - name: Build the app
+        run: scripts/bundle-app.sh
+
+      - name: Import the Developer ID certificate
+        if: env.HAS_SIGNING_CERT == 'true'
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+          printf '%s' "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -f pkcs12 -k "$KEYCHAIN" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          # Put the temporary keychain first in the search list, keeping the existing ones.
+          existing="$(security list-keychains -d user | tr -d '"' | xargs)"
+          security list-keychains -d user -s "$KEYCHAIN" $existing
+          identity="$(security find-identity -v -p codesigning "$KEYCHAIN" \
+            | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"')"
+          [ -n "$identity" ] || { echo "No Developer ID Application identity in the certificate" >&2; exit 1; }
+          echo "Signing identity: $identity"
+          echo "DEVELOPER_ID_APPLICATION=$identity" >> "$GITHUB_ENV"
+          echo "SIGNING_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Prepare the notarization key
+        if: env.HAS_NOTARY_KEY == 'true'
+        env:
+          KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+          KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+        run: |
+          key_path="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"
+          printf '%s' "$KEY_P8" | base64 --decode > "$key_path"
+          chmod 600 "$key_path"
+          {
+            echo "NOTARY_KEY_ID=$KEY_ID"
+            echo "NOTARY_ISSUER_ID=$ISSUER_ID"
+            echo "NOTARY_KEY_PATH=$key_path"
+          } >> "$GITHUB_ENV"
+
+      - name: Build the DMG
+        run: scripts/make-dmg.sh
+
+      - name: Upload the DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: NSUI-for-Mac-dmg
+          path: dist/NSUI-for-Mac-*.dmg
+          if-no-files-found: error
+
+      - name: Publish the GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/NSUI-for-Mac-*.dmg
+          prerelease: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+
+      - name: Clean up signing material
+        if: always()
+        run: |
+          if [ -n "${SIGNING_KEYCHAIN:-}" ]; then
+            security delete-keychain "$SIGNING_KEYCHAIN" || true
+          fi
+          rm -f "$RUNNER_TEMP"/cert.p12 "$RUNNER_TEMP"/AuthKey_*.p8

@@ -26,7 +26,7 @@ public struct BuildJob: Sendable {
     // NDS: where the ROM sits on the SD card, e.g. sd:/roms/nds/game.nds.
     public var ndsSdPath: String = ""
     // All systems
-    /// IPS patch applied to the ROM before it is injected (GB/GBC and GBA).
+    /// IPS, BPS or UPS patch applied to the ROM before it is injected (GB/GBC and GBA).
     public var ipsPatch: URL?
     /// WAV or OGG played with the banner; the system's default when nil.
     public var bannerSound: URL?
@@ -245,12 +245,12 @@ public enum Builder {
                                   exheader: exheader, exefs: exefs, romFs: try RomFs.build(files))
     }
 
-    /// The ROM with the job's IPS patch applied.
+    /// The ROM with the job's patch (IPS, BPS or UPS) applied.
     private static func loadRom(_ job: BuildJob, log: (String) -> Void) throws -> [UInt8] {
         let rom = try readFile(job.rom.url)
         guard let patch = job.ipsPatch else { return rom }
-        log("IPS-patch toepassen: \(patch.lastPathComponent)")
-        return try Ips.apply(readFile(patch), to: rom)
+        log("Patch toepassen: \(patch.lastPathComponent)")
+        return try RomPatch.apply(readFile(patch), to: rom)
     }
 
     private static func wrapCxi(_ cxi: [UInt8], in folder: URL, log: (String) -> Void) async throws {

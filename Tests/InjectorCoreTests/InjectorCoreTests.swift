@@ -370,3 +370,61 @@ struct NameAndFolderTests {
         #expect(IdRegistry.key(for: info(a)) == IdRegistry.key(for: info(b)))
     }
 }
+
+struct PatchFormatTests {
+    private func number(_ value: Int) -> [UInt8] {
+        var data = value, out: [UInt8] = []
+        while true {
+            let x = UInt8(data & 0x7F)
+            data >>= 7
+            if data == 0 { out.append(0x80 | x); return out }
+            out.append(x)
+            data -= 1
+        }
+    }
+
+    private func footer(_ body: [UInt8], _ source: [UInt8], _ target: [UInt8]) -> [UInt8] {
+        var crcs = [UInt8](repeating: 0, count: 8)
+        crcs.put32(Crc32.of(source), at: 0)
+        crcs.put32(Crc32.of(target), at: 4)
+        var patch = body + crcs
+        var own = [UInt8](repeating: 0, count: 4)
+        own.put32(Crc32.of(patch), at: 0)
+        patch += own
+        return patch
+    }
+
+    @Test func appliesBps() throws {
+        let source: [UInt8] = Array("Hello, Game Boy!".utf8)
+        let target: [UInt8] = Array("Hello, Pokemon!!".utf8)
+        // SourceRead 7 bytes, then TargetRead the remaining 9.
+        var body = Array("BPS1".utf8) + number(source.count) + number(target.count) + number(0)
+        body += number(((7 - 1) << 2) | 0)
+        body += number(((9 - 1) << 2) | 1) + Array(target[7...])
+        let patch = footer(body, source, target)
+        #expect(try RomPatch.apply(patch, to: source) == target)
+        #expect(throws: InjectorError.self) { try RomPatch.apply(patch, to: Array("Other ROM here!!".utf8)) }
+    }
+
+    @Test func appliesUps() throws {
+        let source: [UInt8] = [1, 2, 3, 4, 5, 6, 7, 8]
+        let target: [UInt8] = [1, 2, 9, 4, 5, 6, 7, 8]
+        var body = Array("UPS1".utf8) + number(source.count) + number(target.count)
+        body += number(2) + [3 ^ 9, 0]  // skip 2, XOR one byte, terminator
+        let patch = footer(body, source, target)
+        #expect(try RomPatch.apply(patch, to: source) == target)
+    }
+}
+
+struct NetworkParsingTests {
+    @Test func readsCurlProgress() {
+        let seen = Box()
+        let parser = ProgressParser { seen.value = $0 }
+        parser.feed(Data("\r##########                    12.5%\r###########################  45,0%".utf8))
+        parser.feed(Data("\ncurl: (7) Failed to connect to 192.168.1.9 port 5000\n".utf8))
+        #expect(abs(seen.value - 0.45) < 0.0001)
+        #expect(parser.errorText == "curl: (7) Failed to connect to 192.168.1.9 port 5000")
+    }
+
+    final class Box: @unchecked Sendable { var value = 0.0 }
+}

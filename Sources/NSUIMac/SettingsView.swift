@@ -15,6 +15,8 @@ final class SettingsModel {
     var ftpStatus: String?
     var ftpOk = false
     var checkingFtp = false
+    var searching = false
+    var found: [Discovery.Found]?
     var bannerImported: [GameSystem: Bool] = [:]
     var packBusy = false
     var packStatus: String?
@@ -69,6 +71,7 @@ struct SettingsView: View {
     var body: some View {
         TabView {
             Tab("Templates", systemImage: "shippingbox") { TemplatesPane() }
+            Tab("Standaarden", systemImage: "slider.horizontal.3") { DefaultsPane(model: AppModel.shared) }
             Tab("3DS-verbinding", systemImage: "wifi") { ConnectionPane(model: AppModel.shared) }
             Tab("Nintendo DS", systemImage: "rectangle.split.1x2") { DsPane() }
         }
@@ -173,11 +176,43 @@ private struct ConnectionPane: View {
                         }
                     }
                     .disabled(!model.ftpConfigured || state.checkingFtp)
+                    Button("Zoek mijn 3DS") {
+                        state.searching = true
+                        state.found = nil
+                        Task {
+                            let found = await Discovery.findFtpd()
+                            state.found = found
+                            state.searching = false
+                            if found.count == 1 { model.ftpHost = found[0].host }
+                        }
+                    }
+                    .disabled(state.searching)
+                    .help("Zoekt in je netwerk naar een 3DS met ftpd open")
+                    if state.searching { ProgressView().controlSize(.small) }
                     if state.checkingFtp { ProgressView().controlSize(.small) }
                     if let status = state.ftpStatus {
                         Label(status, systemImage: state.ftpOk ? "checkmark.circle.fill" : "xmark.octagon.fill")
                             .foregroundStyle(state.ftpOk ? .green : .red)
                             .lineLimit(2)
+                    }
+                }
+                if let found = state.found {
+                    if found.isEmpty {
+                        Label("Geen 3DS met ftpd gevonden. Staat ftpd open en zit je 3DS op hetzelfde wifi?",
+                              systemImage: "magnifyingglass").foregroundStyle(.secondary)
+                    } else {
+                        ForEach(found, id: \.self) { result in
+                            HStack {
+                                Label(result.host, systemImage: "gamecontroller").font(.body.monospaced())
+                                Text(result.greeting).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Spacer()
+                                if model.ftpHost == result.host {
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                                } else {
+                                    Button("Gebruik") { model.ftpHost = result.host }
+                                }
+                            }
+                        }
                     }
                 }
             } header: {
@@ -309,5 +344,72 @@ private struct BannerDonorRow: View {
             Text(system.label)
             Text(imported ? "Eigen 3D-model geïmporteerd" : "Geen 3D-model")
         }
+    }
+}
+
+/// The settings new games start with, per system.
+private struct DefaultsPane: View {
+    @Bindable var model: AppModel
+
+    private func binding<T>(_ system: GameSystem, _ path: WritableKeyPath<SystemDefaults, T>) -> Binding<T> {
+        Binding(get: { (model.systemDefaults[system.rawValue] ?? SystemDefaults())[keyPath: path] },
+                set: {
+                    var defaults = model.systemDefaults[system.rawValue] ?? SystemDefaults()
+                    defaults[keyPath: path] = $0
+                    model.systemDefaults[system.rawValue] = defaults
+                })
+    }
+
+    private func stylePicker(_ system: GameSystem) -> some View {
+        Picker("Banner", selection: binding(system, \.bannerStyle)) {
+            Text("Automatisch").tag(String?.none)
+            ForEach(BannerStyle.allCases) { Text($0.label).tag(String?.some($0.rawValue)) }
+        }
+    }
+
+    var body: some View {
+        Form {
+            Section("Game Boy / Color") {
+                stylePicker(.gb)
+                Picker("Kleurpalet", selection: binding(.gb, \.gbPalette)) {
+                    Text("Zoals donor").tag(String?.none)
+                    ForEach(GbPalette.presets) { Text($0.name).tag(String?.some($0.id)) }
+                }
+                Picker("Scherm", selection: binding(.gb, \.gbDarkFilter)) {
+                    Text("Zoals donor").tag(Bool?.none)
+                    Text("Gedimd (officieel)").tag(Bool?.some(true))
+                    Text("Helder").tag(Bool?.some(false))
+                }
+                Picker("Bewegingsonscherpte", selection: binding(.gb, \.gbMotionBlur)) {
+                    Text("Zoals donor").tag(Bool?.none)
+                    Text("Aan").tag(Bool?.some(true))
+                    Text("Uit").tag(Bool?.some(false))
+                }
+            }
+            Section("Game Boy Advance") {
+                stylePicker(.gba)
+                Picker("Scherm", selection: binding(.gba, \.gbaScreen)) {
+                    Text("Automatisch").tag(String?.none)
+                    ForEach(GbaScreen.allCases) { Text($0.label).tag(String?.some($0.rawValue)) }
+                }
+                LabeledContent("Ghosting") {
+                    HStack {
+                        Slider(value: Binding(get: { binding(.gba, \.gbaGhosting).wrappedValue ?? 128 },
+                                              set: { binding(.gba, \.gbaGhosting).wrappedValue = $0.rounded() }),
+                               in: 0...255)
+                        Text("\(Int(binding(.gba, \.gbaGhosting).wrappedValue ?? 128))").monospacedDigit().frame(width: 32)
+                    }
+                }
+            }
+            Section("Nintendo DS") {
+                stylePicker(.nds)
+            }
+            Section {
+                Button("Alles terug naar automatisch", role: .destructive) { model.systemDefaults = [:] }
+            } footer: {
+                Text("Geldt voor games die je hierna toevoegt. Bij een game kun je ook kiezen voor \"Bewaar als standaard\".")
+            }
+        }
+        .formStyle(.grouped)
     }
 }

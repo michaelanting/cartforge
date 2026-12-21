@@ -74,3 +74,47 @@ the [DS Game Forwarder pack](https://github.com/RocketRobz/NTR_Forwarder/release
 
 The CIA, NCCH, RomFS and AGB_FIRM code is a Swift port of
 [ciaGoober](https://github.com/fosterbarnes/ciaGoober) (MIT). See THIRD_PARTY.md.
+
+## Releases
+
+Push a version tag to build a release:
+
+```bash
+git tag v0.3.0 && git push origin v0.3.0
+```
+
+`.github/workflows/release.yml` then fetches the tools, builds the app with version `0.3.0`, packs
+`NSUI-for-Mac-0.3.0.dmg` and publishes it as a GitHub release with generated notes. It can also be
+started by hand (Actions → Release → Run workflow); that only uploads the DMG as a workflow artifact.
+
+The app needs the macOS 27 SDK. If GitHub's `macos-latest` image lacks it, set the repository
+variable `MACOS_RUNNER` to a runner label that has it (for example a self-hosted Mac). The newest
+Xcode in `/Applications` is used.
+
+Signing and notarization are optional and enabled by these repository secrets:
+
+| Secret | Contents |
+|---|---|
+| `DEVELOPER_ID_CERT_P12` | Your "Developer ID Application" certificate and private key, exported from Keychain Access as `.p12`, base64-encoded: `base64 -i cert.p12 \| pbcopy` |
+| `DEVELOPER_ID_CERT_PASSWORD` | The password of that `.p12` |
+| `NOTARY_KEY_ID` | Key ID of an App Store Connect API key (Users and Access → Integrations) |
+| `NOTARY_ISSUER_ID` | Issuer ID shown above that key list |
+| `NOTARY_KEY_P8` | The downloaded `AuthKey_<id>.p8`, base64-encoded: `base64 -i AuthKey_XXXX.p8 \| pbcopy` |
+
+With the certificate the tools, the app and the DMG are signed with the hardened runtime; with the
+API key as well the DMG is notarized and stapled. Without them the app keeps its ad-hoc signature:
+Gatekeeper will warn on first launch, so right-click the app → Open (or allow it in System
+Settings → Privacy & Security).
+
+Locally, after `scripts/bundle-app.sh`:
+
+```bash
+scripts/make-dmg.sh    # → dist/NSUI-for-Mac-<version>.dmg (ad-hoc, not notarized)
+
+# Signed and notarized, with a profile from `xcrun notarytool store-credentials`:
+DEVELOPER_ID_APPLICATION="Developer ID Application: Name (TEAMID)" \
+  NOTARY_KEYCHAIN_PROFILE=nsui scripts/make-dmg.sh
+```
+
+`VERSION` overrides the version in the DMG name; `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` and
+`NOTARY_KEY_PATH` can be used instead of a keychain profile.

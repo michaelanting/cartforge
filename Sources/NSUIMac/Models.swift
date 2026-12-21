@@ -109,6 +109,8 @@ final class GameItem: Identifiable {
     var lookupDone = false
 
     var status: Status = .idle
+    /// Upload or copy progress (0...1) while a file goes to the 3DS, else nil.
+    var transferProgress: Double?
     var log: [String] = []
     var iconPreview: NSImage?
     var bannerPreview: NSImage?
@@ -316,6 +318,10 @@ final class AppModel {
         ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] {
         didSet { UserDefaults.standard.set(outputFolder, forKey: "outputFolder") }
     }
+    /// Per system (GameSystem raw value): the settings new games start with.
+    var systemDefaults: [String: SystemDefaults] = SystemDefaults.load() {
+        didSet { SystemDefaults.save(systemDefaults) }
+    }
     var ftpHost: String = UserDefaults.standard.string(forKey: "ftpHost") ?? "" {
         didSet { UserDefaults.standard.set(ftpHost, forKey: "ftpHost") }
     }
@@ -365,16 +371,28 @@ final class AppModel {
 
     private static func storedURL(_ key: String) -> URL? { UserDefaults.standard.url(forKey: key) }
 
+    /// Adds ROMs; folders are searched (also subfolders). The same game is added only once, also
+    /// under another file name (same contents).
     func add(_ urls: [URL]) {
         var errors: [String] = []
+        var duplicates: [String] = []
         var last: GameItem?
-        for url in urls {
+        var keys = Set(items.map { IdRegistry.key(for: $0.rom) })
+        for url in Self.romFiles(in: urls) {
             if let existing = items.first(where: { $0.rom.url == url }) {
                 last = existing
                 continue
             }
             do {
-                let item = GameItem(rom: try RomInfo.read(url))
+                let info = try RomInfo.read(url)
+                let key = IdRegistry.key(for: info)
+                guard !keys.contains(key) else {
+                    duplicates.append(url.lastPathComponent)
+                    continue
+                }
+                keys.insert(key)
+                let item = GameItem(rom: info)
+                if let defaults = systemDefaults[info.system.rawValue] { item.applyDefaults(defaults) }
                 items.append(item)
                 last = item
             } catch {
@@ -382,8 +400,31 @@ final class AppModel {
             }
         }
         if let last { selection = last.id }
-        if !errors.isEmpty { alert = errors.joined(separator: "\n") }
+        var messages = errors
+        if !duplicates.isEmpty {
+            messages.append("Al in de lijst (zelfde game): " + duplicates.joined(separator: ", "))
+        }
+        if !messages.isEmpty { alert = messages.joined(separator: "\n") }
         QueueStore.save(self)
+    }
+
+    /// The ROM files among `urls`, with folders searched recursively, sorted by name.
+    static func romFiles(in urls: [URL]) -> [URL] {
+        var files: [URL] = []
+        for url in urls {
+            var isFolder: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else { continue }
+            if isFolder.boolValue {
+                let found = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil,
+                                                           options: [.skipsHiddenFiles, .skipsPackageDescendants])?
+                    .compactMap { $0 as? URL }
+                    .filter { GameSystem.from(fileExtension: $0.pathExtension) != nil } ?? []
+                files += found.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+            } else {
+                files.append(url)
+            }
+        }
+        return files
     }
 
     func remove(_ item: GameItem) {
@@ -422,6 +463,7 @@ final class AppModel {
         item.status = .building
         item.log = []
         let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
+        let progress: @Sendable (Double) -> Void = { value in Task { @MainActor in item.transferProgress = value } }
         do {
             let cia = try await Builder.build(job, log: log)
             item.status = .uploading
@@ -447,10 +489,12 @@ final class AppModel {
                     break
                 }
                 let folder = ciaFolderOnSd.hasSuffix("/") ? ciaFolderOnSd : ciaFolderOnSd + "/"
-                try await access.put(cia, at: folder + cia.lastPathComponent, log: log)
+                try await access.put(cia, at: folder + cia.lastPathComponent, log: log, progress: progress)
                 if item.rom.system == .nds && uploadNdsRom {
-                    try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: job.ndsSdPath), log: log)
+                    try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: job.ndsSdPath), log: log,
+                                         progress: progress)
                 }
+                item.transferProgress = nil
             case .fbi:
                 if item.rom.system == .nds && uploadNdsRom {
                     if sdCardMounted, let root = sdCardRoot {
@@ -467,6 +511,7 @@ final class AppModel {
             item.log.append("Fout: \(error.localizedDescription)")
             item.status = .failed(error.localizedDescription)
         }
+        item.transferProgress = nil
     }
 
     /// The item's CIA on disk: from the last build, also when the install step after it failed.
@@ -504,11 +549,14 @@ final class AppModel {
         let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
         Task {
             do {
-                try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: item.ndsSdPath), log: log)
+                let progress: @Sendable (Double) -> Void = { value in Task { @MainActor in item.transferProgress = value } }
+                try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: item.ndsSdPath), log: log,
+                                     progress: progress)
                 item.romUpload = .done(access.label)
             } catch {
                 item.romUpload = .failed(error.localizedDescription)
             }
+            item.transferProgress = nil
         }
     }
 
@@ -606,8 +654,9 @@ final class AppModel {
 
     func openRoms() {
         let panel = NSOpenPanel()
-        panel.message = "Kies een of meer ROMs"
+        panel.message = "Kies ROMs of een map met ROMs"
         panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = true
         panel.allowedContentTypes = ["gb", "gbc", "gba", "nds"].compactMap { UTType(filenameExtension: $0) }
         panel.allowsOtherFileTypes = true
         if panel.runModal() == .OK { add(panel.urls) }

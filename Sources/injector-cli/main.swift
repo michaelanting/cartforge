@@ -167,6 +167,11 @@ func run() async throws {
         }
         try await ForwarderPack.install(to: access) { print($0) }
 
+    case "find-3ds":
+        let found = await Discovery.findFtpd()
+        if found.isEmpty { print("Geen 3DS met ftpd gevonden.") }
+        for result in found { print("\(result.host)  \(result.greeting)") }
+
     case "verify":
         guard args.count >= 2 else { fail(usage) }
         let report = try CiaVerifier.verify(URL(fileURLWithPath: args[1]))

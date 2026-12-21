@@ -14,7 +14,8 @@ public enum FtpUpload {
 
     /// Uploads `file` to `remotePath` (e.g. "/cias/game.cia"), creating folders as needed.
     public static func upload(_ file: URL, to remotePath: String, target: Target,
-                              log: @escaping @Sendable (String) -> Void) async throws {
+                              log: @escaping @Sendable (String) -> Void,
+                              progress: (@Sendable (Double) -> Void)? = nil) async throws {
         let host = target.host.trimmingCharacters(in: .whitespaces)
         guard !host.isEmpty, host.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == ":" })
         else { throw InjectorError("Ongeldig 3DS-adres: \(target.host)") }
@@ -28,13 +29,18 @@ public enum FtpUpload {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
-            process.arguments = ["--silent", "--show-error", "--ftp-create-dirs", "--connect-timeout", "8",
+            // --progress-bar writes "###   42.0%" updates to stderr; errors still come with --show-error.
+            process.arguments = ["--progress-bar", "--show-error", "--ftp-create-dirs", "--connect-timeout", "8",
                                  "--user", "anonymous:", "-T", file.path, url]
             let pipe = Pipe()
             process.standardError = pipe
             process.standardOutput = FileHandle.nullDevice
+            let stderr = ProgressParser(report: progress)
+            pipe.fileHandleForReading.readabilityHandler = { stderr.feed($0.availableData) }
             process.terminationHandler = { process in
-                let error = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+                pipe.fileHandleForReading.readabilityHandler = nil
+                stderr.feed(pipe.fileHandleForReading.readDataToEndOfFile())
+                let error = stderr.errorText
                 if process.terminationStatus == 0 {
                     continuation.resume()
                 } else {
@@ -79,5 +85,36 @@ extension FtpUpload {
             }
             do { try process.run() } catch { continuation.resume(returning: error.localizedDescription) }
         }
+    }
+}
+
+/// Reads curl's --progress-bar output: reports the last percentage and keeps the other text
+/// (error messages) for the caller.
+final class ProgressParser: @unchecked Sendable {
+    private let report: (@Sendable (Double) -> Void)?
+    private var text = ""
+    private let lock = NSLock()
+
+    init(report: (@Sendable (Double) -> Void)?) { self.report = report }
+
+    func feed(_ data: Data) {
+        guard !data.isEmpty else { return }
+        let chunk = String(decoding: data, as: UTF8.self)
+        lock.lock()
+        text += chunk
+        lock.unlock()
+        let percentages = chunk.matches(of: #/(\d{1,3}(?:[.,]\d)?)%/#).compactMap {
+            Double($0.output.1.replacingOccurrences(of: ",", with: "."))
+        }
+        if let last = percentages.last { report?(min(1, last / 100)) }
+    }
+
+    /// Everything but the progress bar: lines without "#" and "%".
+    var errorText: String {
+        lock.lock()
+        defer { lock.unlock() }
+        return text.components(separatedBy: CharacterSet(charactersIn: "\r\n"))
+            .filter { !$0.contains("#") && !$0.contains("%") && !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .joined(separator: "\n")
     }
 }
