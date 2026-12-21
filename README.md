@@ -36,7 +36,7 @@ New Super Ultimate Injector (NSUI). It shares no code with NSUI.
 
 ## Build
 
-Needs macOS 26+ and the Command Line Tools; Xcode is used when installed (it also compiles the
+Needs macOS 27+ and the Command Line Tools; Xcode is used when installed (it also compiles the
 Liquid Glass app icon).
 
 ```bash

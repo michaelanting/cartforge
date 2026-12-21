@@ -29,7 +29,7 @@ cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$APP/Contents/Resources/" 2>/dev/null
 # use the prebuilt .icns.
 if xcrun --find actool >/dev/null 2>&1; then
   xcrun actool "$ROOT/Resources/AppIcon.icon" --compile "$APP/Contents/Resources" --platform macosx \
-    --minimum-deployment-target 26.0 --app-icon AppIcon \
+    --minimum-deployment-target 27.0 --app-icon AppIcon \
     --output-partial-info-plist "$ROOT/.build/icon-info.plist" >/dev/null
 else
   cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
@@ -47,7 +47,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$VERSION</string>
-  <key>LSMinimumSystemVersion</key><string>26.0</string>
+  <key>LSMinimumSystemVersion</key><string>27.0</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleIconName</key><string>AppIcon</string>
   <key>NSHighResolutionCapable</key><true/>
