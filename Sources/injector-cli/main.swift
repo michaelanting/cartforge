@@ -155,6 +155,18 @@ func run() async throws {
         let port = value(after: "--port", in: args).flatMap(UInt16.init) ?? 5000
         try await FbiInstall.install(files, host: host, port: port) { print($0) }
 
+    case "forwarder-pack":
+        // injector forwarder-pack <sd-root-folder>  |  forwarder-pack --host 192.168.1.42 [--port 5000]
+        let access: SdAccess
+        if let host = value(after: "--host", in: args) {
+            access = FtpAccess(target: FtpUpload.Target(host: host, port: value(after: "--port", in: args).flatMap(Int.init) ?? 5000))
+        } else if args.count >= 2 {
+            access = SdCardAccess(root: URL(fileURLWithPath: args[1], isDirectory: true))
+        } else {
+            fail("injector forwarder-pack <sd-root> | --host <3DS-IP>")
+        }
+        try await ForwarderPack.install(to: access) { print($0) }
+
     case "verify":
         guard args.count >= 2 else { fail(usage) }
         let report = try CiaVerifier.verify(URL(fileURLWithPath: args[1]))

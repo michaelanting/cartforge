@@ -465,12 +465,22 @@ private struct NdsOptionsSection: View {
                 Text("ROM op SD-kaart")
                 Text("De forwarder start de game vanaf dit pad")
             }
-            if model.afterBuild != .nothing && model.uploadNdsRom {
-                Label("De .nds wordt na het bouwen naar dit pad geüpload", systemImage: "arrow.up.circle")
-                    .foregroundStyle(.secondary)
-            } else {
-                Label("Zet de .nds zelf op dit pad, of stel ftpd in bij Instellingen", systemImage: "info.circle")
-                    .foregroundStyle(.secondary)
+            LabeledContent {
+                HStack {
+                    switch item.romUpload {
+                    case .idle: EmptyView()
+                    case .busy: ProgressView().controlSize(.small)
+                    case .done(let target):
+                        Label("Op \(target)", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    case .failed(let message):
+                        Label(message, systemImage: "xmark.octagon.fill").foregroundStyle(.red).lineLimit(2)
+                    }
+                    Button("Zet ROM op SD") { model.putNdsRom(item) }
+                        .disabled(item.romUpload == .busy)
+                }
+            } label: {
+                Text("ROM op de SD-kaart")
+                Text(model.sdAccess.map { "Via \($0.label)" } ?? "Start ftpd of koppel de SD-kaart")
             }
         } header: {
             Text("Nintendo DS-forwarder")

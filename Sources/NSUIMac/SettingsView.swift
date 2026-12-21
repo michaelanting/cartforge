@@ -16,6 +16,30 @@ final class SettingsModel {
     var ftpOk = false
     var checkingFtp = false
     var bannerImported: [GameSystem: Bool] = [:]
+    var packBusy = false
+    var packStatus: String?
+    var packOk = false
+
+    func installPack(_ model: AppModel) {
+        guard let access = model.sdAccess else {
+            packStatus = "Start ftpd op je 3DS en vul het IP-adres in (tab 3DS-verbinding), of koppel de SD-kaart."
+            packOk = false
+            return
+        }
+        packBusy = true
+        packStatus = "Bezig…"
+        let log: @Sendable (String) -> Void = { line in Task { @MainActor in SettingsModel.shared.packStatus = line } }
+        Task {
+            do {
+                try await ForwarderPack.install(to: access, log: log)
+                packOk = true
+            } catch {
+                packStatus = error.localizedDescription
+                packOk = false
+            }
+            packBusy = false
+        }
+    }
 
     func refresh() {
         gbaInstalled = GbaTemplate.isInstalled()
@@ -200,16 +224,20 @@ private struct ConnectionPane: View {
 }
 
 private struct DsPane: View {
+    @Bindable private var state = SettingsModel.shared
+
     var body: some View {
         Form {
             Section {
                 VStack(alignment: .leading, spacing: 10) {
                     step(1, "Installeer bootstrap.cia met FBI.")
-                    step(2, "Pak de DS Game Forwarder pack uit op de root van je SD-kaart.")
+                    step(2, "Zet de DS Game Forwarder pack op de SD-kaart (knop hieronder, via ftpd of kaartlezer).")
                     step(3, "Zet elke .nds op het SD-pad dat je in de app invult, of laat de app hem uploaden.")
                 }
                 .padding(.vertical, 4)
                 HStack {
+                    Button("Zet Forwarder pack op SD") { state.installPack(AppModel.shared) }
+                        .disabled(state.packBusy)
                     Button("Installeer bootstrap.cia (QR-code)") {
                         if let url = try? Tools.directory().appendingPathComponent("nds/bootstrap.cia") {
                             AppModel.shared.showQr([url], title: "bootstrap.cia")
@@ -225,6 +253,12 @@ private struct DsPane: View {
                     }
                     Link("DS Game Forwarder pack",
                          destination: URL(string: "https://github.com/RocketRobz/NTR_Forwarder/releases")!)
+                }
+                if let status = state.packStatus {
+                    HStack {
+                        if state.packBusy { ProgressView().controlSize(.small) }
+                        Text(status).font(.callout).foregroundStyle(state.packOk ? .green : .secondary).lineLimit(2)
+                    }
                 }
             } header: {
                 Text("Eenmalige setup")

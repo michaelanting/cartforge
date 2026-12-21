@@ -95,6 +95,8 @@ final class GameItem: Identifiable {
     /// For GB/GBA: which downloaded picture becomes the icon. DS games use their own icon.
     var iconArt: ArtChoice = .titleScreen { didSet { refreshPreviews() } }
     var match: ArtDatabase.Match? { didSet { refreshPreviews() } }
+    enum RomUpload: Equatable { case idle, busy, done(String), failed(String) }
+    var romUpload: RomUpload = .idle
     // Save import
     var emulatorSave: URL?
     var saveResult: SaveResult?
@@ -486,6 +488,24 @@ final class AppModel {
     func closeQrInstall() {
         qrInstall?.state.stop()
         qrInstall = nil
+    }
+
+    /// Puts a DS game's .nds at its SD path (ftpd or the mounted card).
+    func putNdsRom(_ item: GameItem) {
+        guard let access = sdAccess else {
+            alert = "Start ftpd op je 3DS en vul het IP-adres in, of koppel de SD-kaart (Instellingen → 3DS-verbinding)."
+            return
+        }
+        item.romUpload = .busy
+        let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
+        Task {
+            do {
+                try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: item.ndsSdPath), log: log)
+                item.romUpload = .done(access.label)
+            } catch {
+                item.romUpload = .failed(error.localizedDescription)
+            }
+        }
     }
 
     /// Installs a built CIA with FBI's remote install.

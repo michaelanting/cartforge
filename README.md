@@ -65,9 +65,10 @@ Game Boy Color Virtual Console game you own → *Build CIA (standard)*. Copy the
 `sd:/gm9/out/` to your Mac and import it in Settings → GB/GBC donor. A GBC title is needed: its
 emulator also plays Game Boy games.
 
-**NDS forwarders.** Install `bootstrap.cia` (Settings → show in Finder) with FBI, and extract the
-[DS Game Forwarder pack](https://github.com/RocketRobz/NTR_Forwarder/releases) to the root of the
-SD card. Put each `.nds` at the SD path you enter in the app.
+**NDS forwarders.** In Settings → Nintendo DS: install `bootstrap.cia` with FBI's QR code, and put
+the [DS Game Forwarder pack](https://github.com/RocketRobz/NTR_Forwarder/releases) on the SD card
+(the app downloads the latest release and copies `_nds/` over ftpd or to a mounted card; existing
+`.ini` files are kept). Each game's `.nds` goes to its SD path with "Zet ROM op SD".
 
 ## Credits
 
