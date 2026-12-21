@@ -112,6 +112,7 @@ private struct Sidebar: View {
                 }
             }
         }
+        .font(F.body)
         .onDeleteCommand {
             if let item = model.selected { model.remove(item) }
         }
@@ -134,7 +135,7 @@ private struct GameRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.displayTitle).lineLimit(1)
-                Text(item.rom.system.shortLabel).font(.caption).foregroundStyle(.secondary)
+                Text(item.rom.system.shortLabel).font(F.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
             StatusBadge(status: item.status, blocked: item.blocker != nil)

@@ -281,10 +281,12 @@ public enum Builder {
         return clean.isEmpty ? sanitizedCode(fallback) : String(clean.prefix(8))
     }
 
-    /// A file name for the CIA, e.g. "Pokemon Crystal.cia".
+    /// A file name for the CIA in plain ASCII, e.g. "Pokemon Crystal.cia": 3DS tools such as
+    /// GodMode9 show other characters as "?".
     public static func outputName(for title: String) -> String {
-        let forbidden = CharacterSet(charactersIn: "/:\\?%*|\"<>")
-        let clean = title.components(separatedBy: forbidden).joined().trimmingCharacters(in: .whitespaces)
+        let folded = title.folding(options: [.diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+        let clean = folded.filter { $0.isASCII && !"/:\\?%*|\"<>".contains($0) && !$0.isNewline }
+            .trimmingCharacters(in: .whitespaces)
         return (clean.isEmpty ? "game" : clean) + ".cia"
     }
 }

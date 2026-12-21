@@ -39,7 +39,7 @@ struct GameDetailView: View {
                     HStack(spacing: 8) {
                         TextField("Unique ID", text: $item.uniqueIdText)
                             .labelsHidden()
-                            .font(.body.monospaced())
+                            .font(F.body.monospaced())
                             .multilineTextAlignment(.trailing)
                             .frame(width: 80)
                             .foregroundStyle(item.uniqueId == nil ? .red : .primary)
@@ -73,6 +73,7 @@ struct GameDetailView: View {
 
         }
         .formStyle(.grouped)
+        .font(F.body)
         .navigationTitle(item.displayTitle)
         .navigationSubtitle(item.rom.url.lastPathComponent)
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -100,7 +101,7 @@ private struct HomeMenuPreview: View {
                         .frame(height: 210)
                         .overlay(alignment: .topTrailing) {
                             Text("3D-preview · sleep om te draaien")
-                                .font(.caption2.weight(.semibold))
+                                .font(F.caption2.weight(.semibold))
                                 .padding(.horizontal, 8).padding(.vertical, 4)
                                 .glassEffect(.regular, in: .capsule)
                                 .padding(6)
@@ -115,7 +116,7 @@ private struct HomeMenuPreview: View {
                         .overlay(alignment: .topTrailing) {
                             if item.previewIsTexture {
                                 Text("3D-model · textuur")
-                                    .font(.caption2.weight(.semibold))
+                                    .font(F.caption2.weight(.semibold))
                                     .padding(.horizontal, 8).padding(.vertical, 4)
                                     .glassEffect(.regular, in: .capsule)
                                     .padding(6)
@@ -143,9 +144,9 @@ private struct HomeMenuPreview: View {
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.longTitle.isEmpty ? item.displayTitle : item.longTitle)
-                            .font(.headline).lineLimit(2)
+                            .font(F.headline).lineLimit(2)
                         if !item.publisher.isEmpty {
-                            Text(item.publisher).font(.subheadline).foregroundStyle(.secondary)
+                            Text(item.publisher).font(F.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     Spacer(minLength: 0)
@@ -158,7 +159,7 @@ private struct HomeMenuPreview: View {
             .padding(.vertical, 22)
             .padding(.horizontal)
             if let error = item.previewError {
-                Text(error).font(.caption).foregroundStyle(.red).padding(6)
+                Text(error).font(F.caption).foregroundStyle(.red).padding(6)
                     .frame(maxHeight: .infinity, alignment: .bottom)
             }
         }
@@ -172,8 +173,8 @@ private struct SystemBadge: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 2) {
             Label(system == .gb ? "GB/GBC" : system == .gba ? "GBA" : "NDS", systemImage: system.symbol)
-                .font(.caption.weight(.semibold))
-            Text(code).font(.caption2.monospaced()).foregroundStyle(.secondary)
+                .font(F.caption.weight(.semibold))
+            Text(code).font(F.caption2.monospaced()).foregroundStyle(.secondary)
         }
     }
 }
@@ -195,7 +196,7 @@ private struct LookSection: View {
             .pickerStyle(.segmented)
             if BannerTemplates.get(item.rom.system) == nil {
                 Text("Voor een 3D-banner: importeer een banner-donor bij Instellingen → Templates.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(F.caption).foregroundStyle(.secondary)
             }
             if item.bannerImage == nil, item.match?.hasArt == true, item.bannerStyle != .card, item.bannerStyle != .dsTile {
                 Picker(item.bannerStyle == .cartridge ? "Label" : "Afbeelding", selection: $item.labelArt) {
@@ -222,13 +223,13 @@ private struct LookSection: View {
                 Spacer()
                 if item.lookingUp {
                     ProgressView().controlSize(.mini)
-                    Text("Zoeken in database…").font(.caption).foregroundStyle(.secondary)
+                    Text("Zoeken in database…").font(F.caption).foregroundStyle(.secondary)
                 } else if let match = item.match {
                     Label(match.name ?? "Box art van GameTDB", systemImage: "checkmark.seal.fill")
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .font(F.caption).foregroundStyle(.secondary).lineLimit(1)
                 } else if item.lookupDone {
                     Button("Opnieuw zoeken") { item.lookUpArt() }
-                        .font(.caption).buttonStyle(.link)
+                        .font(F.caption).buttonStyle(.link)
                 }
             }
         } footer: {
@@ -271,16 +272,16 @@ private struct SaveSection: View {
             if item.rom.system != .nds, let id = item.uniqueId {
                 LabeledContent("Title ID") {
                     Text(String(format: "%016llX", 0x0004_0000_0000_0000 | UInt64(id) << 8))
-                        .font(.body.monospaced()).textSelection(.enabled)
+                        .font(F.body.monospaced()).textSelection(.enabled)
                 }
                 LabeledContent("Checkpoint-map") {
                     Text(SaveTransfer.checkpointTitleFolder(uniqueId: id, shortTitle: item.shortTitle)
                         .replacingOccurrences(of: "/3ds/Checkpoint/saves/", with: ""))
-                        .font(.callout.monospaced()).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+                        .font(F.callout.monospaced()).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
                 }
             }
             if let result = item.saveResult {
-                SaveResultView(result: result)
+                SaveResultView(result: result, item: item)
             }
         } header: {
             Text("Save overzetten")
@@ -297,42 +298,45 @@ private struct SaveSection: View {
 /// The outcome of a save transfer: what was placed where, and what to do on the 3DS.
 private struct SaveResultView: View {
     let result: SaveResult
+    @Bindable var item: GameItem
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             Label(result.message, systemImage: result.ok ? "checkmark.circle.fill" : "xmark.octagon.fill")
-                .font(.headline)
+                .font(F.headline)
                 .foregroundStyle(result.ok ? .green : .red)
-            if !result.files.isEmpty {
-                VStack(alignment: .leading, spacing: 3) {
+
+            if !result.steps.isEmpty {
+                HStack {
+                    Text("Op je 3DS").font(F.subheadline.weight(.semibold))
+                    Spacer()
+                    if !result.fallback.isEmpty {
+                        Picker("Route", selection: $item.saveRoute) {
+                            Text("Checkpoint").tag(0)
+                            Text("GodMode9").tag(1)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                    }
+                }
+                StepList(steps: item.saveRoute == 1 && !result.fallback.isEmpty ? result.fallback : result.steps)
+            }
+
+            if !result.files.isEmpty || !result.notes.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
                     ForEach(result.files, id: \.self) { path in
                         Label(path, systemImage: "doc")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+                            .font(F.caption.monospaced())
                             .lineLimit(1).truncationMode(.middle)
                             .textSelection(.enabled)
                     }
+                    ForEach(result.notes, id: \.self) { Label($0, systemImage: "info.circle").font(F.caption) }
                 }
-            }
-            if !result.steps.isEmpty {
-                Text("Op je 3DS").font(.subheadline.weight(.semibold))
-                StepList(steps: result.steps)
-            }
-            if !result.fallback.isEmpty {
-                DisclosureGroup("Lukt het niet? Via GodMode9") {
-                    StepList(steps: result.fallback).padding(.top, 6)
-                }
-                .font(.callout)
-            }
-            if !result.notes.isEmpty {
-                VStack(alignment: .leading, spacing: 3) {
-                    ForEach(result.notes, id: \.self) {
-                        Label($0, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
-                    }
-                }
+                .foregroundStyle(.secondary)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
     }
 }
 
@@ -343,15 +347,16 @@ private struct StepList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                HStack(alignment: .top, spacing: 12) {
                     Text("\(index + 1)")
-                        .font(.caption.weight(.bold))
-                        .frame(width: 20, height: 20)
-                        .background(Circle().fill(Color.accentColor.opacity(0.2)))
+                        .font(F.caption.weight(.bold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .frame(width: 22, height: 22)
+                        .background(Circle().fill(Color.accentColor))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(step.title).font(.callout.weight(.medium))
+                        Text(step.title).font(F.callout.weight(.medium))
                         if let detail = step.detail {
-                            Text(detail).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                            Text(detail).font(F.callout).foregroundStyle(.secondary).textSelection(.enabled)
                         }
                     }
                 }
@@ -416,9 +421,9 @@ private struct GbaOptionsSection: View {
                     Slider(value: $item.gbaGhosting, in: 0...255, step: 1) {
                         Text("Ghosting")
                     } minimumValueLabel: {
-                        Text("Sterk").font(.caption)
+                        Text("Sterk").font(F.caption)
                     } maximumValueLabel: {
-                        Text("Uit").font(.caption)
+                        Text("Uit").font(F.caption)
                     }
                     .labelsHidden()
                     Text("\(Int(item.gbaGhosting))").monospacedDigit().foregroundStyle(.secondary).frame(width: 32)
@@ -448,7 +453,7 @@ private struct GbOptionsSection: View {
                     Label("Geen GB/GBC-donor geïmporteerd", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                     Text("De Virtual Console-emulator is van Nintendo en zit niet in de app. Importeer een GBC Virtual Console-game die je bezit.")
-                        .font(.callout).foregroundStyle(.secondary)
+                        .font(F.callout).foregroundStyle(.secondary)
                     Button("Open Instellingen", action: openSettings)
                 }
             }
@@ -506,7 +511,7 @@ private struct PaletteChooser: View {
                         }
                     }
                 } else {
-                    Image(systemName: "shippingbox").font(.caption).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Image(systemName: "shippingbox").font(F.caption).frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.quaternary)
                 }
             }
@@ -529,7 +534,7 @@ private struct NdsOptionsSection: View {
             LabeledContent {
                 TextField("SD-pad", text: $item.ndsSdPath)
                     .labelsHidden()
-                    .font(.body.monospaced())
+                    .font(F.body.monospaced())
             } label: {
                 Text("ROM op SD-kaart")
                 Text("De forwarder start de game vanaf dit pad")

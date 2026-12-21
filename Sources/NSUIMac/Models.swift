@@ -102,6 +102,8 @@ final class GameItem: Identifiable {
     // Save import
     var emulatorSave: URL?
     var saveResult: SaveResult?
+    /// Which route the save steps show: 0 Checkpoint, 1 GodMode9.
+    var saveRoute = 0
     var savingBusy = false
     var lookingUp = false
     var lookupDone = false
@@ -313,6 +315,9 @@ final class AppModel {
     var outputFolder: URL = AppModel.storedURL("outputFolder")
         ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0] {
         didSet { UserDefaults.standard.set(outputFolder, forKey: "outputFolder") }
+    }
+    var uiScale: UIScale = UIScale(rawValue: UserDefaults.standard.double(forKey: "uiScale")) ?? .standard {
+        didSet { UserDefaults.standard.set(uiScale.rawValue, forKey: "uiScale") }
     }
     var ftpHost: String = UserDefaults.standard.string(forKey: "ftpHost") ?? "" {
         didSet { UserDefaults.standard.set(ftpHost, forKey: "ftpHost") }

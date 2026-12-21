@@ -68,11 +68,12 @@ final class SettingsModel {
 struct SettingsView: View {
     var body: some View {
         TabView {
+            Tab("Algemeen", systemImage: "gearshape") { GeneralPane(model: AppModel.shared) }
             Tab("Templates", systemImage: "shippingbox") { TemplatesPane() }
             Tab("3DS-verbinding", systemImage: "wifi") { ConnectionPane(model: AppModel.shared) }
             Tab("Nintendo DS", systemImage: "rectangle.split.1x2") { DsPane() }
         }
-        .frame(width: 560, height: 470)
+        .frame(width: 560 * AppModel.shared.uiScale.rawValue, height: 470 * AppModel.shared.uiScale.rawValue)
     }
 }
 
@@ -134,6 +135,7 @@ private struct TemplatesPane: View {
             }
         }
         .formStyle(.grouped)
+        .font(F.body)
         .disabled(state.busy)
         .onAppear { state.refresh() }
     }
@@ -220,6 +222,7 @@ private struct ConnectionPane: View {
             }
         }
         .formStyle(.grouped)
+        .font(F.body)
     }
 }
 
@@ -257,7 +260,7 @@ private struct DsPane: View {
                 if let status = state.packStatus {
                     HStack {
                         if state.packBusy { ProgressView().controlSize(.small) }
-                        Text(status).font(.callout).foregroundStyle(state.packOk ? .green : .secondary).lineLimit(2)
+                        Text(status).font(F.callout).foregroundStyle(state.packOk ? .green : .secondary).lineLimit(2)
                     }
                 }
             } header: {
@@ -267,12 +270,13 @@ private struct DsPane: View {
             }
         }
         .formStyle(.grouped)
+        .font(F.body)
     }
 
     private func step(_ number: Int, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(number)")
-                .font(.callout.weight(.bold))
+                .font(F.callout.weight(.bold))
                 .frame(width: 22, height: 22)
                 .glassEffect(.regular.tint(.accentColor), in: .circle)
             Text(text)
@@ -309,5 +313,24 @@ private struct BannerDonorRow: View {
             Text(system.label)
             Text(imported ? "Eigen model geïmporteerd" : "Ingebouwd model (YANBF)")
         }
+    }
+}
+
+private struct GeneralPane: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Weergavegrootte", selection: $model.uiScale) {
+                    ForEach(UIScale.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented)
+            } footer: {
+                Text("Maakt tekst en knoppen groter, handig op scherpe schermen of op afstand. Ook via Weergave → Groter (⌘+) en Kleiner (⌘−).")
+            }
+        }
+        .formStyle(.grouped)
+        .font(F.body)
     }
 }
