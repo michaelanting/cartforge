@@ -210,6 +210,14 @@ private struct DsPane: View {
                 }
                 .padding(.vertical, 4)
                 HStack {
+                    Button("Installeer bootstrap.cia (QR-code)") {
+                        if let url = try? Tools.directory().appendingPathComponent("nds/bootstrap.cia") {
+                            AppModel.shared.showQr([url], title: "bootstrap.cia")
+                            NSApp.windows.first { $0.identifier?.rawValue == "main" || $0.title == "NSUI for Mac" }?
+                                .makeKeyAndOrderFront(nil)
+                        }
+                    }
+                    .buttonStyle(.glassProminent)
                     Button("Toon bootstrap.cia in Finder") {
                         if let url = try? Tools.directory().appendingPathComponent("nds/bootstrap.cia") {
                             NSWorkspace.shared.activateFileViewerSelecting([url])

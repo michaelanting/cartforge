@@ -476,7 +476,7 @@ final class AppModel {
         showQr([cia], title: item.displayTitle)
     }
 
-    private func showQr(_ files: [URL], title: String) {
+    func showQr(_ files: [URL], title: String) {
         qrInstall?.state.stop()
         let state = QrInstall()
         state.start(files: files, host: ftpHost)
