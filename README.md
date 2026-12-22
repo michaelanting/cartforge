@@ -39,13 +39,19 @@ and drag CartForge to Applications. The app is not notarized, so macOS blocks it
 open it once, then go to System Settings → Privacy & Security, click **Open Anyway** next to
 CartForge and confirm. (Right-click → Open no longer skips this since macOS 15.)
 
+After that, CartForge updates itself: *CartForge → Check for Updates…* (or the daily check) shows
+what's new and installs the update when you click *Install Update*. Updates are signed; CartForge
+refuses an update with a wrong signature and never restarts while it is building or sending to
+your 3DS. You only need **Open Anyway** for the first install.
+
 To check the download, put it next to `SHA256SUMS.txt` from the same release and run
 `shasum -a 256 -c SHA256SUMS.txt`. To check that GitHub's release workflow built it (from 0.7.0 on),
 with the GitHub CLI: `gh attestation verify CartForge-<version>.dmg -R michaelanting/cartforge`.
 
 **Privacy.** To find names and art, CartForge sends the game's name (and for DS games its game
-code) to libretro's thumbnail repository on GitHub and to GameTDB; it checks GitHub daily for a new
-version. Both can be switched off in Settings → General. Nothing else leaves your Mac except what
+code) to libretro's thumbnail repository on GitHub and to GameTDB; it asks GitHub once a day for
+the update feed (`appcast.xml`; Sparkle sends no system profile). Both can be switched off in
+Settings → General. Nothing else leaves your Mac except what
 you send to your own 3DS.
 
 ## Quick start

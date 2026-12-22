@@ -15,6 +15,11 @@ VERSION="${VERSION:-0.7.1}"
 RELEASE_PUBLIC_KEY="Z5HZRh2fJvYZBtI+qBM4+osAiZXuMonHXAaY/zLb5Ac="
 SPARKLE_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY:-$RELEASE_PUBLIC_KEY}"
 SPARKLE_FEED_URL="${SPARKLE_FEED_URL:-https://github.com/michaelanting/cartforge/releases/latest/download/appcast.xml}"
+# For scripts/test-update.sh only: another bundle ID (own preferences and caches) and data folder.
+BUNDLE_ID="${CARTFORGE_BUNDLE_ID:-nl.mlanting.cartforge}"
+SUPPORT_FOLDER="${CARTFORGE_SUPPORT_FOLDER:-}"
+[[ "$BUNDLE_ID" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "CARTFORGE_BUNDLE_ID has odd characters" >&2; exit 1; }
+[[ -z "$SUPPORT_FOLDER" || "$SUPPORT_FOLDER" =~ ^[A-Za-z0-9][A-Za-z0-9\ ._-]*$ ]] || { echo "CARTFORGE_SUPPORT_FOLDER must be a plain folder name" >&2; exit 1; }
 # A release without the key would have no update check at all.
 if [[ "${GITHUB_REF:-}" == refs/tags/v* ]] && [ -z "$SPARKLE_PUBLIC_KEY" ] && [ "${CARTFORGE_UPDATES:-1}" != "0" ]; then
   echo "A release needs the updater's public key: set RELEASE_PUBLIC_KEY in scripts/bundle-app.sh" >&2
@@ -102,6 +107,11 @@ if [ "${CARTFORGE_UPDATES:-1}" != "0" ] && [ -n "$SPARKLE_PUBLIC_KEY" ]; then
   fi
 fi
 
+if [ -n "$SUPPORT_FOLDER" ]; then
+  UPDATE_PLIST+="
+  <key>CartForgeSupportFolder</key><string>$SUPPORT_FOLDER</string>"
+fi
+
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -109,7 +119,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
 <dict>
   <key>CFBundleName</key><string>CartForge</string>
   <key>CFBundleDisplayName</key><string>CartForge</string>
-  <key>CFBundleIdentifier</key><string>nl.mlanting.cartforge</string>
+  <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key><array><string>nl</string><string>en</string></array>
   <key>CFBundleExecutable</key><string>CartForge</string>

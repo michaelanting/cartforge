@@ -83,11 +83,13 @@ title is found by its ID prefix. A save that would be overwritten on the card is
 - `SettingsView.swift`: Settings tabs (`SettingsTab` selects one from elsewhere).
 - `AppUpdater.swift`: in-app updates with Sparkle (`Contents/Frameworks/Sparkle.framework`). Only
   runs when Info.plist has `SUFeedURL` and `SUPublicEDKey` (set by `bundle-app.sh`); never installs
-  on its own and postpones the restart while `AppModel.isBusy`.
+  on its own and postpones the restart while `AppModel.isBusy`. `scripts/test-update.sh` tests the
+  whole update path locally with a separate test build.
 
 ## Files on the user's Mac
 
-`~/Library/Application Support/CartForge/` (`AppPaths.support`):
+`~/Library/Application Support/CartForge/` (`AppPaths.support`; a test build from
+`scripts/test-update.sh` uses its own folder, named by `CartForgeSupportFolder` in its Info.plist):
 
 | Path | Content |
 |---|---|
@@ -109,4 +111,8 @@ before 0.4.0; `Migration` and `AppPaths.migrateLegacyFolder` move old data once.
   `fetch-tools.sh`.
 - The HTTP server answers anyone on the LAN while it runs; the random token in each path is what
   keeps others from fetching files.
+- Updates: Sparkle installs only an archive signed with the EdDSA key whose public half is
+  `SUPublicEDKey` in the installed app, from a signed feed (`SURequireSignedFeed`), checked before
+  it is unpacked. The private key exists only as the secret of the `release` environment (see
+  SECURITY.md).
 - No Nintendo code or games are in the repository or the app.

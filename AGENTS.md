@@ -38,7 +38,8 @@ that process.
 
 ```bash
 CFFIXED_USER_HOME=/tmp/some-home CARTFORGE_SCROLL_TEST=saves \
-  dist/CartForge.app/Contents/MacOS/CartForge -ftpHost 192.0.2.1 -afterBuild nothing
+  dist/CartForge.app/Contents/MacOS/CartForge -ftpHost 192.0.2.1 -afterBuild nothing \
+  -SUEnableAutomaticChecks NO
 ```
 
 - `CFFIXED_USER_HOME` gives the app its own support folder (projects, templates, registry).
@@ -47,6 +48,11 @@ CFFIXED_USER_HOME=/tmp/some-home CARTFORGE_SCROLL_TEST=saves \
 - `CARTFORGE_TAB` opens a tab of the project page (`general`, `look`, `options`, `saves`,
   `advanced`); `CARTFORGE_SCROLL_TEST` then scrolls it (`top`, `look`, `saves`, `nds`, `output`).
   Useful for screenshots.
+- Builds have the updater (Sparkle, with the real feed). Add `-SUEnableAutomaticChecks NO` to a test
+  instance, or build it with `CARTFORGE_UPDATES=0`, so it never offers to replace itself with the
+  latest release. Never use the real update key locally; `scripts/test-update.sh` tests updates
+  with a throwaway key, its own bundle ID and its own data folder (it opens windows: only with
+  the owner's go-ahead).
 - To install a new build in `/Applications` without quitting a running copy:
   `ditto dist/CartForge.app /Applications/CartForge.app.new`, remove the old app, then `mv`.
 

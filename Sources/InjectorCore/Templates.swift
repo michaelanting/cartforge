@@ -4,7 +4,16 @@ import Foundation
 public enum AppPaths {
     public static var support: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("CartForge", isDirectory: true)
+        return base.appendingPathComponent(folderName, isDirectory: true)
+    }
+
+    /// "CartForge", or the folder a test build names in its Info.plist (`CartForgeSupportFolder`,
+    /// set by scripts/test-update.sh), so a test app never touches the user's projects. A plain
+    /// folder name only.
+    static var folderName: String {
+        guard let name = Bundle.main.object(forInfoDictionaryKey: "CartForgeSupportFolder") as? String,
+              !name.isEmpty, !name.contains("/"), !name.hasPrefix(".") else { return "CartForge" }
+        return name
     }
 
     /// Moves the data folder of the app's old name ("NSUIMac") to the new one, once.
@@ -12,7 +21,7 @@ public enum AppPaths {
         let fm = FileManager.default
         let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let legacy = base.appendingPathComponent("NSUIMac", isDirectory: true)
-        guard fm.fileExists(atPath: legacy.path), !fm.fileExists(atPath: support.path) else { return }
+        guard folderName == "CartForge", fm.fileExists(atPath: legacy.path), !fm.fileExists(atPath: support.path) else { return }
         try? fm.moveItem(at: legacy, to: support)
     }
 
