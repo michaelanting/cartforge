@@ -109,15 +109,24 @@ final class SettingsModel {
     }
 }
 
+/// The Settings tabs, so other parts of the app can open Settings at the right one.
+enum SettingsTab: String {
+    case general, templates, defaults, connection, ds, changelog
+
+    static let storageKey = "settingsTab"
+}
+
 struct SettingsView: View {
+    @AppStorage(SettingsTab.storageKey) private var tab = SettingsTab.general.rawValue
+
     var body: some View {
-        TabView {
-            Tab("Algemeen", systemImage: "gearshape") { GeneralPane(model: AppModel.shared) }
-            Tab("Templates", systemImage: "shippingbox") { TemplatesPane() }
-            Tab("Standaarden", systemImage: "slider.horizontal.3") { DefaultsPane(model: AppModel.shared) }
-            Tab("3DS-verbinding", systemImage: "wifi") { ConnectionPane(model: AppModel.shared) }
-            Tab("Nintendo DS", systemImage: "rectangle.split.1x2") { DsPane() }
-            Tab("Wat is er nieuw", systemImage: "sparkles") { ChangelogPane() }
+        TabView(selection: $tab) {
+            Tab("Algemeen", systemImage: "gearshape", value: SettingsTab.general.rawValue) { GeneralPane(model: AppModel.shared) }
+            Tab("Templates", systemImage: "shippingbox", value: SettingsTab.templates.rawValue) { TemplatesPane() }
+            Tab("Standaarden", systemImage: "slider.horizontal.3", value: SettingsTab.defaults.rawValue) { DefaultsPane(model: AppModel.shared) }
+            Tab("3DS-verbinding", systemImage: "wifi", value: SettingsTab.connection.rawValue) { ConnectionPane(model: AppModel.shared) }
+            Tab("Nintendo DS", systemImage: "rectangle.split.1x2", value: SettingsTab.ds.rawValue) { DsPane() }
+            Tab("Wat is er nieuw", systemImage: "sparkles", value: SettingsTab.changelog.rawValue) { ChangelogPane() }
         }
         .frame(width: 560, height: 470)
     }

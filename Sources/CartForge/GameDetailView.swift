@@ -7,6 +7,12 @@ struct GameDetailView: View {
     @Bindable var model: AppModel
     @Environment(\.openSettings) private var openSettings
 
+    /// Opens Settings at a given tab (the tab is remembered, also when Settings is already open).
+    private func open(_ tab: SettingsTab) {
+        UserDefaults.standard.set(tab.rawValue, forKey: SettingsTab.storageKey)
+        openSettings()
+    }
+
     var body: some View {
         GeometryReader { pane in
         ScrollViewReader { proxy in
@@ -36,8 +42,8 @@ struct GameDetailView: View {
 
             switch item.rom.system {
             case .gba: GbaOptionsSection(item: item)
-            case .gb: GbOptionsSection(item: item, openSettings: { openSettings() })
-            case .nds: NdsOptionsSection(item: item, model: model)
+            case .gb: GbOptionsSection(item: item, openSettings: { open(.templates) })
+            case .nds: NdsOptionsSection(item: item, model: model, openSettings: { open(.ds) })
             }
 
             Section {
@@ -111,7 +117,7 @@ struct GameDetailView: View {
             // For checking the header while scrolling (CARTFORGE_SCROLL_TEST=1).
             guard let target = ProcessInfo.processInfo.environment["CARTFORGE_SCROLL_TEST"] else { return }
             try? await Task.sleep(for: .seconds(2))
-            withAnimation { proxy.scrollTo(["top": "header", "look": "look"][target] ?? "output", anchor: .top) }
+            withAnimation { proxy.scrollTo(["top": "header", "look": "look", "saves": "saves", "nds": "nds"][target] ?? "output", anchor: .top) }
         }
         }
         }
@@ -480,6 +486,7 @@ private struct SaveSection: View {
         Section {
             ArtRow(title: String(localized: "Emulator-save"), detail: String(localized: ".sav, .srm of .dsv"), url: $item.emulatorSave,
                    kinds: ["sav", "srm", "dsv", "sa1", "saveram"])
+                .id("saves")
             LabeledContent {
                 Button("Haal save op…") { model.pullSave(item) }
                     .disabled(model.sdAccess == nil || item.savingBusy || item.uniqueId == nil)
@@ -562,6 +569,14 @@ private struct SaveResultView: View {
                             .textSelection(.enabled)
                     }
                     ForEach(result.notes, id: \.self) { Label($0, systemImage: "info.circle").font(.caption) }
+                    // The save that was on the 3DS was copied to the Mac before it was overwritten.
+                    if result.notes.contains(where: { $0.contains(SaveTransfer.overwrittenSavesFolder.path) }) {
+                        Button("Toon de vorige save in Finder") {
+                            NSWorkspace.shared.open(SaveTransfer.overwrittenSavesFolder)
+                        }
+                        .buttonStyle(.link)
+                        .font(.caption)
+                    }
                 }
                 .foregroundStyle(.secondary)
             }
@@ -758,6 +773,7 @@ private struct PaletteChooser: View {
 private struct NdsOptionsSection: View {
     @Bindable var item: GameItem
     let model: AppModel
+    let openSettings: () -> Void
 
     var body: some View {
         Section {
@@ -766,9 +782,15 @@ private struct NdsOptionsSection: View {
                     .labelsHidden()
                     .font(.body.monospaced())
             } label: {
-                Text("ROM op SD-kaart")
-                Text("De forwarder start de game vanaf dit pad")
+                Text("SD-pad van de ROM")
+                // Said here, next to the field, not only in the action bar.
+                if let problem = BuildJob.ndsSdPathProblem(item.ndsSdPath) {
+                    Text(problem).foregroundStyle(.red)
+                } else {
+                    Text("De forwarder start de game vanaf dit pad")
+                }
             }
+            .id("nds")
             LabeledContent {
                 HStack {
                     switch item.romUpload {
@@ -783,7 +805,7 @@ private struct NdsOptionsSection: View {
                         .disabled(item.romUpload == .busy)
                 }
             } label: {
-                Text("ROM op de SD-kaart")
+                Text("ROM naar de SD-kaart")
                 Text(model.sdAccess.map { "Via \($0.label)" } ?? "Start ftpd of koppel de SD-kaart")
             }
             Picker("Modus", selection: $item.dsSettings.dsiMode) {
@@ -815,7 +837,11 @@ private struct NdsOptionsSection: View {
         } header: {
             Text("Nintendo DS-forwarder")
         } footer: {
-            Text("De game draait in de DS-modus van de 3DS via nds-bootstrap. Eenmalig nodig: bootstrap.cia en de DS Game Forwarder pack (zie Instellingen).")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("De game draait in de DS-modus van de 3DS via nds-bootstrap. Standaard betekent: wat nds-bootstrap zelf kiest. Eenmalig nodig: bootstrap.cia en de DS Game Forwarder pack.")
+                Button("Open DS-setup in Instellingen", action: openSettings)
+                    .buttonStyle(.link)
+            }
         }
     }
 }
@@ -851,7 +877,9 @@ struct ActionBar: View {
                 if let cia = model.builtCia(item) {
                     Menu {
                         Button("Via QR-code (Scan QR Code)", systemImage: "qrcode") { model.installViaQr(item) }
-                        Button("Via netwerk (Receive URLs)", systemImage: "wifi") { model.installViaFbi(item) }
+                        Button(model.ftpConfigured ? String(localized: "Via netwerk (Receive URLs)")
+                                                   : String(localized: "Via netwerk: vul eerst het IP-adres in"),
+                               systemImage: "wifi") { model.installViaFbi(item) }
                             .disabled(!model.ftpConfigured)
                         Divider()
                         Button("Toon in Finder", systemImage: "folder") {

@@ -667,11 +667,13 @@ final class AppModel {
         Task {
             do {
                 try await FbiInstall.install([cia], host: ftpHost, log: log)
+                item.status = .done(cia)
             } catch {
                 item.log.append(String(localized: "Fout: \(error.localizedDescription)"))
                 alert = error.localizedDescription
+                // The CIA is still built; only the install failed, so not a green "done".
+                item.status = .idle
             }
-            item.status = .done(cia)
         }
     }
 

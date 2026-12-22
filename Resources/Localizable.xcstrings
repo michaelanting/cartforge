@@ -1096,6 +1096,16 @@
         }
       }
     },
+    "De game draait in de DS-modus van de 3DS via nds-bootstrap. Standaard betekent: wat nds-bootstrap zelf kiest. Eenmalig nodig: bootstrap.cia en de DS Game Forwarder pack.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game runs in the 3DS's DS mode via nds-bootstrap. Default means: what nds-bootstrap picks itself. Needed once: bootstrap.cia and the DS Game Forwarder pack."
+          }
+        }
+      }
+    },
     "De game in de donor is geen Game Boy-ROM.": {
       "localizations": {
         "en": {
@@ -3526,6 +3536,16 @@
         }
       }
     },
+    "Open DS-setup in Instellingen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open DS Setup in Settings"
+          }
+        }
+      }
+    },
     "Open Instellingen": {
       "localizations": {
         "en": {
@@ -3682,6 +3702,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ROM to SD"
+          }
+        }
+      }
+    },
+    "ROM naar de SD-kaart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy ROM to the SD card"
           }
         }
       }
@@ -3882,6 +3912,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "SD path"
+          }
+        }
+      }
+    },
+    "SD-pad van de ROM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ROM's SD path"
           }
         }
       }
@@ -4404,6 +4444,16 @@
         }
       }
     },
+    "Toon de vorige save in Finder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the previous save in Finder"
+          }
+        }
+      }
+    },
     "Toon in Finder": {
       "localizations": {
         "en": {
@@ -4722,6 +4772,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Via Network (Receive URLs)"
+          }
+        }
+      }
+    },
+    "Via netwerk: vul eerst het IP-adres in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over the network: enter the IP address first"
           }
         }
       }

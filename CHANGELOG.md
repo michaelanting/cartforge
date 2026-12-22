@@ -2,6 +2,17 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
+## [Unreleased]
+
+### Changed
+- *Open Settings* buttons go straight to the right tab (Templates for the GB/GBC donor, Nintendo DS for the DS setup).
+- DS section: clearer row names (*ROM's SD path*, *Copy ROM to the SD card*), a wrong SD path is explained next to the field, and *Default* is explained.
+- *Install → Over the network* says when the IP address is missing.
+- After a save was put on the 3DS, *Show the previous save in Finder* opens the copy of the save that was there.
+
+### Fixed
+- A failed FBI install no longer shows the project as done.
+
 ## [0.6.0] - 2026-12-22
 
 ### Added
