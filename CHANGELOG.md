@@ -5,6 +5,7 @@ All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 ## [Unreleased]
 
 ### Changed
+- Adding ROMs no longer freezes the window: files are read in the background, one at a time, with a counter and a Stop button in the sidebar; checksums are about 30 times faster (zlib), so large DS ROMs are recognized almost at once.
 - The project page is split into tabs under the header (General, Appearance, Options or DS Forwarder, Saves, Advanced), so it is no longer one long form.
 - *Open Settings* buttons go straight to the right tab (Templates for the GB/GBC donor, Nintendo DS for the DS setup).
 - DS section: clearer row names (*ROM's SD path*, *Copy ROM to the SD card*), a wrong SD path is explained next to the field, and *Default* is explained.

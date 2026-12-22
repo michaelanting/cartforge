@@ -41,7 +41,8 @@ public enum ArtDatabase {
 
     /// Finds the game and downloads whatever art exists; nil when it is not in the database.
     public static func lookup(_ rom: RomInfo) async -> Match? {
-        let crc: UInt32? = (try? Data(contentsOf: rom.url, options: .alwaysMapped)).map { Crc32.of($0) }
+        // The cached checksum: adding the ROM computed it already, so the file is not read again.
+        let crc: UInt32? = IdRegistry.contentChecksum(rom.url)
         for system in systems(for: rom.system) {
             guard let index = await datIndex(system.dat) else { continue }
             let name = crc.flatMap { index.byCrc[$0] } ?? preferredRegion(index.bySerial[rom.gameCode] ?? [], gameCode: rom.gameCode)
@@ -202,20 +203,3 @@ public enum ArtDatabase {
 }
 
 /// CRC-32 (IEEE), as No-Intro DATs list it.
-enum Crc32 {
-    private static let table: [UInt32] = (0..<256).map { index in
-        (0..<8).reduce(UInt32(index)) { crc, _ in crc & 1 != 0 ? (crc >> 1) ^ 0xEDB8_8320 : crc >> 1 }
-    }
-
-    static func of(_ data: [UInt8]) -> UInt32 { of(Data(data)) }
-
-    static func of(_ data: Data) -> UInt32 {
-        var crc: UInt32 = 0xFFFF_FFFF
-        data.withUnsafeBytes { (buffer: UnsafeRawBufferPointer) in
-            table.withUnsafeBufferPointer { table in
-                for byte in buffer { crc = table[Int((crc ^ UInt32(byte)) & 0xFF)] ^ (crc >> 8) }
-            }
-        }
-        return ~crc
-    }
-}

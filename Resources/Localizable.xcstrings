@@ -3826,6 +3826,16 @@
         }
       }
     },
+    "ROMs toevoegen… (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adding ROMs… (%lld)"
+          }
+        }
+      }
+    },
     "RTC-gegevens van de emulator verwijderd (16 bytes); de 3DS houdt de klok zelf bij.": {
       "localizations": {
         "en": {
@@ -4304,6 +4314,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Strong"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
           }
         }
       }

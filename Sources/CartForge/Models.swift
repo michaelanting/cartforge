@@ -431,60 +431,72 @@ final class AppModel {
 
     private static func storedURL(_ key: String) -> URL? { UserDefaults.standard.url(forKey: key) }
 
+    /// ROMs still to be added (shown with a Stop button while the app reads them).
+    var addingRemaining = 0
+    private var addTask: Task<Void, Never>?
+
     /// Adds ROMs; folders are searched (also subfolders). The same game is added only once, also
-    /// under another file name (same contents).
+    /// under another file name (same contents). Reading the files (a checksum of every ROM) runs off
+    /// the main actor and one ROM at a time, so the window stays responsive and order and duplicate
+    /// checks are the same as before; each batch waits for the one before it.
     func add(_ urls: [URL]) {
+        let previous = addTask
+        addTask = Task {
+            await previous?.value
+            await addBatch(urls)
+        }
+    }
+
+    /// Stops adding: what is already in the list stays.
+    func stopAdding() {
+        addTask?.cancel()
+    }
+
+    private func addBatch(_ urls: [URL]) async {
+        let files = await Task.detached(priority: .userInitiated) { RomIntake.romFiles(in: urls) }.value
+        guard !files.isEmpty, !Task.isCancelled else { return }
+        addingRemaining += files.count
+        var left = files.count
+        defer { addingRemaining -= left }  // what a stop left unread
+        let selectionAtStart = selection
         var errors: [String] = []
         var duplicates: [String] = []
         var last: GameItem?
-        var keys = Set(items.map { IdRegistry.key(for: $0.rom) })
-        for url in Self.romFiles(in: urls) {
+        var firstNew: GameItem?
+        let existing = items.map(\.rom)
+        var keys = await Task.detached(priority: .userInitiated) { Set(existing.map { IdRegistry.key(for: $0) }) }.value
+        for url in files {
+            if Task.isCancelled { break }
+            defer { addingRemaining -= 1; left -= 1 }
             if let existing = items.first(where: { $0.rom.url == url }) {
                 last = existing
                 continue
             }
             do {
-                let info = try RomInfo.read(url)
-                let key = IdRegistry.key(for: info)
-                guard !keys.contains(key) else {
+                let prepared = try await Task.detached(priority: .userInitiated) { try RomIntake.prepare(url) }.value
+                guard !keys.contains(prepared.key) else {
                     duplicates.append(url.lastPathComponent)
                     continue
                 }
-                keys.insert(key)
-                let item = GameItem(rom: info, avoiding: Set(items.compactMap(\.uniqueId)))
-                if let defaults = systemDefaults[info.system.rawValue] { item.applyDefaults(defaults) }
+                keys.insert(prepared.key)
+                let item = GameItem(rom: prepared.info, avoiding: Set(items.compactMap(\.uniqueId)))
+                if let defaults = systemDefaults[prepared.info.system.rawValue] { item.applyDefaults(defaults) }
                 items.append(item)
                 last = item
+                if firstNew == nil { firstNew = item }
+                // Show the first new game right away, unless the user picked another one meanwhile.
+                if item === firstNew, selection == selectionAtStart { selection = item.id }
             } catch {
                 errors.append("\(url.lastPathComponent): \(error.localizedDescription)")
             }
         }
-        if let last { selection = last.id }
+        if let last, selection == selectionAtStart || selection == firstNew?.id { selection = last.id }
         var messages = errors
         if !duplicates.isEmpty {
             messages.append(String(localized: "Al in de lijst (zelfde game): ") + duplicates.joined(separator: ", "))
         }
-        if !messages.isEmpty { alert = messages.joined(separator: "\n") }
+        if !messages.isEmpty, !Task.isCancelled { alert = messages.joined(separator: "\n") }
         QueueStore.save(self)
-    }
-
-    /// The ROM files among `urls`, with folders searched recursively, sorted by name.
-    static func romFiles(in urls: [URL]) -> [URL] {
-        var files: [URL] = []
-        for url in urls {
-            var isFolder: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else { continue }
-            if isFolder.boolValue {
-                let found = FileManager.default.enumerator(at: url, includingPropertiesForKeys: nil,
-                                                           options: [.skipsHiddenFiles, .skipsPackageDescendants])?
-                    .compactMap { $0 as? URL }
-                    .filter { GameSystem.from(fileExtension: $0.pathExtension) != nil } ?? []
-                files += found.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-            } else {
-                files.append(url)
-            }
-        }
-        return files
     }
 
     func remove(_ item: GameItem) {

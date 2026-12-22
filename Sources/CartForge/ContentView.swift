@@ -134,6 +134,20 @@ private struct Sidebar: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
+            VStack(alignment: .leading, spacing: 0) {
+            // While ROMs are being read (a checksum of each), with a way to stop.
+            if model.addingRemaining > 0 {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("ROMs toevoegen… (\(model.addingRemaining))").lineLimit(1)
+                    Spacer()
+                    Button("Stop") { model.stopAdding() }
+                        .buttonStyle(.borderless)
+                }
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 10)
+                .padding(.top, 8)
+            }
             if model.sdAccess != nil {
                 Button {
                     model.refreshInstalled()
@@ -145,6 +159,7 @@ private struct Sidebar: View {
                 .disabled(model.checkingInstalled)
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
             }
         }
         .onDeleteCommand {

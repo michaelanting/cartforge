@@ -72,6 +72,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         MainActor.assumeIsolated {
             QueueStore.restore(into: AppModel.shared)
+            // Warm the checksum cache for restored projects in the background, so later ID checks
+            // in the project page never read a whole ROM on the main actor.
+            let roms = AppModel.shared.items.map(\.rom)
+            Task.detached(priority: .utility) { for rom in roms { _ = IdRegistry.key(for: rom) } }
             if !QueueStore.unresolved.isEmpty {
                 AppModel.shared.alert = String(localized: "Deze projecten zijn niet geladen omdat hun ROM niet te vinden is (bijvoorbeeld op een schijf die niet is aangesloten). Ze blijven bewaard en komen terug zodra de ROM er weer is:") + "\n\n" + QueueStore.unresolvedNames.joined(separator: "\n")
             }
