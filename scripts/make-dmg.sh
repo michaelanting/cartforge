@@ -31,6 +31,14 @@ if [ -n "$SIGN_ID" ]; then
   for tool in makerom bannertool; do
     codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$APP/Contents/Resources/tools/$tool"
   done
+  # Sparkle's helpers and the framework need the same Team ID as the app, or library validation
+  # stops the app from loading Sparkle.
+  SPARKLE_FW="$APP/Contents/Frameworks/Sparkle.framework"
+  if [ -d "$SPARKLE_FW" ]; then
+    codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$SPARKLE_FW/Versions/B/Autoupdate"
+    codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$SPARKLE_FW/Versions/B/Updater.app"
+    codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$SPARKLE_FW"
+  fi
   codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$APP"
   codesign --verify --strict --verbose=2 "$APP"
 else

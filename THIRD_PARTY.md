@@ -10,6 +10,7 @@ in `LICENSES/` and are bundled with the app (`Contents/Resources/LICENSES`).
 | makerom (Project_CTR) | Builds CIA files; bundled binary | MIT, © 3DSGuy, applestash (`LICENSES/makerom.txt`) | https://github.com/3DSGuy/Project_CTR |
 | bannertool (carstene1ns fork) | SMDH and banner; built from source, bundled | MIT (`LICENSES/bannertool.txt`) | https://github.com/carstene1ns/3ds-bannertool |
 | YANBF forwarder | `forwarder.elf`, `build-cia.rsf`, `dsboot.wav`; bundled | MIT, © lifehackerhansol (`LICENSES/YANBF-forwarder.txt`) | https://github.com/YANBForwarder/YANBF |
+| Sparkle 2.11.0 | In-app updates; `Sparkle.framework` bundled (via SwiftPM) | MIT, © Andy Matuschak and others, plus the permissive licenses of the code it includes (bsdiff, sais-lite and others, listed in the file) (`LICENSES/Sparkle.txt`) | https://github.com/sparkle-project/Sparkle |
 
 Downloaded at runtime, on the user's request, and never bundled:
 

@@ -8,6 +8,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/dist/CartForge.app"
 VERSION="${VERSION:-0.7.1}"
 
+# In-app updates (Sparkle). The private key is only a GitHub Actions secret (SECURITY.md); the
+# public key below is not secret. Empty until the release key exists: the app then gets no
+# updater keys. SPARKLE_PUBLIC_KEY and SPARKLE_FEED_URL override both for local update tests;
+# CARTFORGE_UPDATES=0 builds an app that never looks for updates (test instances).
+RELEASE_PUBLIC_KEY=""
+SPARKLE_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY:-$RELEASE_PUBLIC_KEY}"
+SPARKLE_FEED_URL="${SPARKLE_FEED_URL:-https://github.com/michaelanting/cartforge/releases/latest/download/appcast.xml}"
+
 [ -x "$ROOT/Vendor/tools/makerom" ] || { echo "Vendor/tools ontbreekt: draai eerst scripts/fetch-tools.sh" >&2; exit 1; }
 
 if [ -d /Applications/Xcode.app/Contents/Developer ] && [ -z "${DEVELOPER_DIR:-}" ]; then
@@ -22,6 +30,15 @@ BIN="$(swift build -c release --show-bin-path)"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/CartForge" "$APP/Contents/MacOS/CartForge"
+
+# Sparkle.framework: ditto keeps its symlinks. The XPC services are only for sandboxed apps
+# (Sparkle's docs allow removing them); Autoupdate and Updater.app stay.
+mkdir -p "$APP/Contents/Frameworks"
+SPARKLE_FW="$APP/Contents/Frameworks/Sparkle.framework"
+ditto "$BIN/Sparkle.framework" "$SPARKLE_FW"
+for part in XPCServices Headers PrivateHeaders Modules; do   # headers are only for building
+  rm -rf "$SPARKLE_FW/Versions/B/$part" "$SPARKLE_FW/$part"
+done
 cp -R "$ROOT/Vendor/tools" "$APP/Contents/Resources/tools"
 cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$ROOT/CHANGELOG.md" "$APP/Contents/Resources/" 2>/dev/null || true
 cp -R "$ROOT/LICENSES" "$APP/Contents/Resources/LICENSES"
@@ -59,6 +76,27 @@ cat > "$APP/Contents/Resources/en.lproj/InfoPlist.strings" <<EOF
 "NSLocalNetworkUsageDescription" = "To send CIAs, ROMs and saves to your 3DS (ftpd and FBI).";
 EOF
 
+# Updater keys only with a public key and unless switched off. Checked so nothing odd ends up in
+# the plist: a raw Ed25519 key in base64, and an https feed (http only on 127.0.0.1, for tests).
+UPDATE_PLIST=""
+if [ "${CARTFORGE_UPDATES:-1}" != "0" ] && [ -n "$SPARKLE_PUBLIC_KEY" ]; then
+  [[ "$SPARKLE_PUBLIC_KEY" =~ ^[A-Za-z0-9+/]{43}=$ ]] || { echo "SPARKLE_PUBLIC_KEY is no Ed25519 public key" >&2; exit 1; }
+  case "$SPARKLE_FEED_URL" in
+    https://*|http://127.0.0.1:*) ;;
+    *) echo "SPARKLE_FEED_URL must be https (or http://127.0.0.1 for tests)" >&2; exit 1 ;;
+  esac
+  [[ "$SPARKLE_FEED_URL" =~ ^[A-Za-z0-9:/._~%-]+$ ]] || { echo "SPARKLE_FEED_URL has odd characters" >&2; exit 1; }
+  UPDATE_PLIST="  <key>SUFeedURL</key><string>$SPARKLE_FEED_URL</string>
+  <key>SUPublicEDKey</key><string>$SPARKLE_PUBLIC_KEY</string>
+  <key>SUVerifyUpdateBeforeExtraction</key><true/>
+  <key>SURequireSignedFeed</key><true/>
+  <key>SUAllowsAutomaticUpdates</key><false/>"
+  if [[ "$SPARKLE_FEED_URL" == http://127.0.0.1:* ]]; then
+    UPDATE_PLIST+="
+  <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>"
+  fi
+fi
+
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -79,6 +117,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>NSHighResolutionCapable</key><true/>
   <key>NSLocalNetworkUsageDescription</key><string>Om CIA's, ROMs en saves naar je 3DS te sturen (ftpd en FBI).</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+$UPDATE_PLIST
   <key>CFBundleDocumentTypes</key>
   <array>
     <dict>
@@ -99,7 +138,12 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </plist>
 EOF
 
-# Ad-hoc signature, inner tools first, so Gatekeeper on this Mac accepts the bundle.
+# Ad-hoc signature, inside out and without --deep, so Gatekeeper on this Mac accepts the bundle.
+# Autoupdate and Updater.app keep Sparkle's own ad-hoc signature; the framework is re-signed
+# because the XPC services were removed (its hardened-runtime flag is kept). The app itself has
+# no hardened runtime: with library validation an ad-hoc app cannot load Sparkle.
 codesign --force --sign - "$APP/Contents/Resources/tools/makerom" "$APP/Contents/Resources/tools/bannertool"
+codesign --force --sign - --preserve-metadata=entitlements,flags "$SPARKLE_FW"
 codesign --force --sign - "$APP"
+codesign --verify --strict "$APP"
 echo "Klaar: $APP"
