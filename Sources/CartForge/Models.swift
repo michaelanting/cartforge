@@ -367,6 +367,9 @@ final class AppModel {
     var systemDefaults: [String: SystemDefaults] = SystemDefaults.load() {
         didSet { SystemDefaults.save(systemDefaults) }
     }
+    /// Which part of the project page is shown; kept when switching projects.
+    var detailTab: DetailTab = .general
+
     /// Art and official names from libretro and GameTDB; off means nothing about the games leaves the Mac.
     var lookUpOnline: Bool = UserDefaults.standard.object(forKey: "lookUpOnline") as? Bool ?? true {
         didSet { UserDefaults.standard.set(lookUpOnline, forKey: "lookUpOnline") }

@@ -924,6 +924,16 @@
         }
       }
     },
+    "DS-forwarder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DS Forwarder"
+          }
+        }
+      }
+    },
     "DS-games draaien via nds-bootstrap in de DS-modus van de 3DS, op volle snelheid. Saves staan als .sav naast de ROM op de SD-kaart.": {
       "localizations": {
         "en": {
@@ -3456,6 +3466,16 @@
         }
       }
     },
+    "Onderdeel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Section"
+          }
+        }
+      }
+    },
     "Ongeldig 3DS-adres: %@": {
       "localizations": {
         "en": {
@@ -3572,6 +3592,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Search Again"
+          }
+        }
+      }
+    },
+    "Opties": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options"
           }
         }
       }

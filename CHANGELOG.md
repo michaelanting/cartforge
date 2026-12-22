@@ -5,6 +5,7 @@ All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 ## [Unreleased]
 
 ### Changed
+- The project page is split into tabs under the header (General, Appearance, Options or DS Forwarder, Saves, Advanced), so it is no longer one long form.
 - *Open Settings* buttons go straight to the right tab (Templates for the GB/GBC donor, Nintendo DS for the DS setup).
 - DS section: clearer row names (*ROM's SD path*, *Copy ROM to the SD card*), a wrong SD path is explained next to the field, and *Default* is explained.
 - *Install → Over the network* says when the IP address is missing.

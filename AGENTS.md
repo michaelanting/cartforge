@@ -44,8 +44,9 @@ CFFIXED_USER_HOME=/tmp/some-home CARTFORGE_SCROLL_TEST=saves \
 - `CFFIXED_USER_HOME` gives the app its own support folder (projects, templates, registry).
   Preferences are not redirected: override them with `-key value` arguments, which are not saved.
   `192.0.2.1` is a documentation address that reaches no device.
-- `CARTFORGE_SCROLL_TEST` scrolls the project page on open: `top`, `look`, `saves`, `nds`, or the
-  output section by default. Useful for screenshots.
+- `CARTFORGE_TAB` opens a tab of the project page (`general`, `look`, `options`, `saves`,
+  `advanced`); `CARTFORGE_SCROLL_TEST` then scrolls it (`top`, `look`, `saves`, `nds`, `output`).
+  Useful for screenshots.
 - To install a new build in `/Applications` without quitting a running copy:
   `ditto dist/CartForge.app /Applications/CartForge.app.new`, remove the old app, then `mv`.
 

@@ -18,15 +18,19 @@ struct GameDetailView: View {
         ScrollViewReader { proxy in
         Form {
             Section {
-                TextField("Titel", text: $item.shortTitle)
-                TextField("Lange titel", text: $item.longTitle, prompt: Text(item.shortTitle))
-                TextField("Uitgever", text: $item.publisher)
+                // The page is long: one part at a time, under a header that stays. As the section's
+                // row, so the section headers below keep their normal style.
+                Picker("Onderdeel", selection: $model.detailTab) {
+                    ForEach(DetailTab.allCases) { Text($0.label(for: item.rom.system)).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: .infinity)
             } header: {
                 // In the header, so it sits on the backdrop without a form card behind it.
                 VStack(alignment: .leading, spacing: 18) {
                     ProjectHero(item: item, installed: model.installedIds, built: model.builtCia(item) != nil)
                         .padding(.bottom, 8)
-                    Text("HOME Menu")
                 }
                 // Part of the scrolling content, so it moves in the same frame as the form. It spans
                 // the whole pane (the header itself is inset) and reaches up under the toolbar.
@@ -38,83 +42,46 @@ struct GameDetailView: View {
                 .id("header")
             }
 
-            LookSection(item: item)
-
-            switch item.rom.system {
-            case .gba: GbaOptionsSection(item: item)
-            case .gb: GbOptionsSection(item: item, openSettings: { open(.templates) })
-            case .nds: NdsOptionsSection(item: item, model: model, openSettings: { open(.ds) })
-            }
-
-            Section {
-                LabeledContent {
-                    Button("Bewaar als standaard") {
-                        model.systemDefaults[item.rom.system.rawValue] = item.settingsAsDefaults
-                    }
-                } label: {
-                    Text("Standaard voor \(item.rom.system.shortLabel)")
-                    Text("Nieuwe games van dit systeem beginnen met deze banner- en beeldinstellingen")
+            switch model.detailTab {
+            case .general:
+                Section("HOME Menu") {
+                    TextField("Titel", text: $item.shortTitle)
+                    TextField("Lange titel", text: $item.longTitle, prompt: Text(item.shortTitle))
+                    TextField("Uitgever", text: $item.publisher)
                 }
-            }
-
-            SaveSection(item: item, model: model)
-
-            Section("Geavanceerd") {
-                if item.rom.system != .nds {
-                    ArtRow(title: String(localized: "Patch"), detail: String(localized: "IPS, BPS of UPS, op de ROM vóór het injecteren"), url: $item.ipsPatch,
-                           kinds: RomPatch.fileExtensions)
+                outputSection
+            case .look:
+                LookSection(item: item)
+            case .options:
+                switch item.rom.system {
+                case .gba: GbaOptionsSection(item: item)
+                case .gb: GbOptionsSection(item: item, openSettings: { open(.templates) })
+                case .nds: NdsOptionsSection(item: item, model: model, openSettings: { open(.ds) })
                 }
-                LabeledContent("Unique ID") {
-                    HStack(spacing: 8) {
-                        TextField("Unique ID", text: $item.uniqueIdText)
-                            .labelsHidden()
-                            .font(.body.monospaced())
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 80)
-                            .foregroundStyle(item.uniqueId == nil ? .red : .primary)
-                        Button("Standaard") {
-                            let others = Set(model.items.filter { $0 !== item }.compactMap(\.uniqueId))
-                            item.uniqueIdText = String(format: "%05X", IdRegistry.suggestedId(for: item.rom, avoiding: others))
+                Section {
+                    LabeledContent {
+                        Button("Bewaar als standaard") {
+                            model.systemDefaults[item.rom.system.rawValue] = item.settingsAsDefaults
                         }
-                        .controlSize(.small)
+                    } label: {
+                        Text("Standaard voor \(item.rom.system.shortLabel)")
+                        Text("Nieuwe games van dit systeem beginnen met deze banner- en beeldinstellingen")
                     }
                 }
-                if let installed = model.installedIds, let id = item.uniqueId, installed.contains(id),
-                   item.idClash == nil, !model.knownBuilt(item) {
-                    Label("Er staat al een titel met dit ID op je 3DS. Installeren vervangt die.",
-                          systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                }
-                if let other = item.idClash {
-                    Label("Dit ID is al gebruikt door \(other). Installeren vervangt die titel.",
-                          systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange)
-                }
-                // The code the build really uses (homebrew codes such as #### become HBRW).
-                LabeledContent("Productcode", value: "CTR-H-\(Builder.sanitizedCode(item.rom.gameCode))")
+            case .saves:
+                SaveSection(item: item, model: model)
+            case .advanced:
+                advancedSection
             }
-
-            Section("Uitvoer") {
-                LabeledContent("Bestand") {
-                    Text(model.outputURL(for: item).lastPathComponent).foregroundStyle(.secondary)
-                }
-                LabeledContent("Map") {
-                    Button(model.outputFolder.lastPathComponent) { model.chooseOutputFolder() }
-                        .buttonStyle(.link)
-                }
-                if let summary = model.afterBuildSummary {
-                    Label(summary, systemImage: model.afterBuild == .sdCard ? "sdcard" : model.afterBuild == .qr ? "qrcode" : "wifi")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .id("output")
-
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
 
         .task(id: item.id) {
             // For checking the header while scrolling (CARTFORGE_SCROLL_TEST=1).
+            if let tab = ProcessInfo.processInfo.environment["CARTFORGE_TAB"].flatMap(DetailTab.init(rawValue:)) {
+                model.detailTab = tab
+            }
             guard let target = ProcessInfo.processInfo.environment["CARTFORGE_SCROLL_TEST"] else { return }
             try? await Task.sleep(for: .seconds(2))
             withAnimation { proxy.scrollTo(["top": "header", "look": "look", "saves": "saves", "nds": "nds"][target] ?? "output", anchor: .top) }
@@ -152,6 +119,60 @@ struct GameDetailView: View {
     }
 
     private var imageTypes: [String] { ["png", "jpg", "jpeg", "gif", "bmp", "tiff", "heic", "webp"] }
+
+    private var advancedSection: some View {
+        Section("Geavanceerd") {
+            if item.rom.system != .nds {
+                ArtRow(title: String(localized: "Patch"), detail: String(localized: "IPS, BPS of UPS, op de ROM vóór het injecteren"), url: $item.ipsPatch,
+                       kinds: RomPatch.fileExtensions)
+            }
+            LabeledContent("Unique ID") {
+                HStack(spacing: 8) {
+                    TextField("Unique ID", text: $item.uniqueIdText)
+                        .labelsHidden()
+                        .font(.body.monospaced())
+                        .multilineTextAlignment(.trailing)
+                        .frame(width: 80)
+                        .foregroundStyle(item.uniqueId == nil ? .red : .primary)
+                    Button("Standaard") {
+                        let others = Set(model.items.filter { $0 !== item }.compactMap(\.uniqueId))
+                        item.uniqueIdText = String(format: "%05X", IdRegistry.suggestedId(for: item.rom, avoiding: others))
+                    }
+                    .controlSize(.small)
+                }
+            }
+            if let installed = model.installedIds, let id = item.uniqueId, installed.contains(id),
+               item.idClash == nil, !model.knownBuilt(item) {
+                Label("Er staat al een titel met dit ID op je 3DS. Installeren vervangt die.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+            if let other = item.idClash {
+                Label("Dit ID is al gebruikt door \(other). Installeren vervangt die titel.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+            // The code the build really uses (homebrew codes such as #### become HBRW).
+            LabeledContent("Productcode", value: "CTR-H-\(Builder.sanitizedCode(item.rom.gameCode))")
+        }
+    }
+
+    private var outputSection: some View {
+        Section("Uitvoer") {
+            LabeledContent("Bestand") {
+                Text(model.outputURL(for: item).lastPathComponent).foregroundStyle(.secondary)
+            }
+            LabeledContent("Map") {
+                Button(model.outputFolder.lastPathComponent) { model.chooseOutputFolder() }
+                    .buttonStyle(.link)
+            }
+            if let summary = model.afterBuildSummary {
+                Label(summary, systemImage: model.afterBuild == .sdCard ? "sdcard" : model.afterBuild == .qr ? "qrcode" : "wifi")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .id("output")
+    }
 }
 
 // MARK: - HOME Menu preview
@@ -957,4 +978,20 @@ struct ActionBar: View {
 
 extension GameItem.RomUpload {
     var isDone: Bool { if case .done = self { true } else { false } }
+}
+
+/// The parts of the project page, one at a time under the header.
+enum DetailTab: String, CaseIterable, Identifiable {
+    case general, look, options, saves, advanced
+    var id: String { rawValue }
+
+    func label(for system: GameSystem) -> String {
+        switch self {
+        case .general: String(localized: "Algemeen")
+        case .look: String(localized: "Uiterlijk")
+        case .options: system == .nds ? String(localized: "DS-forwarder") : String(localized: "Opties")
+        case .saves: String(localized: "Saves")
+        case .advanced: String(localized: "Geavanceerd")
+        }
+    }
 }

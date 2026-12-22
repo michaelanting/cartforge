@@ -78,7 +78,8 @@ title is found by its ID prefix. A save that would be overwritten on the card is
 - `QueueStore.swift`: the project list in `queue.json`; saved every 30 s, when the app goes to the
   background and on quit. Projects whose ROM is missing are kept aside (`unresolved`).
 - `ContentView.swift`: window, sidebar (projects grouped by console), toolbar, empty state.
-- `GameDetailView.swift`: the project page (`ProjectHero`, sections, the floating `ActionBar`).
+- `GameDetailView.swift`: the project page: `ProjectHero` on top, then one `DetailTab` at a time
+  (General, Appearance, Options, Saves, Advanced), and the floating `ActionBar`.
 - `SettingsView.swift`: Settings tabs (`SettingsTab` selects one from elsewhere).
 - `UpdateChecker.swift`: daily check of the latest GitHub release (opens the page only).
 
