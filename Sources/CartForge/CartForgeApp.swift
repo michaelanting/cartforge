@@ -35,6 +35,10 @@ struct CartForgeApp: App {
                     .disabled(model.sdAccess == nil || model.items.isEmpty)
                 Button("Kijk wat op je 3DS staat") { model.refreshInstalled() }
                     .disabled(model.sdAccess == nil)
+                Divider()
+                Button("Vergeet ontbrekende projecten") { QueueStore.forgetUnresolved(model) }
+                    .disabled(QueueStore.unresolved.isEmpty)
+                    .help("Projecten waarvan de ROM niet te vinden was, worden niet meer bewaard")
             }
             CommandGroup(after: .sidebar) {
                 Toggle("Groepeer per console", isOn: Binding(get: { model.groupBySystem },
@@ -68,7 +72,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         MainActor.assumeIsolated {
             QueueStore.restore(into: AppModel.shared)
+            if !QueueStore.unresolved.isEmpty {
+                AppModel.shared.alert = String(localized: "Deze projecten zijn niet geladen omdat hun ROM niet te vinden is (bijvoorbeeld op een schijf die niet is aangesloten). Ze blijven bewaard en komen terug zodra de ROM er weer is:") + "\n\n" + QueueStore.unresolvedNames.joined(separator: "\n")
+            }
             UpdateChecker.checkInBackground()
+        }
+        AppPaths.removeStaleJobs()
+        // Keep the project list on disk also when the app does not quit normally.
+        Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in
+            Task { @MainActor in QueueStore.save(AppModel.shared) }
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.willResignActiveNotification, object: nil,
+                                               queue: .main) { _ in
+            MainActor.assumeIsolated { QueueStore.save(AppModel.shared) }
         }
         // ROM paths as arguments, e.g. `open -a "CartForge" --args game.gba`. Values of options
         // such as `-AppleLanguages "(en)"` are not files, so only existing files and folders count.
@@ -86,6 +102,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    /// Quitting mid-build or mid-copy leaves a broken file on the 3DS side: ask first.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            guard AppModel.shared.items.contains(where: \.isTransferring) else { return .terminateNow }
+            let alert = NSAlert()
+            alert.messageText = String(localized: "CartForge is nog bezig")
+            alert.informativeText = String(localized: "Er wordt nog gebouwd of iets naar je 3DS gestuurd. Als je nu stopt, kan een half bestand achterblijven.")
+            alert.addButton(withTitle: String(localized: "Ga door"))
+            alert.addButton(withTitle: String(localized: "Stop toch"))
+            return alert.runModal() == .alertFirstButtonReturn ? .terminateCancel : .terminateNow
+        }
+    }
 
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { QueueStore.save(AppModel.shared) }

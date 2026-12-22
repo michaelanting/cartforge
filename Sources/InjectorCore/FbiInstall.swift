@@ -168,11 +168,14 @@ final class FileServer: @unchecked Sendable {
             return
         }
         var start = 0, end = size - 1, status = "200 OK"
-        if let range = lines.first(where: { $0.lowercased().hasPrefix("range:") }),
-           let spec = range.split(separator: "=").last {
-            let bounds = spec.split(separator: "-", omittingEmptySubsequences: false)
-            if let lower = Int(bounds.first ?? "") { start = lower }
-            if bounds.count > 1, let upper = Int(bounds[1]) { end = min(upper, size - 1) }
+        if let header = lines.first(where: { $0.lowercased().hasPrefix("range:") }) {
+            guard let range = HttpRange.parse(String(header.dropFirst("range:".count)), size: size) else {
+                send(connection, "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */\(size)\r\nContent-Length: 0\r\nConnection: close\r\n\r\n", then: nil)
+                try? handle.close()
+                return
+            }
+            start = range.lowerBound
+            end = range.upperBound
             status = "206 Partial Content"
         }
         var response = "HTTP/1.1 \(status)\r\nContent-Type: application/octet-stream\r\nContent-Length: \(end - start + 1)\r\n"
@@ -227,5 +230,32 @@ enum LocalAddress {
         }
         let prefix = host.split(separator: ".").prefix(3).joined(separator: ".") + "."
         return addresses.first { $0.hasPrefix(prefix) } ?? addresses.first
+    }
+}
+
+/// The byte range of an HTTP `Range` header ("bytes=0-499", "bytes=500-", "bytes=-500").
+public enum HttpRange {
+    /// The bytes to send of a file of `size` bytes; nil when the range cannot be satisfied.
+    public static func parse(_ header: String, size: Int) -> ClosedRange<Int>? {
+        let value = header.trimmingCharacters(in: .whitespaces)
+        guard size > 0, value.lowercased().hasPrefix("bytes=") else { return nil }
+        let spec = value.dropFirst("bytes=".count).split(separator: ",").first.map(String.init) ?? ""
+        let bounds = spec.trimmingCharacters(in: .whitespaces).split(separator: "-", omittingEmptySubsequences: false)
+        guard bounds.count == 2 else { return nil }
+        let lower = Int(bounds[0]), upper = Int(bounds[1])
+        switch (lower, upper) {
+        case let (start?, end?):
+            guard start <= end, start < size else { return nil }
+            return start...min(end, size - 1)
+        case let (start?, nil) where bounds[1].isEmpty:
+            guard start < size else { return nil }
+            return start...(size - 1)
+        case let (nil, length?) where bounds[0].isEmpty:
+            // The last `length` bytes.
+            guard length > 0 else { return nil }
+            return max(0, size - length)...(size - 1)
+        default:
+            return nil
+        }
     }
 }

@@ -20,6 +20,10 @@ final class QrInstall {
                 self.session = session
                 text = try await session.start(reaching: host)
                 image = Self.qr(text)
+                // A QR code holds about 2 KB: too many links do not fit, and the sheet would spin forever.
+                if image == nil {
+                    self.error = String(localized: "Te veel games voor één QR-code. Kies minder games, of installeer via FBI → Remote Install → Receive URLs over the network.")
+                }
             } catch {
                 self.error = error.localizedDescription
             }

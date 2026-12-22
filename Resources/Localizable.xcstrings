@@ -50,6 +50,16 @@
         }
       }
     },
+    "%@: geen geldige unique ID": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: no valid unique ID"
+          }
+        }
+      }
+    },
     "%lld": {
       "localizations": {
         "en": {
@@ -798,6 +808,16 @@
         }
       }
     },
+    "CartForge is nog bezig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CartForge Is Still Working"
+          }
+        }
+      }
+    },
     "CartForge op GitHub": {
       "localizations": {
         "en": {
@@ -982,6 +1002,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The Virtual Console emulator belongs to Nintendo and isn't included in the app. Import a GBC Virtual Console game you own."
+          }
+        }
+      }
+    },
+    "De back-up kon niet worden opgeslagen in %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup could not be saved in %@: %@"
           }
         }
       }
@@ -1192,6 +1222,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This patch is for a different version of the ROM (size doesn't match)."
+          }
+        }
+      }
+    },
+    "Deze projecten zijn niet geladen omdat hun ROM niet te vinden is (bijvoorbeeld op een schijf die niet is aangesloten). Ze blijven bewaard en komen terug zodra de ROM er weer is:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These projects were not loaded because their ROM cannot be found (for example on a disk that is not connected). They are kept and come back once the ROM is there again:"
           }
         }
       }
@@ -1464,6 +1504,16 @@
         }
       }
     },
+    "Er wordt nog gebouwd of iets naar je 3DS gestuurd. Als je nu stopt, kan een half bestand achterblijven.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A build or a transfer to your 3DS is still running. If you quit now, a partial file may be left behind."
+          }
+        }
+      }
+    },
     "ExeFS kan maximaal 10 bestanden bevatten.": {
       "localizations": {
         "en": {
@@ -1646,6 +1696,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "GBA Template"
+          }
+        }
+      }
+    },
+    "Ga door": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Working"
           }
         }
       }
@@ -3536,6 +3596,16 @@
         }
       }
     },
+    "Projecten waarvan de ROM niet te vinden was, worden niet meer bewaard": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projects whose ROM could not be found are no longer kept"
+          }
+        }
+      }
+    },
     "ROM naar SD": {
       "localizations": {
         "en": {
@@ -4088,6 +4158,16 @@
         }
       }
     },
+    "Stop toch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit Anyway"
+          }
+        }
+      }
+    },
     "Super Game Boy (bruin)": {
       "localizations": {
         "en": {
@@ -4104,6 +4184,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "TWiLightMenu-3DS.7z not found in the latest TWiLight Menu++ release."
+          }
+        }
+      }
+    },
+    "Te veel games voor één QR-code. Kies minder games, of installeer via FBI → Remote Install → Receive URLs over the network.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many games for one QR code. Choose fewer games, or install via FBI → Remote Install → Receive URLs over the network."
           }
         }
       }
@@ -4462,6 +4552,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Connected to ftpd."
+          }
+        }
+      }
+    },
+    "Vergeet ontbrekende projecten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget Missing Projects"
           }
         }
       }
@@ -4931,6 +5031,9 @@
           }
         }
       }
+    },
+    "ditto %d": {
+      "shouldTranslate": false
     },
     "een andere ROM (CRC %@)": {
       "localizations": {

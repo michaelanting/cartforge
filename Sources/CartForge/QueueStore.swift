@@ -26,6 +26,19 @@ struct SavedQueue: Codable {
 enum QueueStore {
     private static var file: URL { AppPaths.support.appendingPathComponent("queue.json") }
 
+    /// Projects whose ROM was not there at launch (e.g. on a disk that is not connected). They are
+    /// written back unchanged, so they return once the ROM is back.
+    static var unresolved: [SavedGame] = []
+    private static var lastWritten: Data?
+
+    /// Projects not loaded because their ROM is missing, by file name.
+    static var unresolvedNames: [String] { unresolved.map { $0.rom.lastPathComponent } }
+
+    static func forgetUnresolved(_ model: AppModel) {
+        unresolved = []
+        save(model)
+    }
+
     static func save(_ model: AppModel) {
         let games = model.items.map { item in
             SavedGame(rom: item.rom.url, shortTitle: item.shortTitle, longTitle: item.longTitle, publisher: item.publisher,
@@ -37,18 +50,26 @@ enum QueueStore {
                       ndsSdPath: item.ndsSdPath, dsSettings: item.dsSettings, bannerStyle: item.bannerStyle.rawValue,
                       labelArt: item.labelArt.rawValue, iconArt: item.iconArt.rawValue)
         }
-        let queue = SavedQueue(games: games, selected: model.selected?.rom.url)
+        let loaded = Set(model.items.map(\.rom.url))
+        let kept = unresolved.filter { !loaded.contains($0.rom) }
+        let queue = SavedQueue(games: games + kept, selected: model.selected?.rom.url)
+        // Saved every half minute as well; only write when something changed.
+        guard let data = try? JSONEncoder().encode(queue), data != lastWritten else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(queue) { try? data.write(to: file, options: .atomic) }
+        if (try? data.write(to: file, options: .atomic)) != nil { lastWritten = data }
     }
 
-    /// Restores the saved queue; games whose ROM is gone are skipped.
+    /// Restores the saved queue. Games whose ROM is gone are kept aside in `unresolved`.
     static func restore(into model: AppModel) {
         guard let data = try? Data(contentsOf: file),
               let queue = try? JSONDecoder().decode(SavedQueue.self, from: data) else { return }
+        lastWritten = data
         let existing = { (url: URL?) in url.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil } }
-        for game in queue.games where FileManager.default.fileExists(atPath: game.rom.path) {
-            guard let info = try? RomInfo.read(game.rom) else { continue }
+        for game in queue.games {
+            guard FileManager.default.fileExists(atPath: game.rom.path), let info = try? RomInfo.read(game.rom) else {
+                unresolved.append(game)
+                continue
+            }
             let item = GameItem(rom: info, restoring: true)
             item.shortTitle = game.shortTitle
             item.longTitle = game.longTitle

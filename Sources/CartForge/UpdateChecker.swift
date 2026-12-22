@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import InjectorCore
 
 /// Looks for a newer release on GitHub. Needs a public repository: the API does not show releases
 /// of a private one without signing in.
@@ -51,15 +52,7 @@ enum UpdateChecker {
         }
     }
 
-    static func isNewer(_ a: String, than b: String) -> Bool {
-        let parts = { (v: String) in v.split(separator: ".").map { Int($0.prefix { $0.isNumber }) ?? 0 } }
-        let x = parts(a), y = parts(b)
-        for i in 0..<max(x.count, y.count) {
-            let l = i < x.count ? x[i] : 0, r = i < y.count ? y[i] : 0
-            if l != r { return l > r }
-        }
-        return false
-    }
+    static func isNewer(_ a: String, than b: String) -> Bool { Version.isNewer(a, than: b) }
 
     private static func show(_ title: String, _ text: String) {
         let alert = NSAlert()

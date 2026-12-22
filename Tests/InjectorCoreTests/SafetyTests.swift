@@ -90,4 +90,24 @@ struct SafetyTests {
         #expect(second != first)
         #expect(BuildJob.validUniqueIdRange(for: .gba).contains(second))
     }
+
+    @Test func httpRanges() {
+        #expect(HttpRange.parse("bytes=0-499", size: 1000) == 0...499)
+        #expect(HttpRange.parse(" bytes=500-", size: 1000) == 500...999)
+        #expect(HttpRange.parse("bytes=-100", size: 1000) == 900...999)
+        #expect(HttpRange.parse("bytes=-5000", size: 1000) == 0...999)
+        #expect(HttpRange.parse("bytes=900-5000", size: 1000) == 900...999)
+        #expect(HttpRange.parse("bytes=500-100", size: 1000) == nil)
+        #expect(HttpRange.parse("bytes=1000-", size: 1000) == nil)
+        #expect(HttpRange.parse("bytes=abc", size: 1000) == nil)
+        #expect(HttpRange.parse("items=0-1", size: 1000) == nil)
+    }
+
+    @Test func versionOrder() {
+        #expect(Version.isNewer("1.10", than: "1.9"))
+        #expect(Version.isNewer("0.6.0", than: "0.5.1"))
+        #expect(!Version.isNewer("1.0", than: "1.0.0"))
+        #expect(!Version.isNewer("0.5.1", than: "0.5.1"))
+        #expect(!Version.isNewer("0.4.9", than: "0.5"))
+    }
 }

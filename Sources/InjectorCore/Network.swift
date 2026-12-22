@@ -6,8 +6,9 @@ public enum FtpUpload {
         public var host: String
         public var port: Int
 
+        /// The host is trimmed: a pasted address often ends in a space, which breaks the FTP URL.
         public init(host: String, port: Int = 5000) {
-            self.host = host
+            self.host = host.trimmingCharacters(in: .whitespacesAndNewlines)
             self.port = port
         }
     }
@@ -30,7 +31,9 @@ public enum FtpUpload {
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
             // --progress-bar writes "###   42.0%" updates to stderr; errors still come with --show-error.
+            // Stop when nothing moves for 30 seconds (3DS asleep, Wi-Fi gone) instead of hanging forever.
             process.arguments = ["--progress-bar", "--show-error", "--ftp-create-dirs", "--connect-timeout", "8",
+                                 "--speed-limit", "1", "--speed-time", "30",
                                  "--user", "anonymous:", "-T", file.path, url]
             let pipe = Pipe()
             process.standardError = pipe

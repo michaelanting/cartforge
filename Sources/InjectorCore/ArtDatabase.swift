@@ -32,11 +32,12 @@ public enum ArtDatabase {
 
     private static var cache: URL { AppPaths.support.appendingPathComponent("art", isDirectory: true) }
 
-    private static var session: URLSession {
+    /// One session for all lookups (a session per request is never released).
+    private static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 20
         return URLSession(configuration: configuration)
-    }
+    }()
 
     /// Finds the game and downloads whatever art exists; nil when it is not in the database.
     public static func lookup(_ rom: RomInfo) async -> Match? {
@@ -85,15 +86,24 @@ public enum ArtDatabase {
 
     private static let indexes = IndexCache()
 
+    /// Parsed DATs, and the loads in progress: dropping many ROMs at once asks for the same DAT many
+    /// times, and all of them wait for one download.
     private actor IndexCache {
-        var loaded: [String: DatIndex] = [:]
-        func get(_ key: String) -> DatIndex? { loaded[key] }
-        func set(_ key: String, _ index: DatIndex) { loaded[key] = index }
+        var loads: [String: Task<DatIndex?, Never>] = [:]
+        func index(_ name: String) async -> DatIndex? {
+            if let load = loads[name] { return await load.value }
+            let load = Task { await ArtDatabase.loadDatIndex(name) }
+            loads[name] = load
+            let index = await load.value
+            if index == nil { loads[name] = nil }  // try again next time
+            return index
+        }
     }
 
+    private static func datIndex(_ name: String) async -> DatIndex? { await indexes.index(name) }
+
     /// The parsed DAT, downloaded at most once a month.
-    private static func datIndex(_ name: String) async -> DatIndex? {
-        if let index = await indexes.get(name) { return index }
+    private static func loadDatIndex(_ name: String) async -> DatIndex? {
         let file = cache.appendingPathComponent("db/\(name).dat")
         let age = (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
             .map { Date().timeIntervalSince($0) } ?? .infinity
@@ -102,12 +112,10 @@ public enum ArtDatabase {
            let (data, response) = try? await session.data(from: url),
            (response as? HTTPURLResponse)?.statusCode == 200 {
             try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: file)
+            try? data.write(to: file, options: .atomic)
         }
         guard let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
-        let index = makeIndex(text)
-        await indexes.set(name, index)
-        return index
+        return makeIndex(text)
     }
 
     /// clrmamepro DAT: `game ( name "..." ... rom ( ... crc XXXXXXXX ... serial "XXXX" ) )`.

@@ -53,6 +53,8 @@ public enum WidescreenPack {
         log(String(localized: "Downloaden: TWiLightMenu-3DS.7z (\(release["tag_name"] as? String ?? "?"))…"))
         let (archive, response) = try await URLSession.shared.download(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw InjectorError("Download mislukt.") }
+        // URLSession leaves the download in a temporary folder; the caller has to remove it.
+        defer { try? FileManager.default.removeItem(at: archive) }
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("twlm-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
@@ -108,6 +110,8 @@ public enum BootstrapCia {
         }
         let (file, response) = try await URLSession.shared.download(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw InjectorError("Download mislukt.") }
+        // URLSession leaves the download in a temporary folder; the caller has to remove it.
+        defer { try? FileManager.default.removeItem(at: file) }
         try FileManager.default.createDirectory(at: cached.deletingLastPathComponent(), withIntermediateDirectories: true)
         if FileManager.default.fileExists(atPath: cached.path) { try FileManager.default.removeItem(at: cached) }
         try FileManager.default.moveItem(at: file, to: cached)

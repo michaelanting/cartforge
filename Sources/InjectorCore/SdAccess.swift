@@ -120,7 +120,8 @@ public struct FtpAccess: SdAccess {
         try await withCheckedThrowingContinuation { continuation in
             let process = Process()
             process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
-            process.arguments = ["--silent", "--show-error", "--connect-timeout", "8", "--user", "anonymous:"] + arguments
+            process.arguments = ["--silent", "--show-error", "--connect-timeout", "8", "--speed-limit", "1", "--speed-time", "30",
+                                 "--user", "anonymous:"] + arguments
             let output = Pipe(), errors = Pipe()
             process.standardOutput = output
             process.standardError = errors

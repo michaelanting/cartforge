@@ -19,6 +19,17 @@ public enum AppPaths {
     public static var gbaTemplate: URL { support.appendingPathComponent("templates/gba", isDirectory: true) }
     public static var gbTemplate: URL { support.appendingPathComponent("templates/gbc", isDirectory: true) }
     static var jobs: URL { support.appendingPathComponent("jobs", isDirectory: true) }
+
+    /// Removes build folders left by a build that never finished (the app quit or crashed). Only
+    /// folders older than a day: another CartForge window may be building right now.
+    public static func removeStaleJobs() {
+        let fm = FileManager.default
+        let folders = (try? fm.contentsOfDirectory(at: jobs, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        for folder in folders {
+            let changed = (try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantFuture
+            if Date().timeIntervalSince(changed) > 24 * 3600 { try? fm.removeItem(at: folder) }
+        }
+    }
 }
 
 /// Writes all files of a template into a fresh folder, then swaps it in.

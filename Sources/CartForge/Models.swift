@@ -243,11 +243,21 @@ final class GameItem: Identifiable {
                     shortTitle = titles.short
                     longTitle = titles.long
                 }
-                if found.boxArt == nil { labelArt = found.titleScreen != nil ? .titleScreen : .snapshot }
-                if found.titleScreen == nil { iconArt = found.boxArt != nil ? .boxArt : .none }
+                // Only replace a choice whose picture does not exist, so a restored choice stays.
+                if !Self.has(labelArt, in: found) { labelArt = found.boxArt != nil ? .boxArt : found.titleScreen != nil ? .titleScreen : .snapshot }
+                if !Self.has(iconArt, in: found) { iconArt = found.titleScreen != nil ? .titleScreen : found.boxArt != nil ? .boxArt : .none }
             }
             lookingUp = false
             lookupDone = true
+        }
+    }
+
+    private static func has(_ choice: ArtChoice, in match: ArtDatabase.Match) -> Bool {
+        switch choice {
+        case .boxArt: match.boxArt != nil
+        case .titleScreen: match.titleScreen != nil
+        case .snapshot: match.snapshot != nil
+        case .none: true
         }
     }
 
@@ -663,7 +673,10 @@ final class AppModel {
             defer { try? FileManager.default.removeItem(at: folder) }
             var saved: [String] = [], missing: [String] = []
             for (rom, id, sdPath, saveType) in games {
-                guard let id else { continue }
+                guard let id else {
+                    missing.append(String(localized: "\(rom.url.deletingPathExtension().lastPathComponent): geen geldige unique ID"))
+                    continue
+                }
                 do {
                     let pulled = try await SaveTransfer.pull(rom: rom, uniqueId: id, ndsSdPath: sdPath,
                                                              gbaSaveType: saveType, from: access)
@@ -680,8 +693,14 @@ final class AppModel {
             let zip = Process()
             zip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
             zip.arguments = ["-c", "-k", "--norsrc", folder.path, target.path]
-            try? zip.run()
-            zip.waitUntilExit()
+            do {
+                try zip.run()
+                zip.waitUntilExit()
+                guard zip.terminationStatus == 0 else { throw InjectorError("ditto \(zip.terminationStatus)") }
+            } catch {
+                alert = String(localized: "De back-up kon niet worden opgeslagen in \(target.lastPathComponent): \(error.localizedDescription)")
+                return
+            }
             var summary = String(localized: "\(saved.count) saves bewaard in \(target.lastPathComponent).")
             if !missing.isEmpty { summary += "\n\n" + String(localized: "Niet gevonden:") + "\n" + missing.joined(separator: "\n") }
             alert = summary

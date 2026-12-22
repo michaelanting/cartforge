@@ -19,6 +19,8 @@ public enum ForwarderPack {
         log(String(localized: "Downloaden: \(asset["name"] as? String ?? "pack") (\(tag))…"))
         let (archive, response) = try await URLSession.shared.download(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw InjectorError("Download mislukt.") }
+        // URLSession leaves the download in a temporary folder; the caller has to remove it.
+        defer { try? FileManager.default.removeItem(at: archive) }
 
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("fwdpack-\(UUID().uuidString)")
         let extracted = work.appendingPathComponent("x")
