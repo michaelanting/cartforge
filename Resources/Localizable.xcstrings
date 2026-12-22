@@ -4058,6 +4058,16 @@
         }
       }
     },
+    "Saves": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saves"
+          }
+        }
+      }
+    },
     "Scan de QR-code in het hoofdvenster met FBI.": {
       "localizations": {
         "en": {
