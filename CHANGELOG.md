@@ -5,6 +5,7 @@ All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 ## [0.6.0] - 2026-12-22
 
 ### Added
+- Settings → *General*: switch off looking up names and art online, and the daily update check, with what each sends where.
 - Help menu: CartForge on GitHub, report an issue, 3DS Hacks Guide.
 - File → *Forget Missing Projects*: projects whose ROM was not found at launch are kept (for a disk that is not connected) until you forget them.
 - Putting a save on the 3DS first copies the save that was there to the Mac (`~/Library/Application Support/CartForge/Overwritten saves`).
@@ -15,6 +16,14 @@ All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 - The action bar says when the chosen after-build route cannot work (no IP address, no SD card).
 - The header shows *Unique ID*; *Product code* shows the code the build really uses.
 - Quitting during a build or transfer asks first.
+- *Build All* says which games it leaves out and why.
+
+### Security
+- `bootstrap.cia` is pinned to YANBF v1.6.3 (the version of the bundled forwarder) and checked against its SHA-256 before FBI installs it.
+- The DS Game Forwarder pack only writes inside `/_nds/` on the SD card, whatever a future pack contains.
+- The file server for FBI uses a random part in every link, drops clients that do not finish a request within 10 seconds, takes at most 8 connections and closes them all when it stops; byte ranges are validated.
+- Damaged or crafted donor and banner files (RomFS, CBMD, CGFX, NCCH) give an error instead of crashing or hanging.
+- Build: every downloaded tool is checked against a SHA-256; GitHub Actions are pinned by commit; CI needs no `sudo`; pull requests from forks never run on a self-hosted runner; each release has a `SHA256SUMS.txt`.
 
 ### Fixed
 - **Data safety:** copying to a mounted SD card could delete a whole folder when the SD path ended in `/`. Copies now never replace a folder, stay inside the card and go through a partial file, so a broken-off copy keeps the old file.

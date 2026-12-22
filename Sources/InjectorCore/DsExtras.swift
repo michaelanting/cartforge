@@ -92,26 +92,30 @@ public enum InstalledTitles {
 }
 
 /// YANBF's bootstrap.cia (GPL-2.0-or-later), downloaded from YANBF's release when needed instead of
-/// being bundled, and cached in Application Support.
+/// being bundled, and cached in Application Support. It is a title that FBI installs on the 3DS, so
+/// it is pinned to the YANBF version of the bundled forwarder.elf and checked against its SHA-256.
 public enum BootstrapCia {
-    private static let latestRelease = URL(string: "https://api.github.com/repos/YANBForwarder/YANBF/releases/latest")!
+    /// Same version as `YANBF_VERSION` in scripts/fetch-tools.sh; update both together.
+    static let version = "v1.6.3"
+    static let sha256 = "da954fc7074f6ef8fb17d2dd8e7d387baf64b08affbb2d13c2016a62edf2a5bd"
+    private static let url = URL(string: "https://github.com/YANBForwarder/YANBF/releases/download/\(version)/bootstrap.cia")!
 
     public static var cached: URL { AppPaths.support.appendingPathComponent("downloads/bootstrap.cia") }
 
+    private static func isValid(_ file: URL) -> Bool {
+        (try? Data(contentsOf: file)).map { Array($0).sha256.hex == sha256 } ?? false
+    }
+
     public static func ensure(log: @escaping @Sendable (String) -> Void) async throws -> URL {
-        if FileManager.default.fileExists(atPath: cached.path) { return cached }
-        log(String(localized: "bootstrap.cia downloaden van YANBF…"))
-        let (data, _) = try await URLSession.shared.data(from: latestRelease)
-        guard let release = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let assets = release["assets"] as? [[String: Any]],
-              let asset = assets.first(where: { ($0["name"] as? String) == "bootstrap.cia" }),
-              let urlText = asset["browser_download_url"] as? String, let url = URL(string: urlText) else {
-            throw InjectorError("bootstrap.cia niet gevonden in de laatste release van YANBF.")
-        }
+        if isValid(cached) { return cached }
+        log(String(localized: "bootstrap.cia \(version) downloaden van YANBF…"))
         let (file, response) = try await URLSession.shared.download(from: url)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw InjectorError("Download mislukt.") }
         // URLSession leaves the download in a temporary folder; the caller has to remove it.
         defer { try? FileManager.default.removeItem(at: file) }
+        guard isValid(file) else {
+            throw InjectorError("bootstrap.cia klopt niet met de verwachte checksum; niets geïnstalleerd.")
+        }
         try FileManager.default.createDirectory(at: cached.deletingLastPathComponent(), withIntermediateDirectories: true)
         if FileManager.default.fileExists(atPath: cached.path) { try FileManager.default.removeItem(at: cached) }
         try FileManager.default.moveItem(at: file, to: cached)

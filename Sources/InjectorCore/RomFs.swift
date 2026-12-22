@@ -13,35 +13,58 @@ enum RomFs {
     private static let fileEntrySize = 0x20
     private static let unused: UInt32 = 0xFFFF_FFFF
 
+    /// Reads every file of a RomFS image (from a donor the user picked). Every offset is checked and
+    /// every entry is visited once, so a damaged or crafted image gives an error, not a crash or hang.
     static func read(_ image: [UInt8]) throws -> [String: [UInt8]] {
+        let damaged = InjectorError("RomFS is beschadigd.")
         guard image.starts(withASCII: "IVFC"), image.count >= headerSize else {
             throw InjectorError("Geen RomFS-image.")
         }
         let masterSize = Int(image.u32(0x08))
-        let blockSize = 1 << Int(image.u32(0x4C))
-        let level3 = Array(image[align(headerSize + masterSize, blockSize)...])
-        let dirMeta = Int(level3.u32(0x0C))
-        let fileMeta = Int(level3.u32(0x1C))
-        let data = Int(level3.u32(0x24))
+        let shift = Int(image.u32(0x4C))
+        guard (1...30).contains(shift), masterSize <= image.count else { throw damaged }
+        let start = align(headerSize + masterSize, 1 << shift)
+        guard start <= image.count else { throw damaged }
+        let level3 = Array(image[start...])
+        func u32(_ at: Int) throws -> UInt32 {
+            guard at >= 0, at <= level3.count - 4 else { throw damaged }
+            return level3.u32(at)
+        }
+        func int64(_ at: Int) throws -> Int {
+            guard at >= 0, at <= level3.count - 8, let value = Int(exactly: level3.u64(at)) else { throw damaged }
+            return value
+        }
+        func name(_ entry: Int, _ fixedSize: Int, _ lengthField: Int) throws -> String {
+            let length = Int(try u32(entry + lengthField))
+            let begin = entry + fixedSize
+            guard length <= 0x400, length % 2 == 0, begin <= level3.count - length else { throw damaged }
+            let units = stride(from: begin, to: begin + length, by: 2).map { level3.u16($0) }
+            return String(decoding: units, as: UTF16.self)
+        }
+        let dirMeta = Int(try u32(0x0C))
+        let fileMeta = Int(try u32(0x1C))
+        let data = Int(try u32(0x24))
         var files: [String: [UInt8]] = [:]
+        var seenDirs: Set<UInt32> = [0], seenFiles: Set<UInt32> = []
         var pending: [(offset: UInt32, path: String)] = [(0, "/")]
         while let dir = pending.popLast() {
             let entry = dirMeta + Int(dir.offset)
-            var file = level3.u32(entry + 0x0C)
+            var file = try u32(entry + 0x0C)
             while file != unused {
+                guard seenFiles.insert(file).inserted else { throw damaged }
                 let fileEntry = fileMeta + Int(file)
-                let offset = data + Int(level3.u64(fileEntry + 0x08))
-                let size = Int(level3.u64(fileEntry + 0x10))
-                guard offset + size <= level3.count else { throw InjectorError("RomFS is beschadigd.") }
-                files[dir.path + name(level3, fileEntry, fileEntrySize, 0x1C)] =
-                    Array(level3[offset..<(offset + size)])
-                file = level3.u32(fileEntry + 0x04)
+                let offset = try int64(fileEntry + 0x08), size = try int64(fileEntry + 0x10)
+                guard offset <= level3.count - data, size <= level3.count - data - offset else { throw damaged }
+                let begin = data + offset
+                files[dir.path + (try name(fileEntry, fileEntrySize, 0x1C))] = Array(level3[begin..<(begin + size)])
+                file = try u32(fileEntry + 0x04)
             }
-            var child = level3.u32(entry + 0x08)
+            var child = try u32(entry + 0x08)
             while child != unused {
+                guard seenDirs.insert(child).inserted else { throw damaged }
                 let childEntry = dirMeta + Int(child)
-                pending.append((child, dir.path + name(level3, childEntry, dirEntrySize, 0x14) + "/"))
-                child = level3.u32(childEntry + 0x04)
+                pending.append((child, dir.path + (try name(childEntry, dirEntrySize, 0x14)) + "/"))
+                child = try u32(childEntry + 0x04)
             }
         }
         return files

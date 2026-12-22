@@ -302,6 +302,16 @@
         }
       }
     },
+    "Algemeen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "General"
+          }
+        }
+      }
+    },
     "Alles bouwen": {
       "localizations": {
         "en": {
@@ -348,6 +358,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otherwise the icon from the ROM"
+          }
+        }
+      }
+    },
+    "Art en namen komen van libretro (GitHub) en GameTDB: daarvoor gaan de naam van de game en bij DS de gamecode naar die sites. De checksum van je ROM blijft op je Mac. De update-check vraagt alleen de nieuwste versie op bij GitHub.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Art and names come from libretro (GitHub) and GameTDB: for that, the game's name and for DS games the game code go to those sites. Your ROM's checksum stays on your Mac. The update check only asks GitHub for the newest version."
           }
         }
       }
@@ -924,6 +944,16 @@
         }
       }
     },
+    "De CIA is beschadigd.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The CIA is damaged."
+          }
+        }
+      }
+    },
     "De Checkpoint-map van deze titel is leeg. Maak eerst een backup in Checkpoint.": {
       "localizations": {
         "en": {
@@ -1182,6 +1212,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This game has no save (save type: none)."
+          }
+        }
+      }
+    },
+    "Deze games worden niet gebouwd:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These games are not built:"
           }
         }
       }
@@ -2320,6 +2360,16 @@
         }
       }
     },
+    "Hulp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Help"
+          }
+        }
+      }
+    },
     "IP-adres van je 3DS": {
       "localizations": {
         "en": {
@@ -3416,6 +3466,16 @@
         }
       }
     },
+    "Online": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online"
+          }
+        }
+      }
+    },
     "Op %@": {
       "localizations": {
         "en": {
@@ -3502,6 +3562,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Optional: widescreen.pck from TWiLight Menu++, needed for a DS game's Widescreen setting"
+          }
+        }
+      }
+    },
+    "Overgeslagen (buiten /_nds/): %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped (outside /_nds/): %@"
           }
         }
       }
@@ -4932,6 +5002,16 @@
         }
       }
     },
+    "Zoek dagelijks naar updates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates daily"
+          }
+        }
+      }
+    },
     "Zoek mijn 3DS": {
       "localizations": {
         "en": {
@@ -4948,6 +5028,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check for Updates…"
+          }
+        }
+      }
+    },
+    "Zoek namen en art online op": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look up names and art online"
           }
         }
       }
@@ -5012,12 +5102,32 @@
         }
       }
     },
+    "bootstrap.cia %@ downloaden van YANBF…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading bootstrap.cia %@ from YANBF…"
+          }
+        }
+      }
+    },
     "bootstrap.cia downloaden van YANBF…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Downloading bootstrap.cia from YANBF…"
+          }
+        }
+      }
+    },
+    "bootstrap.cia klopt niet met de verwachte checksum; niets geïnstalleerd.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bootstrap.cia does not match the expected checksum; nothing was installed."
           }
         }
       }

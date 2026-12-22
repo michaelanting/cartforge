@@ -38,6 +38,12 @@ public enum ForwarderPack {
         for file in files.sorted(by: { $0.path < $1.path }) {
             let relative = String(file.path.dropFirst(root.path.count))
             let sdPath = relative.hasPrefix("/") ? relative : "/" + relative
+            // The pack only belongs in /_nds/. Anything else (e.g. /boot.firm or /luma/) would run
+            // when the 3DS starts, so it is never copied, whatever a future release contains.
+            guard sdPath.hasPrefix("/_nds/"), !sdPath.split(separator: "/").contains("..") else {
+                log(String(localized: "Overgeslagen (buiten /_nds/): \(sdPath)"))
+                continue
+            }
             if file.pathExtension.lowercased() == "ini" {
                 let folder = (sdPath as NSString).deletingLastPathComponent
                 if let existing = try? await access.list(folder), existing.contains(file.lastPathComponent) {

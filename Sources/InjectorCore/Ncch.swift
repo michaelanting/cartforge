@@ -146,6 +146,7 @@ enum Ncch {
         guard content.matches(ascii: "NCCH", at: 0x100) else {
             throw InjectorError("De inhoud van de CIA is versleuteld. Gebruik een ontsleutelde CIA (GodMode9: Build CIA (standard)).")
         }
+        guard content.count >= 0x108 else { throw InjectorError("De CIA is beschadigd.") }
         return content.slice(0, Int(content.u32(0x104)) * mediaUnit)
     }
 

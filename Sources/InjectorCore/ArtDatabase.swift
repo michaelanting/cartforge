@@ -177,7 +177,8 @@ public enum ArtDatabase {
     }
 
     private static func gameTdbCover(_ gameCode: String, quality: String = "coverM") async -> URL? {
-        guard gameCode.count == 4 else { return nil }
+        // The code comes from the ROM header and goes into a URL and a cache path: letters and digits only.
+        guard gameCode.count == 4, gameCode.allSatisfy({ $0.isASCII && ($0.isUppercase || $0.isNumber) }) else { return nil }
         let regions: [Character: String] = ["D": "DE", "E": "US", "F": "FR", "H": "NL", "I": "IT", "J": "JA",
                                             "K": "KO", "S": "ES", "U": "AU"]
         let region = regions[gameCode.last!] ?? "EN"

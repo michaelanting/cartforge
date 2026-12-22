@@ -112,6 +112,7 @@ final class SettingsModel {
 struct SettingsView: View {
     var body: some View {
         TabView {
+            Tab("Algemeen", systemImage: "gearshape") { GeneralPane(model: AppModel.shared) }
             Tab("Templates", systemImage: "shippingbox") { TemplatesPane() }
             Tab("Standaarden", systemImage: "slider.horizontal.3") { DefaultsPane(model: AppModel.shared) }
             Tab("3DS-verbinding", systemImage: "wifi") { ConnectionPane(model: AppModel.shared) }
@@ -119,6 +120,31 @@ struct SettingsView: View {
             Tab("Wat is er nieuw", systemImage: "sparkles") { ChangelogPane() }
         }
         .frame(width: 560, height: 470)
+    }
+}
+
+/// What the app does online, and links: privacy choices in one visible place.
+private struct GeneralPane: View {
+    @Bindable var model: AppModel
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Zoek namen en art online op", isOn: $model.lookUpOnline)
+                Toggle("Zoek dagelijks naar updates", isOn: $model.checkForUpdates)
+            } header: {
+                Text("Online")
+            } footer: {
+                Text("Art en namen komen van libretro (GitHub) en GameTDB: daarvoor gaan de naam van de game en bij DS de gamecode naar die sites. De checksum van je ROM blijft op je Mac. De update-check vraagt alleen de nieuwste versie op bij GitHub.")
+            }
+            Section {
+                Link("CartForge op GitHub", destination: URL(string: "https://github.com/michaelanting/cartforge#readme")!)
+                Link("Meld een probleem…", destination: URL(string: "https://github.com/michaelanting/cartforge/issues/new")!)
+            } header: {
+                Text("Hulp")
+            }
+        }
+        .formStyle(.grouped)
     }
 }
 

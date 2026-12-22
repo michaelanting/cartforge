@@ -103,14 +103,21 @@ final class FileServer: @unchecked Sendable {
     let paths: [String]
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "cartforge.fileserver")
+    /// Open connections, touched only on `queue`; closed on `stop()`.
+    private var connections: [ObjectIdentifier: NWConnection] = [:]
+    /// The 3DS fetches one file at a time; more than this is not FBI.
+    private static let maxConnections = 8
 
     init(files: [URL]) throws {
         var map: [String: URL] = [:]
         var paths: [String] = []
+        // The server answers anyone on the network while it runs: a random part in every path means
+        // only the device that got the links (FBI) can ask for the files.
+        let token = (0..<6).map { _ in String(format: "%02x", UInt8.random(in: 0...255)) }.joined()
         for (index, file) in files.enumerated() {
             let name = file.lastPathComponent.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/", "&", "?", "#"]))
                 ?? "file\(index).cia"
-            let path = "\(index)/\(name)"
+            let path = "\(token)/\(index)/\(name)"
             map[path] = file
             paths.append(path)
         }
@@ -135,12 +142,36 @@ final class FileServer: @unchecked Sendable {
         }
     }
 
-    func stop() { listener?.cancel() }
+    func stop() {
+        listener?.cancel()
+        queue.async { [self] in
+            for connection in connections.values { connection.cancel() }
+            connections.removeAll()
+        }
+    }
 
     private func serve(_ connection: NWConnection) {
+        let id = ObjectIdentifier(connection)
+        guard connections.count < Self.maxConnections else { connection.cancel(); return }
+        connections[id] = connection
+        connection.stateUpdateHandler = { [weak self] state in
+            switch state {
+            case .cancelled, .failed:
+                self?.connections[id] = nil
+                self?.headerRead.remove(id)
+            default: break
+            }
+        }
         connection.start(queue: queue)
+        // A client that never finishes its request (or a slow one on purpose) is dropped.
+        queue.asyncAfter(deadline: .now() + 10) { [weak self] in
+            if self?.headerRead.contains(id) == false { connection.cancel() }
+        }
         readRequest(connection, buffer: Data())
     }
+
+    /// Connections whose request header arrived, so the header timeout leaves them alone.
+    private var headerRead: Set<ObjectIdentifier> = []
 
     private func readRequest(_ connection: NWConnection, buffer: Data) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 16384) { [weak self] data, _, done, error in
@@ -151,6 +182,7 @@ final class FileServer: @unchecked Sendable {
                 if done || buffer.count > 65536 { connection.cancel() } else { self.readRequest(connection, buffer: buffer) }
                 return
             }
+            self.headerRead.insert(ObjectIdentifier(connection))
             self.respond(connection, header: String(decoding: buffer[..<end.lowerBound], as: UTF8.self))
         }
     }

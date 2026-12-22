@@ -19,11 +19,15 @@ concurrency:
 
 jobs:
   test:
+    # Pull requests from forks run untrusted code: never on a self-hosted runner (MACOS_RUNNER).
+    if: >-
+      github.event_name != 'pull_request' || vars.MACOS_RUNNER == '' ||
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ vars.MACOS_RUNNER || 'macos-latest' }}
     timeout-minutes: 30
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Select the newest Xcode
         run: |
@@ -38,13 +42,14 @@ jobs:
           done
           [ -n "$best" ] || { echo "No Xcode found in /Applications" >&2; exit 1; }
           echo "Using $best (Xcode $best_version)"
-          sudo xcode-select -s "$best/Contents/Developer"
-          echo "DEVELOPER_DIR=$best/Contents/Developer" >> "$GITHUB_ENV"
+          # DEVELOPER_DIR selects Xcode for every later step; no sudo xcode-select needed.
+          export DEVELOPER_DIR="$best/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
           xcodebuild -version
           xcrun --show-sdk-version
 
       - name: Cache .build
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .build
           # The build folder holds absolute paths (module cache), so the key includes the repository.

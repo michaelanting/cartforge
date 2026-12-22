@@ -38,6 +38,14 @@ Download `CartForge-<version>.dmg` from [Releases](https://github.com/michaelant
 and drag CartForge to Applications. The app is not notarized: the first time, right-click it → Open
 (or allow it in System Settings → Privacy & Security).
 
+To check the download, put it next to `SHA256SUMS.txt` from the same release and run
+`shasum -a 256 -c SHA256SUMS.txt`.
+
+**Privacy.** To find names and art, CartForge sends the game's name (and for DS games its game
+code) to libretro's thumbnail repository on GitHub and to GameTDB; it checks GitHub daily for a new
+version. Both can be switched off in Settings → General. Nothing else leaves your Mac except what
+you send to your own 3DS.
+
 ## Quick start
 
 1. Drop ROMs or a folder of ROMs on the window. The app recognizes each game and fetches its art.

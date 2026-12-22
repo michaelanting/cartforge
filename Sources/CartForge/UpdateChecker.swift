@@ -15,6 +15,7 @@ enum UpdateChecker {
 
     /// On launch at most once a day, silently unless there is an update.
     static func checkInBackground() {
+        guard AppModel.shared.checkForUpdates else { return }
         let last = UserDefaults.standard.object(forKey: lastCheckKey) as? Date ?? .distantPast
         guard Date().timeIntervalSince(last) > 24 * 3600 else { return }
         Task { await check(manual: false) }

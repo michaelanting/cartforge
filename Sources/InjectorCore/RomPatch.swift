@@ -118,6 +118,9 @@ enum Ups {
         let end = patch.count - 12
         while at < end {
             position += try RomPatch.number(patch, &at)
+            guard position <= RomPatch.maxSize else {
+                throw InjectorError("Het patchbestand is beschadigd (ongeldige grootte).")
+            }
             while at < end {
                 let byte = patch[at]
                 at += 1

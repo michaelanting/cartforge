@@ -59,7 +59,9 @@ enum Cbmd {
         }
         let common = Int(banner.u32(0x08))
         let cwavOffset = Int(banner.u32(0x84))
-        let cgfx = try Lz11.decompress(Array(banner[common..<(cwavOffset > common ? cwavOffset : banner.count)]))
+        let end = cwavOffset > common && cwavOffset <= banner.count ? cwavOffset : banner.count
+        guard common > 0, common < end else { throw InjectorError("Geen 3DS-banner (CBMD).") }
+        let cgfx = try Lz11.decompress(Array(banner[common..<end]))
         guard cgfx.starts(withASCII: "CGFX") else { throw InjectorError("De banner bevat geen CGFX-model.") }
         let cwav = cwavOffset > 0 && cwavOffset < banner.count ? Array(banner[cwavOffset...]) : nil
         return (cgfx, cwav)
@@ -113,6 +115,7 @@ public struct Cgfx: Sendable {
             let base = at - 4
             guard base >= 0, base + 0x4C <= data.count, data.u32(base) == 0x2000_0011 else { continue }
             let nameAt = base + 0x0C + Int(data.u32(base + 0x0C))
+            guard nameAt < data.count else { continue }
             let nameEnd = data[nameAt...].firstIndex(of: 0) ?? nameAt
             let name = String(decoding: data[nameAt..<nameEnd], as: UTF8.self)
             guard let format = TextureFormat(rawValue: Int(data.u32(base + 0x34))) else { continue }

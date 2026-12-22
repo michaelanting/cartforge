@@ -15,7 +15,10 @@ public enum Tools {
         if let resources = Bundle.main.resourceURL {
             candidates.append(resources.appendingPathComponent("tools", isDirectory: true))
         }
+        #if DEBUG
+        // During development only: a release build never runs tools from whatever folder it is started in.
         candidates.append(URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Vendor/tools"))
+        #endif
         // .build/<config>/executable → package root.
         let executable = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
         var folder = executable.deletingLastPathComponent()

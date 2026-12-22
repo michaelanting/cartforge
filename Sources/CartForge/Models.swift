@@ -229,6 +229,10 @@ final class GameItem: Identifiable {
     /// Finds the game in the No-Intro database and downloads its pictures.
     func lookUpArt() {
         guard !lookingUp else { return }
+        guard AppModel.shared.lookUpOnline else {
+            lookupDone = true
+            return
+        }
         lookingUp = true
         let rom = rom
         Task {
@@ -363,6 +367,14 @@ final class AppModel {
     var systemDefaults: [String: SystemDefaults] = SystemDefaults.load() {
         didSet { SystemDefaults.save(systemDefaults) }
     }
+    /// Art and official names from libretro and GameTDB; off means nothing about the games leaves the Mac.
+    var lookUpOnline: Bool = UserDefaults.standard.object(forKey: "lookUpOnline") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(lookUpOnline, forKey: "lookUpOnline") }
+    }
+    var checkForUpdates: Bool = UserDefaults.standard.object(forKey: "checkForUpdates") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(checkForUpdates, forKey: "checkForUpdates") }
+    }
+
     var ftpHost: String = UserDefaults.standard.string(forKey: "ftpHost") ?? "" {
         didSet { UserDefaults.standard.set(ftpHost, forKey: "ftpHost") }
     }
@@ -488,6 +500,11 @@ final class AppModel {
 
     func build(_ targets: [GameItem]) {
         let queue = targets.filter { $0.blocker == nil && !$0.isBusy }
+        // Building several games: say which ones were left out and why, instead of skipping them silently.
+        let skipped = targets.compactMap { item in item.blocker.map { "\(item.displayTitle): \($0)" } }
+        if targets.count > 1, !skipped.isEmpty {
+            alert = String(localized: "Deze games worden niet gebouwd:") + "\n\n" + skipped.joined(separator: "\n")
+        }
         guard !queue.isEmpty else { return }
         for item in queue { item.status = .idle }
         Task {
