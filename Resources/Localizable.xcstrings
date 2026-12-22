@@ -249,6 +249,16 @@
         }
       }
     },
+    "Afbeelding op de cartridge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image on the cartridge"
+          }
+        }
+      }
+    },
     "Al in de lijst (zelfde game): ": {
       "localizations": {
         "en": {
@@ -295,6 +305,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "When the card is in a card reader, the app can write to it directly. The app recognizes it by its \"Nintendo 3DS\" folder."
+          }
+        }
+      }
+    },
+    "Anders het icoon uit de ROM": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otherwise the icon from the ROM"
           }
         }
       }
@@ -1277,6 +1297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Custom banner"
+          }
+        }
+      }
+    },
+    "Eigen bestand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom file"
           }
         }
       }
@@ -3725,6 +3755,26 @@
         }
       }
     },
+    "Standaard DS-geluid": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default DS sound"
+          }
+        }
+      }
+    },
+    "Standaard stil": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silent by default"
+          }
+        }
+      }
+    },
     "Standaard voor %@": {
       "localizations": {
         "en": {
@@ -4559,26 +4609,6 @@
         }
       }
     },
-    "afbeelding op de cartridge": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "image on the cartridge"
-          }
-        }
-      }
-    },
-    "anders het icoon uit de ROM": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "otherwise the icon from the ROM"
-          }
-        }
-      }
-    },
     "bijv. 192.168.1.42": {
       "localizations": {
         "en": {
@@ -4629,16 +4659,6 @@
         }
       }
     },
-    "eigen bestand": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "custom file"
-          }
-        }
-      }
-    },
     "emulatorcode is leeg": {
       "localizations": {
         "en": {
@@ -4685,26 +4705,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "makerom and bannertool not found. Run scripts/fetch-tools.sh or set CARTFORGE_TOOLS."
-          }
-        }
-      }
-    },
-    "standaard DS-geluid": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "default DS sound"
-          }
-        }
-      }
-    },
-    "standaard stil": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "silent by default"
           }
         }
       }

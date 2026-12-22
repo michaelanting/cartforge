@@ -433,12 +433,12 @@ private struct LookSection: View {
                     }
                 }
             }
-            ArtRow(title: String(localized: "Eigen icoon"), detail: item.rom.system == .nds ? String(localized: "anders het icoon uit de ROM") : "48 × 48",
+            ArtRow(title: String(localized: "Eigen icoon"), detail: item.rom.system == .nds ? String(localized: "Anders het icoon uit de ROM") : "48 × 48",
                    url: $item.iconImage, kinds: imageTypes)
             ArtRow(title: item.bannerStyle == .cartridge ? String(localized: "Eigen label") : String(localized: "Eigen banner"),
-                   detail: item.bannerStyle == .cartridge ? String(localized: "afbeelding op de cartridge") : "256 × 128",
+                   detail: item.bannerStyle == .cartridge ? String(localized: "Afbeelding op de cartridge") : "256 × 128",
                    url: $item.bannerImage, kinds: imageTypes)
-            ArtRow(title: String(localized: "Bannergeluid"), detail: item.rom.system == .nds ? String(localized: "standaard DS-geluid") : String(localized: "standaard stil"),
+            ArtRow(title: String(localized: "Bannergeluid"), detail: item.rom.system == .nds ? String(localized: "Standaard DS-geluid") : String(localized: "Standaard stil"),
                    url: $item.bannerSound, kinds: ["wav", "ogg"])
         } header: {
             HStack {
@@ -613,7 +613,7 @@ private struct ArtRow: View {
             }
         } label: {
             Text(title)
-            Text(url == nil ? detail : String(localized: "eigen bestand"))
+            Text(url == nil ? detail : String(localized: "Eigen bestand"))
         }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             loadURLs(providers) { urls in
