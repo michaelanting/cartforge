@@ -565,6 +565,16 @@
         }
       }
     },
+    "Bouwen mislukt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed"
+          }
+        }
+      }
+    },
     "Bouwen…": {
       "localizations": {
         "en": {
@@ -671,6 +681,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "CIA"
+          }
+        }
+      }
+    },
+    "CIA gebouwd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CIA built"
           }
         }
       }
@@ -1547,6 +1567,16 @@
         }
       }
     },
+    "Gamecode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game code"
+          }
+        }
+      }
+    },
     "Geavanceerd": {
       "localizations": {
         "en": {
@@ -1923,6 +1953,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Group by Console"
+          }
+        }
+      }
+    },
+    "Grootte": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
           }
         }
       }
@@ -2953,6 +2993,16 @@
         }
       }
     },
+    "Niet op je 3DS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on your 3DS"
+          }
+        }
+      }
+    },
     "Niets": {
       "localizations": {
         "en": {
@@ -3019,6 +3069,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "No Log Yet"
+          }
+        }
+      }
+    },
+    "Nog niet gebouwd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not built yet"
           }
         }
       }
@@ -3353,6 +3413,16 @@
         }
       }
     },
+    "Regio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Region"
+          }
+        }
+      }
+    },
     "RomFS heeft geen config.ini": {
       "localizations": {
         "en": {
@@ -3449,6 +3519,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Making SMDH…"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
           }
         }
       }

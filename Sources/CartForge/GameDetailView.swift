@@ -18,7 +18,7 @@ struct GameDetailView: View {
             } header: {
                 // In the header, so it sits on the backdrop without a form card behind it.
                 VStack(alignment: .leading, spacing: 18) {
-                    HomeMenuPreview(item: item)
+                    ProjectHero(item: item, installed: model.installedIds, built: model.builtCia(item) != nil)
                         .padding(.bottom, 8)
                     Text("HOME Menu")
                 }
@@ -109,7 +109,7 @@ struct GameDetailView: View {
             // For checking the header while scrolling (CARTFORGE_SCROLL_TEST=1).
             guard let target = ProcessInfo.processInfo.environment["CARTFORGE_SCROLL_TEST"] else { return }
             try? await Task.sleep(for: .seconds(2))
-            withAnimation { proxy.scrollTo(target == "top" ? "header" : "output", anchor: .top) }
+            withAnimation { proxy.scrollTo(["top": "header", "look": "look"][target] ?? "output", anchor: .top) }
         }
         }
         }
@@ -148,21 +148,137 @@ struct GameDetailView: View {
 
 // MARK: - HOME Menu preview
 
-/// The top screen as the HOME Menu shows the selected title: banner above, icon tile below.
+/// The project's header: the cover and what matters about the game at a glance.
+private struct ProjectHero: View {
+    let item: GameItem
+    let installed: Set<UInt32>?
+    /// A CIA of this game is in the output folder.
+    let built: Bool
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 32) {
+            cover
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Label(item.rom.system.shortLabel, systemImage: item.rom.system.symbol)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text(item.displayTitle)
+                        .font(.largeTitle.bold())
+                        .lineLimit(2)
+                    // Virtual Console titles often carry the console as publisher; that is already above.
+                    if !item.publisher.isEmpty, item.publisher != item.rom.system.shortLabel {
+                        Text(item.publisher)
+                            .font(.title3)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                facts
+                statusLine
+            }
+            Spacer(minLength: 0)
+        }
+        // Always the same height, whatever the cover, so the page does not jump between games.
+        .frame(maxWidth: .infinity)
+        .frame(height: 300)
+    }
+
+    @ViewBuilder private var cover: some View {
+        if let cover = item.heroCover {
+            Image(nsImage: cover)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: 220, height: 240)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
+        } else {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(item.rom.system.tint.opacity(0.35))
+                .frame(width: 180, height: 200)
+                .overlay {
+                    Image(systemName: item.rom.system.symbol)
+                        .font(.system(size: 56, weight: .light))
+                        .foregroundStyle(.secondary)
+                }
+        }
+    }
+
+    private var facts: some View {
+        Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 8) {
+            GridRow {
+                fact("Gamecode", item.rom.gameCode.isEmpty ? "–" : item.rom.gameCode, mono: true)
+                fact("Regio", region ?? "–")
+            }
+            GridRow {
+                fact("Title ID", item.uniqueId.map { String(format: "%05X", $0) } ?? "–", mono: true)
+                fact("Grootte", size ?? "–")
+            }
+            if item.rom.system == .gba, let save = item.gbaSave ?? item.detectedSave {
+                GridRow {
+                    fact("Save", save.label)
+                        .gridCellColumns(2)
+                }
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+    }
+
+    private func fact(_ title: LocalizedStringKey, _ value: String, mono: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(mono ? .body.monospaced() : .body)
+                .lineLimit(1)
+        }
+    }
+
+    @ViewBuilder private var statusLine: some View {
+        HStack(spacing: 16) {
+            switch item.status {
+            case .failed: Label("Bouwen mislukt", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
+            case .building, .uploading: Label("Bezig…", systemImage: "hammer.fill").foregroundStyle(.secondary)
+            case .done, .idle:
+                if built {
+                    Label("CIA gebouwd", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                } else {
+                    Label("Nog niet gebouwd", systemImage: "circle.dashed").foregroundStyle(.secondary)
+                }
+            }
+            if let installed, let id = item.uniqueId {
+                if installed.contains(id) {
+                    Label("Op je 3DS", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                } else {
+                    Label("Niet op je 3DS", systemImage: "circle.dashed").foregroundStyle(.secondary)
+                }
+            }
+        }
+        .font(.subheadline.weight(.medium))
+    }
+
+    /// The region from the No-Intro name, e.g. "USA, Europe".
+    private var region: String? {
+        guard let name = item.match?.name, let open = name.firstIndex(of: "("),
+              let close = name[open...].firstIndex(of: ")") else { return nil }
+        return String(name[name.index(after: open)..<close])
+    }
+
+    private var size: String? {
+        guard let bytes = try? item.rom.url.resourceValues(forKeys: [.fileSizeKey]).fileSize else { return nil }
+        return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
+}
+
+/// The top screen as the HOME Menu shows the title: banner above, icon tile below.
 private struct HomeMenuPreview: View {
     let item: GameItem
 
     var body: some View {
-        HStack(alignment: .center, spacing: 32) {
-            if let cover = item.heroCover {
-                Image(nsImage: cover)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 230, height: 240)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
-            }
+        HStack {
             VStack(spacing: 14) {
                 if let preview = item.preview3D {
                     BannerModelView(preview: preview)
@@ -225,11 +341,9 @@ private struct HomeMenuPreview: View {
                 .frame(maxWidth: 360)
                 .glassEffect(.regular, in: .rect(cornerRadius: 18))
             }
-            .padding(.vertical, 22)
+            .padding(.vertical, 12)
         }
-        // Always the same height, whatever the cover or banner style, so the page does not jump.
         .frame(maxWidth: .infinity)
-        .frame(height: 330)
         .overlay(alignment: .bottom) {
             if let error = item.previewError {
                 Text(error).font(.caption).foregroundStyle(.red).padding(6)
@@ -295,6 +409,8 @@ private struct LookSection: View {
 
     var body: some View {
         Section {
+            HomeMenuPreview(item: item)
+                .id("look")
             Picker("Banner", selection: $item.bannerStyle) {
                 ForEach(BannerStyle.allCases.filter { $0 != .model3D || BannerTemplates.get(item.rom.system) != nil }) {
                     Text($0.label).tag($0)
