@@ -141,3 +141,45 @@ struct SafetyTests {
         #expect(ArtDatabase.resolve("/etc/A.png", from: from) == nil)
     }
 }
+
+/// The release notes the workflow puts in the appcast and the GitHub release.
+@Suite struct ChangelogTests {
+    private let text = """
+    # Changelog
+
+    ## [Unreleased]
+    ### Added
+    - Next thing.
+
+    ## [0.8.0] - 2026-12-22
+    ### Added
+    - CartForge updates itself.
+
+    ### Fixed
+    - A bug.
+
+    ## [0.7.1] - 2026-12-22
+    ### Fixed
+    - Art.
+    ## [0.7.0] - 2026-12-21
+    ### Changed
+    """
+
+    @Test func sectionOfOneVersion() {
+        #expect(Changelog.section(version: "0.8.0", in: text)
+                == "### Added\n- CartForge updates itself.\n\n### Fixed\n- A bug.")
+        #expect(Changelog.section(version: "0.7.1", in: text) == "### Fixed\n- Art.")
+        #expect(Changelog.section(version: "Unreleased", in: text) == "### Added\n- Next thing.")
+    }
+
+    @Test func missingOrEmptySectionIsNil() {
+        #expect(Changelog.section(version: "0.9.0", in: text) == nil)
+        #expect(Changelog.section(version: "0.7.0", in: text) == nil)  // last block, headings only
+        #expect(Changelog.section(version: "0.8", in: text) == nil)    // no prefix match
+        #expect(Changelog.section(version: "0.8.0", in: "") == nil)
+    }
+
+    @Test func windowsLineEndings() {
+        #expect(Changelog.section(version: "1.0.0", in: "## [1.0.0]\r\n- One.\r\n") == "- One.")
+    }
+}

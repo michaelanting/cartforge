@@ -14,6 +14,7 @@ Gebruik:
   injector donor inspect <title.cia>   (layout of a Virtual Console title, without its contents)
   injector gba-template download|import <donor.cia>|remove|status
   injector gb-template import <donor.cia>|remove|status
+  injector changelog-section <version> [CHANGELOG.md]   (release notes of one version)
 """
 
 func fail(_ message: String) -> Never {
@@ -198,6 +199,14 @@ func run() async throws {
     case "donor":
         guard args.count >= 3, args[1] == "inspect" else { fail(usage) }
         print(try DonorInspector.report(URL(fileURLWithPath: args[2])))
+
+    case "changelog-section":
+        guard args.count >= 2 else { fail(usage) }
+        let file = URL(fileURLWithPath: args.count >= 3 ? args[2] : "CHANGELOG.md")
+        guard let notes = Changelog.section(version: args[1], in: try String(contentsOf: file, encoding: .utf8)) else {
+            fail("CHANGELOG.md has no entries under \"## [\(args[1])]\". Add them before tagging the release.")
+        }
+        print(notes)
 
     case "verify":
         guard args.count >= 2 else { fail(usage) }

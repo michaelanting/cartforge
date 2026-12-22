@@ -1,6 +1,7 @@
 name: Release
 
-# Builds the app, packs it into a DMG and, for a v* tag, publishes a GitHub release.
+# Builds the app, packs it into a DMG and an update zip and, for a v* tag, signs the update for
+# Sparkle and publishes a GitHub release with the DMG, the zip and appcast.xml (the update feed).
 # The package needs the macOS 27 SDK: set the repository variable MACOS_RUNNER to a runner label
 # (hosted image or self-hosted) that has an Xcode with it. The newest Xcode on the runner is used.
 
@@ -119,26 +120,41 @@ jobs:
       - name: Build the DMG
         run: scripts/make-dmg.sh
 
+      - name: Build the update zip
+        # The archive Sparkle downloads; made after make-dmg.sh, which may re-sign the app.
+        run: scripts/make-update-zip.sh
+
+      - name: Release notes
+        # This version's block from CHANGELOG.md; fails when it is missing.
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          swift build -c release --product injector
+          "$(swift build -c release --show-bin-path)/injector" changelog-section "$VERSION" > dist/release-notes.md
+
       - name: Checksum
         # Lets users check that the DMG they downloaded is the one this workflow built.
         run: |
           cd dist
-          shasum -a 256 CartForge-*.dmg > SHA256SUMS.txt
+          shasum -a 256 CartForge-*.dmg CartForge-*.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Attest build provenance
-        # Lets anyone check that a DMG was built by this workflow: gh attestation verify.
+        # Lets anyone check that a DMG or zip was built by this workflow: gh attestation verify.
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist/CartForge-*.dmg
+          subject-path: |
+            dist/CartForge-*.dmg
+            dist/CartForge-*.zip
 
-      - name: Upload the DMG
+      - name: Upload the release files
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: CartForge-dmg
+          name: CartForge-release
           path: |
             dist/CartForge-*.dmg
+            dist/CartForge-*.zip
             dist/SHA256SUMS.txt
+            dist/release-notes.md
           if-no-files-found: error
 
       - name: Clean up signing material
@@ -149,18 +165,28 @@ jobs:
           fi
           rm -f "$RUNNER_TEMP"/cert.p12 "$RUNNER_TEMP"/AuthKey_*.p8
 
-  # Publishes what the build job made, after checking it; no repository code runs here.
-  publish:
+  # Signs the update for Sparkle and writes the signed appcast. The only job that sees the EdDSA
+  # private key: the "release" environment gives it only to v* tags, after Michael approves the run.
+  # No repository code runs here and the job cannot write to the repository. GitHub-hosted on
+  # purpose (never MACOS_RUNNER): Sparkle's sign_update is a macOS tool.
+  sign-update:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
+    environment: release
     permissions:
-      contents: write
+      attestations: read
+    timeout-minutes: 15
+    env:
+      # Sparkle-for-Swift-Package-Manager.zip of this version; the SHA-256 is the binaryTarget
+      # checksum in Sparkle's Package.swift, so it matches Package.resolved.
+      SPARKLE_VERSION: "2.11.0"
+      SPARKLE_SHA256: f5328479d1cc4474e22ee872b4bba05f1db736490aedf9edfa50cf07f98a6c15
     steps:
-      - name: Download the DMG
+      - name: Download the release files
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: CartForge-dmg
+          name: CartForge-release
           path: dist
 
       - name: Verify checksum and provenance
@@ -169,12 +195,136 @@ jobs:
         run: |
           cd dist
           shasum -a 256 -c SHA256SUMS.txt
-          gh attestation verify CartForge-*.dmg -R "$GITHUB_REPOSITORY" \
+          gh attestation verify CartForge-*.zip -R "$GITHUB_REPOSITORY" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
 
-      - name: Publish the GitHub release
+      - name: Fetch Sparkle's tools
+        run: |
+          archive="$RUNNER_TEMP/sparkle.zip"
+          curl -fsSL --retry 3 -o "$archive" \
+            "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-for-Swift-Package-Manager.zip"
+          echo "$SPARKLE_SHA256  $archive" | shasum -a 256 -c -
+          ditto -x -k "$archive" "$RUNNER_TEMP/sparkle"
+          tool="$(find "$RUNNER_TEMP/sparkle" -path '*/bin/sign_update' -type f | head -1)"
+          [ -x "$tool" ] || { echo "sign_update not found in the Sparkle archive" >&2; exit 1; }
+          echo "SIGN_UPDATE=$tool" >> "$GITHUB_ENV"
+
+      - name: Sign the update and write the appcast
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          [ -n "$SPARKLE_KEY" ] || { echo "The secret SPARKLE_ED_PRIVATE_KEY is missing" >&2; exit 1; }
+          version="${GITHUB_REF_NAME#v}"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "Odd tag: $GITHUB_REF_NAME" >&2; exit 1; }
+          zip="dist/CartForge-$version.zip"
+          [ -f "$zip" ] || { echo "Missing $zip" >&2; exit 1; }
+
+          # What the update says about itself; the feed must agree with it.
+          plist="$RUNNER_TEMP/Info.plist"
+          unzip -p "$zip" CartForge.app/Contents/Info.plist > "$plist"
+          field() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist"; }
+          [ "$(field CFBundleVersion)" = "$version" ] || { echo "CFBundleVersion is not $version" >&2; exit 1; }
+          [ "$(field SUFeedURL)" = "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/appcast.xml" ] \
+            || { echo "The app has another feed URL" >&2; exit 1; }
+          public_key="$(field SUPublicEDKey)"
+          minimum_os="$(field LSMinimumSystemVersion)"
+
+          # The key goes in on stdin only, never as an argument or a file.
+          attributes="$(printf '%s' "$SPARKLE_KEY" | "$SIGN_UPDATE" --ed-key-file - "$zip")"
+          [[ "$attributes" =~ ^sparkle:edSignature=\"([A-Za-z0-9+/=]+)\"\ length=\"[0-9]+\"$ ]] \
+            || { echo "Unexpected sign_update output" >&2; exit 1; }
+          signature="${BASH_REMATCH[1]}"
+
+          # Installed apps check with the SUPublicEDKey they ship; this one must match the secret.
+          swift - "$public_key" "$signature" "$zip" <<'SWIFT'
+          import CryptoKit
+          import Foundation
+          let args = CommandLine.arguments
+          guard let key = Data(base64Encoded: args[1]), let signature = Data(base64Encoded: args[2]),
+                let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: key),
+                publicKey.isValidSignature(signature, for: try Data(contentsOf: URL(fileURLWithPath: args[3]))) else {
+              FileHandle.standardError.write(Data("The app's SUPublicEDKey does not match SPARKLE_ED_PRIVATE_KEY\n".utf8))
+              exit(1)
+          }
+          SWIFT
+
+          notes="$(cat dist/release-notes.md)"
+          [[ "$notes" != *"]]>"* ]] || { echo "The release notes contain ]]>" >&2; exit 1; }
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/CartForge-$version.zip"
+          published="$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')"
+          cat > dist/appcast.xml <<XML
+          <?xml version="1.0" encoding="utf-8"?>
+          <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+            <channel>
+              <title>CartForge</title>
+              <item>
+                <title>CartForge $version</title>
+                <pubDate>$published</pubDate>
+                <link>https://github.com/$GITHUB_REPOSITORY/releases/tag/$GITHUB_REF_NAME</link>
+                <sparkle:version>$version</sparkle:version>
+                <sparkle:shortVersionString>$version</sparkle:shortVersionString>
+                <sparkle:minimumSystemVersion>$minimum_os</sparkle:minimumSystemVersion>
+                <description sparkle:format="markdown"><![CDATA[
+          $notes
+          ]]></description>
+                <enclosure url="$url" type="application/octet-stream" $attributes/>
+              </item>
+            </channel>
+          </rss>
+          XML
+          # Signs the feed itself (SURequireSignedFeed): the signature goes into the file.
+          printf '%s' "$SPARKLE_KEY" | "$SIGN_UPDATE" --ed-key-file - dist/appcast.xml
+          printf '%s' "$SPARKLE_KEY" | "$SIGN_UPDATE" --verify --ed-key-file - dist/appcast.xml
+          cat dist/appcast.xml
+
+      - name: Upload the appcast
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: CartForge-appcast
+          path: dist/appcast.xml
+          if-no-files-found: error
+
+  # Publishes what the other jobs made, after checking it; no repository code runs here.
+  publish:
+    needs: [build, sign-update]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the release files
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: CartForge-release
+          path: dist
+
+      - name: Download the appcast
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: CartForge-appcast
+          path: dist
+
+      - name: Verify checksum and provenance
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
-            --title "CartForge ${GITHUB_REF_NAME#v}" dist/CartForge-*.dmg dist/SHA256SUMS.txt
+          cd dist
+          shasum -a 256 -c SHA256SUMS.txt
+          for file in CartForge-*.dmg CartForge-*.zip; do
+            gh attestation verify "$file" -R "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          done
+
+      - name: Publish the GitHub release
+        # A draft first, with every file: releases/latest (the feed URL) only moves to this
+        # release once appcast.xml is there. A tag like v1.0.0-rc.1 becomes a pre-release, which
+        # "latest" skips.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=()
+          [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --verify-tag --draft "${prerelease[@]}" \
+            --title "CartForge ${GITHUB_REF_NAME#v}" --notes-file dist/release-notes.md \
+            dist/CartForge-*.dmg dist/CartForge-*.zip dist/SHA256SUMS.txt dist/appcast.xml
+          gh release edit "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft=false

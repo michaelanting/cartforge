@@ -139,8 +139,16 @@ git tag -a v0.5.0 -m "CartForge 0.5.0" && git push origin v0.5.0
 ```
 
 `.github/workflows/release.yml` then fetches the tools, builds the app with version `0.5.0`, packs
-`CartForge-0.5.0.dmg` and publishes it as a GitHub release with generated notes. It can also be
-started by hand (Actions → Release → Run workflow); that only uploads the DMG as a workflow artifact.
+`CartForge-0.5.0.dmg` and the update archive `CartForge-0.5.0.zip`, and takes the release notes
+from the `## [0.5.0]` block in `CHANGELOG.md` (the run fails without one). The `sign-update` job
+waits for your approval (Actions → the run → Review deployments): it runs in the `release`
+environment, the only place with the secret `SPARKLE_ED_PRIVATE_KEY`, signs the zip and writes
+the signed `appcast.xml`. The `publish` job then publishes the release with the DMG, the zip,
+`SHA256SUMS.txt` and `appcast.xml`; installed copies of CartForge find the update through
+`releases/latest/download/appcast.xml`. Always release through the workflow: a release without
+`appcast.xml` breaks the update check. A tag with a hyphen (`v1.0.0-rc.1`) becomes a pre-release,
+which the update check skips. The workflow can also be started by hand (Actions → Release → Run
+workflow); that only uploads the DMG and the zip as a workflow artifact.
 
 The app needs the macOS 27 SDK. If GitHub's `macos-latest` image lacks it, set the repository
 variable `MACOS_RUNNER` to a runner label that has it (for example a self-hosted Mac). The newest
