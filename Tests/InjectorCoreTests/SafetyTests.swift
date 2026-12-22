@@ -110,4 +110,13 @@ struct SafetyTests {
         #expect(!Version.isNewer("0.5.1", than: "0.5.1"))
         #expect(!Version.isNewer("0.4.9", than: "0.5"))
     }
+
+    @Test func updateCheckOnlyOpensOwnReleasePages() {
+        let own = "https://github.com/michaelanting/cartforge/releases/tag/v0.6.0"
+        #expect(ReleasePage.url(from: own).absoluteString == own)
+        #expect(ReleasePage.url(from: "https://evil.example/cartforge/releases/tag/v9") == ReleasePage.latest)
+        #expect(ReleasePage.url(from: "http://github.com/michaelanting/cartforge/releases/tag/v9") == ReleasePage.latest)
+        #expect(ReleasePage.url(from: "https://github.com/someone/else/releases/tag/v9") == ReleasePage.latest)
+        #expect(ReleasePage.url(from: nil) == ReleasePage.latest)
+    }
 }

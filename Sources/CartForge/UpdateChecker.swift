@@ -48,8 +48,8 @@ enum UpdateChecker {
         alert.informativeText = String(localized: "Je hebt versie \(currentVersion).")
         alert.addButton(withTitle: String(localized: "Bekijk op GitHub"))
         alert.addButton(withTitle: String(localized: "Later"))
-        if alert.runModal() == .alertFirstButtonReturn, let page = (release["html_url"] as? String).flatMap(URL.init) {
-            NSWorkspace.shared.open(page)
+        if alert.runModal() == .alertFirstButtonReturn {
+            NSWorkspace.shared.open(ReleasePage.url(from: release["html_url"] as? String))
         }
     }
 

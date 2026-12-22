@@ -12,3 +12,15 @@ public enum Version {
         return false
     }
 }
+
+/// The page the update check opens: only CartForge's own release pages on GitHub, whatever the API
+/// answered; anything else opens the latest release page.
+public enum ReleasePage {
+    public static let latest = URL(string: "https://github.com/michaelanting/cartforge/releases/latest")!
+
+    public static func url(from text: String?) -> URL {
+        guard let text, let url = URL(string: text), url.scheme == "https", url.host == "github.com",
+              url.path.hasPrefix("/michaelanting/cartforge/releases/") else { return latest }
+        return url
+    }
+}

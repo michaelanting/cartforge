@@ -4,6 +4,10 @@ All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
 ## [Unreleased]
 
+### Security
+- Releases carry a build provenance attestation (`gh attestation verify`); the release is published by a separate job without signing material, after checking the checksum and the attestation.
+- The update check only opens CartForge's own release pages.
+
 ### Added
 - **Help → Set Up CartForge…**: what each system needs (GBA template, GB/GBC donor, bootstrap.cia and the DS Game Forwarder pack, how CIAs get to the 3DS), with the status the app can see and a button per step. The empty window shows a short version.
 - DS projects warn until bootstrap.cia and the Forwarder pack are on the 3DS.
