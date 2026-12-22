@@ -319,8 +319,6 @@ final class AppModel {
     var showsLog = false
     var dropTargeted = false
     var alert: String?
-    /// 0 at the top of the project page, 1 once scrolled a little: the toolbar band fades in with it.
-    var toolbarBandOpacity: Double = 0
     /// The QR install sheet: the game and its serving session.
     var qrInstall: (title: String, state: QrInstall)?
 
