@@ -12,9 +12,14 @@ VERSION="${VERSION:-0.7.1}"
 # public key below is not secret. Empty until the release key exists: the app then gets no
 # updater keys. SPARKLE_PUBLIC_KEY and SPARKLE_FEED_URL override both for local update tests;
 # CARTFORGE_UPDATES=0 builds an app that never looks for updates (test instances).
-RELEASE_PUBLIC_KEY=""
+RELEASE_PUBLIC_KEY="Z5HZRh2fJvYZBtI+qBM4+osAiZXuMonHXAaY/zLb5Ac="
 SPARKLE_PUBLIC_KEY="${SPARKLE_PUBLIC_KEY:-$RELEASE_PUBLIC_KEY}"
 SPARKLE_FEED_URL="${SPARKLE_FEED_URL:-https://github.com/michaelanting/cartforge/releases/latest/download/appcast.xml}"
+# A release without the key would have no update check at all.
+if [[ "${GITHUB_REF:-}" == refs/tags/v* ]] && [ -z "$SPARKLE_PUBLIC_KEY" ] && [ "${CARTFORGE_UPDATES:-1}" != "0" ]; then
+  echo "A release needs the updater's public key: set RELEASE_PUBLIC_KEY in scripts/bundle-app.sh" >&2
+  exit 1
+fi
 
 [ -x "$ROOT/Vendor/tools/makerom" ] || { echo "Vendor/tools ontbreekt: draai eerst scripts/fetch-tools.sh" >&2; exit 1; }
 

@@ -24,7 +24,7 @@ struct CartForgeApp: App {
                     .keyboardShortcut("o")
             }
             CommandGroup(after: .appInfo) {
-                Button("Zoek naar updates…") { Task { await UpdateChecker.check(manual: true) } }
+                CheckForUpdatesButton()
             }
             CommandGroup(after: .newItem) {
                 Divider()
@@ -86,7 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if !QueueStore.unresolved.isEmpty {
                 AppModel.shared.alert = String(localized: "Deze projecten zijn niet geladen omdat hun ROM niet te vinden is (bijvoorbeeld op een schijf die niet is aangesloten). Ze blijven bewaard en komen terug zodra de ROM er weer is:") + "\n\n" + QueueStore.unresolvedNames.joined(separator: "\n")
             }
-            UpdateChecker.checkInBackground()
+            AppUpdater.shared.start()
         }
         AppPaths.removeStaleJobs()
         // Keep the project list on disk also when the app does not quit normally.
@@ -117,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Quitting mid-build or mid-copy leaves a broken file on the 3DS side: ask first.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         MainActor.assumeIsolated {
-            guard AppModel.shared.items.contains(where: \.isTransferring) else { return .terminateNow }
+            guard AppModel.shared.isBusy else { return .terminateNow }
             let alert = NSAlert()
             alert.messageText = String(localized: "CartForge is nog bezig")
             alert.informativeText = String(localized: "Er wordt nog gebouwd of iets naar je 3DS gestuurd. Als je nu stopt, kan een half bestand achterblijven.")
@@ -137,6 +137,19 @@ enum Migration {
     private static let doneKey = "migratedFromNsuiForMac"
     private static let keys = ["ftpHost", "ftpPort", "afterBuild", "uploadNdsRom", "ciaFolderOnSd", "outputFolder",
                                "sdCardRoot", "systemDefaults", "lastUpdateCheck", "uploadCia"]
+
+    /// 0.8.0 replaced the own daily GitHub check with Sparkle: keep the user's choice (on by
+    /// default) as Sparkle's setting, so Sparkle never asks for it, and drop the old keys.
+    static func updaterSettings() {
+        let defaults = UserDefaults.standard
+        if let checked = defaults.object(forKey: "checkForUpdates") as? Bool {
+            defaults.set(checked, forKey: "SUEnableAutomaticChecks")
+        } else if defaults.object(forKey: "SUEnableAutomaticChecks") == nil {
+            defaults.set(true, forKey: "SUEnableAutomaticChecks")
+        }
+        defaults.removeObject(forKey: "checkForUpdates")
+        defaults.removeObject(forKey: "lastUpdateCheck")
+    }
 
     static func fromNsuiForMac() {
         AppPaths.migrateLegacyFolder()

@@ -372,12 +372,12 @@
         }
       }
     },
-    "Art en namen komen van libretro (GitHub) en GameTDB: daarvoor gaan de naam van de game en bij DS de gamecode naar die sites. De checksum van je ROM blijft op je Mac. De update-check vraagt alleen de nieuwste versie op bij GitHub.": {
+    "Art en namen komen van libretro (GitHub) en GameTDB: daarvoor gaan de naam van de game en bij DS de gamecode naar die sites. De checksum van je ROM blijft op je Mac. De update-check vraagt bij GitHub op of er een nieuwe versie is. CartForge installeert alleen een update die met de sleutel van CartForge is ondertekend, en pas als jij dat kiest; tijdens bouwen of versturen naar je 3DS herstart hij nooit.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Art and names come from libretro (GitHub) and GameTDB: for that, the game's name and for DS games the game code go to those sites. Your ROM's checksum stays on your Mac. The update check only asks GitHub for the newest version."
+            "value": "Art and names come from libretro (GitHub) and GameTDB: for that, the game's name and for DS games the game code go to those sites. Your ROM's checksum stays on your Mac. The update check asks GitHub whether there is a new version. CartForge only installs an update that is signed with CartForge's key, and only when you choose to; it never restarts while building or sending to your 3DS."
           }
         }
       }
@@ -1266,6 +1266,16 @@
         }
       }
     },
+    "De update wordt geïnstalleerd zodra CartForge klaar is met bouwen en versturen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The update will be installed as soon as CartForge has finished building and sending."
+          }
+        }
+      }
+    },
     "DeSmuME-footer verwijderd (122 bytes).": {
       "localizations": {
         "en": {
@@ -1650,16 +1660,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A title with this ID is already on your 3DS. Installing replaces it."
-          }
-        }
-      }
-    },
-    "Er staat nog geen release op GitHub, of de repository is privé.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There is no release on GitHub yet, or the repository is private."
           }
         }
       }
@@ -2186,16 +2186,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No Projects"
-          }
-        }
-      }
-    },
-    "Geen release gevonden": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No Release Found"
           }
         }
       }
@@ -2776,22 +2766,12 @@
         }
       }
     },
-    "Je bent bij": {
+    "Je kunt de nieuwste versie ook zelf downloaden van GitHub.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You're Up to Date"
-          }
-        }
-      }
-    },
-    "Je hebt versie %@.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You have version %@."
+            "value": "You can also download the latest version from GitHub yourself."
           }
         }
       }
@@ -3246,16 +3226,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Long title"
-          }
-        }
-      }
-    },
-    "Later": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Later"
           }
         }
       }
@@ -4428,6 +4398,16 @@
         }
       }
     },
+    "Sluit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
     "Speel daarna geen andere GBA-game.": {
       "localizations": {
         "en": {
@@ -5096,26 +5076,6 @@
         }
       }
     },
-    "Versie %@ is beschikbaar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %@ Is Available"
-          }
-        }
-      }
-    },
-    "Versie %@ is de nieuwste.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %@ is the latest."
-          }
-        }
-      }
-    },
     "Vervang…": {
       "localizations": {
         "en": {
@@ -5492,12 +5452,12 @@
         }
       }
     },
-    "Zoek dagelijks naar updates": {
+    "Zoek automatisch naar updates": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check for updates daily"
+            "value": "Check for updates automatically"
           }
         }
       }
@@ -5538,6 +5498,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Searching database…"
+          }
+        }
+      }
+    },
+    "Zoeken naar updates lukte niet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking for Updates Failed"
           }
         }
       }

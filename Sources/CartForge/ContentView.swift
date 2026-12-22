@@ -138,6 +138,15 @@ private struct Sidebar: View {
         }
         .safeAreaInset(edge: .bottom) {
             VStack(alignment: .leading, spacing: 0) {
+            // An update the user chose to install waits for building and sending to finish.
+            if AppUpdater.shared.waitingToRelaunch {
+                Label("De update wordt geïnstalleerd zodra CartForge klaar is met bouwen en versturen.",
+                      systemImage: "arrow.down.circle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 8)
+            }
             // While ROMs are being read (a checksum of each), with a way to stop.
             if model.addingRemaining > 0 {
                 HStack(spacing: 8) {

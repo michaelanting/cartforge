@@ -141,11 +141,13 @@ private struct GeneralPane: View {
         Form {
             Section {
                 Toggle("Zoek namen en art online op", isOn: $model.lookUpOnline)
-                Toggle("Zoek dagelijks naar updates", isOn: $model.checkForUpdates)
+                Toggle("Zoek automatisch naar updates", isOn: Binding(get: { AppUpdater.shared.automaticallyChecks },
+                                                                     set: { AppUpdater.shared.automaticallyChecks = $0 }))
+                    .disabled(!AppUpdater.shared.isAvailable)
             } header: {
                 Text("Online")
             } footer: {
-                Text("Art en namen komen van libretro (GitHub) en GameTDB: daarvoor gaan de naam van de game en bij DS de gamecode naar die sites. De checksum van je ROM blijft op je Mac. De update-check vraagt alleen de nieuwste versie op bij GitHub.")
+                Text("Art en namen komen van libretro (GitHub) en GameTDB: daarvoor gaan de naam van de game en bij DS de gamecode naar die sites. De checksum van je ROM blijft op je Mac. De update-check vraagt bij GitHub op of er een nieuwe versie is. CartForge installeert alleen een update die met de sleutel van CartForge is ondertekend, en pas als jij dat kiest; tijdens bouwen of versturen naar je 3DS herstart hij nooit.")
             }
             Section {
                 Link("CartForge op GitHub", destination: URL(string: "https://github.com/michaelanting/cartforge#readme")!)
@@ -543,7 +545,7 @@ private struct ChangelogPane: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Versie \(UpdateChecker.currentVersion)")
+                Text("Versie \(AppUpdater.currentVersion)")
                     .font(.caption).foregroundStyle(.secondary)
                 if lines.isEmpty {
                     ContentUnavailableView("Geen changelog", systemImage: "doc.text")
@@ -566,7 +568,7 @@ private struct ChangelogPane: View {
                 }
                 HStack {
                     Spacer()
-                    Button("Zoek naar updates…") { Task { await UpdateChecker.check(manual: true) } }
+                    CheckForUpdatesButton()
                 }
                 .padding(.top, 12)
             }

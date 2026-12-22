@@ -81,7 +81,9 @@ title is found by its ID prefix. A save that would be overwritten on the card is
 - `GameDetailView.swift`: the project page: `ProjectHero` on top, then one `DetailTab` at a time
   (General, Appearance, Options, Saves, Advanced), and the floating `ActionBar`.
 - `SettingsView.swift`: Settings tabs (`SettingsTab` selects one from elsewhere).
-- `UpdateChecker.swift`: daily check of the latest GitHub release (opens the page only).
+- `AppUpdater.swift`: in-app updates with Sparkle (`Contents/Frameworks/Sparkle.framework`). Only
+  runs when Info.plist has `SUFeedURL` and `SUPublicEDKey` (set by `bundle-app.sh`); never installs
+  on its own and postpones the restart while `AppModel.isBusy`.
 
 ## Files on the user's Mac
 

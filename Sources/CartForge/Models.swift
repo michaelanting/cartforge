@@ -414,10 +414,6 @@ final class AppModel {
     var lookUpOnline: Bool = UserDefaults.standard.object(forKey: "lookUpOnline") as? Bool ?? true {
         didSet { UserDefaults.standard.set(lookUpOnline, forKey: "lookUpOnline") }
     }
-    var checkForUpdates: Bool = UserDefaults.standard.object(forKey: "checkForUpdates") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(checkForUpdates, forKey: "checkForUpdates") }
-    }
-
     var ftpHost: String = UserDefaults.standard.string(forKey: "ftpHost") ?? "" {
         didSet { UserDefaults.standard.set(ftpHost, forKey: "ftpHost") }
     }
@@ -467,6 +463,14 @@ final class AppModel {
     }
     var selected: GameItem? { items.first { $0.id == selection } }
     var isBuilding: Bool { items.contains { $0.isBusy } }
+    /// "Back-up van alle saves" is fetching saves from the 3DS.
+    var backingUpSaves = false
+    /// Work that must not be cut off by quitting or by restarting for an update: building and
+    /// sending, saves, the QR install's file server, ROMs being read, and the DS setup in Settings.
+    var isBusy: Bool {
+        items.contains(where: \.isTransferring) || backingUpSaves || qrInstall != nil || addingRemaining > 0
+            || SettingsModel.shared.busy || SettingsModel.shared.packBusy
+    }
     var buildable: [GameItem] { items.filter { $0.blocker == nil && !$0.isBusy } }
 
     private static func storedURL(_ key: String) -> URL? { UserDefaults.standard.url(forKey: key) }
@@ -785,7 +789,9 @@ final class AppModel {
         panel.message = String(localized: "Waar wil je de back-up bewaren?")
         guard panel.runModal() == .OK, let target = panel.url else { return }
         let games = items.map { ($0.rom, $0.uniqueId, $0.ndsSdPath, $0.gbaSave ?? $0.detectedSave) }
+        backingUpSaves = true
         Task {
+            defer { backingUpSaves = false }
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent("saves-\(UUID().uuidString)")
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: folder) }

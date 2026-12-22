@@ -2,6 +2,10 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
+## [Unreleased]
+### Added
+- CartForge updates itself: *Check for Updates…* shows what's new and installs the update after you click *Install*, without a trip to GitHub. Updates are signed and only installed when you choose; CartForge never restarts for an update while it is building or sending something to your 3DS. Settings → *General* → *Check for updates automatically* replaces the daily update check.
+
 ## [0.7.1] - 2026-12-22
 
 ### Changed
