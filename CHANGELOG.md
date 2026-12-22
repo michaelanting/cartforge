@@ -2,6 +2,35 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
+## [0.6.0] - 2026-12-22
+
+### Added
+- Help menu: CartForge on GitHub, report an issue, 3DS Hacks Guide.
+- File → *Forget Missing Projects*: projects whose ROM was not found at launch are kept (for a disk that is not connected) until you forget them.
+- Putting a save on the 3DS first copies the save that was there to the Mac (`~/Library/Application Support/CartForge/Overwritten saves`).
+
+### Changed
+- Settings → Nintendo DS: one row per step with its own button; the widescreen pack is an optional row.
+- Status icons in the project list show the reason in a tooltip and to VoiceOver.
+- The action bar says when the chosen after-build route cannot work (no IP address, no SD card).
+- The header shows *Unique ID*; *Product code* shows the code the build really uses.
+- Quitting during a build or transfer asks first.
+
+### Fixed
+- **Data safety:** copying to a mounted SD card could delete a whole folder when the SD path ended in `/`. Copies now never replace a folder, stay inside the card and go through a partial file, so a broken-off copy keeps the old file.
+- One check for a DS game's SD path, shared by the build, *ROM on SD* and the Build button.
+- New projects no longer get the unique ID of another project in the list; a clash blocks the build with an explanation.
+- CIA names get the unique ID when the title leaves no usable name (e.g. Japanese titles) or two projects share a title, so one CIA no longer overwrites another.
+- A corrupt BPS or UPS patch gives an error instead of crashing the app.
+- The project list is saved every 30 seconds and when the app goes to the background, not only on quit.
+- Uploads and FTP reads stop after 30 seconds without progress instead of hanging.
+- Chosen icon and label art no longer reset after a relaunch.
+- Dropping many ROMs at once downloads the No-Intro database once, and a half-written copy can no longer be read.
+- *Back Up All Saves* reports a failed zip and games without a valid unique ID.
+- The QR sheet explains when too many games do not fit in one code, instead of loading forever.
+- *Show CIA in Finder* also after a relaunch; banner and icon drops accept only pictures; *ROM on SD* waits while the same game builds.
+- A 3DS address with a stray space works everywhere; downloaded archives and old build folders are cleaned up.
+
 ## [0.5.1] - 2026-12-22
 
 ### Changed
