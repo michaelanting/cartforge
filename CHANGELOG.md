@@ -2,7 +2,7 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-22
 
 ### Security
 - Releases carry a build provenance attestation (`gh attestation verify`); the release is published by a separate job without signing material, after checking the checksum and the attestation.
