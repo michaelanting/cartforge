@@ -2,7 +2,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/michaelanting/cartforge)](https://github.com/michaelanting/cartforge/releases/latest)
 [![CI](https://github.com/michaelanting/cartforge/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelanting/cartforge/actions/workflows/ci.yml)
-[![Release](https://github.com/michaelanting/cartforge/actions/workflows/release.yml/badge.svg)](https://github.com/michaelanting/cartforge/actions/workflows/release.yml)
+[![Release](https://github.com/michaelanting/cartforge/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/michaelanting/cartforge/actions/workflows/release.yml)
 ![macOS 27+](https://img.shields.io/badge/macOS-27%2B-000000?logo=apple&logoColor=white)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
