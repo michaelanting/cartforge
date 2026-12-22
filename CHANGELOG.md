@@ -2,10 +2,13 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
-## [Unreleased]
+## [0.7.1] - 2026-12-22
 
 ### Changed
 - The tabs of the project page sit freely under the header, without a bar around them.
+
+### Fixed
+- Box art, title screens and in-game shots that libretro shares between regions (for example a European game using the US image) were saved as a broken file and never shown. They are now fetched properly, and broken files from earlier versions are replaced.
 
 ## [0.7.0] - 2026-12-22
 

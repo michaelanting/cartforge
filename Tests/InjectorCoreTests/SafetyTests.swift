@@ -120,3 +120,24 @@ struct SafetyTests {
         #expect(ReleasePage.url(from: nil) == ReleasePage.latest)
     }
 }
+
+/// libretro-thumbnails serves git symlinks as text: follow them, but only inside the repository.
+@Suite struct ArtSymlinkTests {
+    @Test func recognizesImagesAndSymlinkText() {
+        #expect(ArtDatabase.imageKind(Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0])) == "png")
+        #expect(ArtDatabase.imageKind(Data([0xFF, 0xD8, 0xFF, 0xE0])) == "jpeg")
+        #expect(ArtDatabase.imageKind(Data("Pokemon - Platinum Version (USA).png".utf8)) == nil)
+        #expect(ArtDatabase.imageKind(Data()) == nil)
+        #expect(ArtDatabase.symlinkTarget(Data("Pokemon - Platinum Version (USA).png".utf8)) == "Pokemon - Platinum Version (USA).png")
+        #expect(ArtDatabase.symlinkTarget(Data("<html>\nnot found</html>".utf8)) == nil)
+        #expect(ArtDatabase.symlinkTarget(Data(repeating: 0x41, count: 600)) == nil)
+    }
+
+    @Test func resolvesInsideTheRepositoryOnly() {
+        let from = "Named_Titles/Pokemon - Platinum Version (Europe).png"
+        #expect(ArtDatabase.resolve("Pokemon - Platinum Version (USA).png", from: from) == "Named_Titles/Pokemon - Platinum Version (USA).png")
+        #expect(ArtDatabase.resolve("../Named_Boxarts/A.png", from: from) == "Named_Boxarts/A.png")
+        #expect(ArtDatabase.resolve("../../other-repo/A.png", from: from) == nil)
+        #expect(ArtDatabase.resolve("/etc/A.png", from: from) == nil)
+    }
+}

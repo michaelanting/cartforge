@@ -170,11 +170,65 @@ public enum ArtDatabase {
     private static func thumbnail(repo: String, kind: String, name: String) async -> URL? {
         let fileName = thumbnailName(name) + ".png"
         let local = cache.appendingPathComponent("\(repo)/\(kind)/\(fileName)")
-        if FileManager.default.fileExists(atPath: local.path) { return local }
-        let path = "\(repo)/master/\(kind)/\(fileName)"
-        guard let encoded = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["&", "+", ","])),
-              let url = URL(string: thumbBase + encoded) else { return nil }
-        return await download(url, to: local)
+        if isCachedImage(local) { return local }
+        var path = "\(kind)/\(fileName)"
+        // libretro-thumbnails shares images between regions with git symlinks; a raw download of one
+        // gives the target's name as text. Follow a few of them, never outside the repository.
+        for _ in 0..<3 {
+            guard let encoded = "\(repo)/master/\(path)".addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["&", "+", ","])),
+                  let url = URL(string: thumbBase + encoded),
+                  let data = await fetch(url) else { return nil }
+            if imageKind(data) != nil { return save(data, to: local) }
+            guard let target = symlinkTarget(data), let next = resolve(target, from: path) else { return nil }
+            path = next
+        }
+        return nil
+    }
+
+    /// The kind of image the data holds, by its first bytes; nil for anything else.
+    static func imageKind(_ data: Data) -> String? {
+        let head = [UInt8](data.prefix(12))
+        if head.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return "png" }
+        if head.starts(with: [0xFF, 0xD8, 0xFF]) { return "jpeg" }
+        if head.starts(with: Array("GIF8".utf8)) { return "gif" }
+        if head.count == 12, head.starts(with: Array("RIFF".utf8)), Array(head[8..<12]) == Array("WEBP".utf8) { return "webp" }
+        return nil
+    }
+
+    /// The target of a git symlink served as a file: one short line naming an image.
+    static func symlinkTarget(_ data: Data) -> String? {
+        guard data.count < 512, let text = String(data: data, encoding: .utf8)?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty, !text.contains("\n"), !text.contains("\0"), text.lowercased().hasSuffix(".png")
+        else { return nil }
+        return text
+    }
+
+    /// A symlink target relative to the file at `path` (inside the repository), or nil when it would
+    /// leave the repository or is absolute.
+    static func resolve(_ target: String, from path: String) -> String? {
+        guard !target.hasPrefix("/") else { return nil }
+        var parts = path.split(separator: "/").map(String.init).dropLast()
+        for part in target.split(separator: "/", omittingEmptySubsequences: true).map(String.init) {
+            switch part {
+            case ".": continue
+            case "..": if parts.isEmpty { return nil } else { parts.removeLast() }
+            default: parts.append(part)
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "/")
+    }
+
+    /// A cached file that really is an image; anything else (such as a symlink's text saved by an
+    /// older version) is removed so it is fetched again.
+    private static func isCachedImage(_ local: URL) -> Bool {
+        guard FileManager.default.fileExists(atPath: local.path) else { return false }
+        if let handle = try? FileHandle(forReadingFrom: local), let head = try? handle.read(upToCount: 12) {
+            try? handle.close()
+            if imageKind(head) != nil { return true }
+        }
+        try? FileManager.default.removeItem(at: local)
+        return false
     }
 
     private static func gameTdbCover(_ gameCode: String, quality: String = "coverM") async -> URL? {
@@ -185,7 +239,7 @@ public enum ArtDatabase {
         let region = regions[gameCode.last!] ?? "EN"
         for folder in region == "EN" ? ["EN"] : [region, "EN"] {
             let local = cache.appendingPathComponent("gametdb/\(quality)-\(folder)-\(gameCode).jpg")
-            if FileManager.default.fileExists(atPath: local.path) { return local }
+            if isCachedImage(local) { return local }
             if let url = URL(string: "https://art.gametdb.com/ds/\(quality)/\(folder)/\(gameCode).jpg"),
                let saved = await download(url, to: local) {
                 return saved
@@ -195,10 +249,19 @@ public enum ArtDatabase {
     }
 
     private static func download(_ url: URL, to local: URL) async -> URL? {
+        guard let data = await fetch(url), imageKind(data) != nil else { return nil }
+        return save(data, to: local)
+    }
+
+    private static func fetch(_ url: URL) async -> Data? {
         guard let (data, response) = try? await session.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200, !data.isEmpty else { return nil }
+        return data
+    }
+
+    private static func save(_ data: Data, to local: URL) -> URL? {
         try? FileManager.default.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
-        return (try? data.write(to: local)) != nil ? local : nil
+        return (try? data.write(to: local, options: .atomic)) != nil ? local : nil
     }
 }
 
