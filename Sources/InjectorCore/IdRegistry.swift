@@ -35,8 +35,9 @@ public enum IdRegistry {
         return map
     }
 
-    /// The ID this game had before, else its hash-based ID moved past IDs other games use.
-    public static func suggestedId(for rom: RomInfo) -> UInt32 {
+    /// The ID this game had before, else its hash-based ID moved past IDs other games use: built
+    /// games, and `avoiding` (the projects in the list, which may not be built yet).
+    public static func suggestedId(for rom: RomInfo, avoiding taken: Set<UInt32> = []) -> UInt32 {
         lock.lock()
         defer { lock.unlock() }
         var map = load()
@@ -48,7 +49,7 @@ public enum IdRegistry {
             save(map)
             return legacy
         }
-        let used = Set(map.filter { $0.key != key }.values)
+        let used = Set(map.filter { $0.key != key }.values).union(taken)
         let range = BuildJob.validUniqueIdRange(for: rom.system)
         var id = BuildJob.defaultUniqueId(for: rom)
         for _ in 0..<(range.count) where used.contains(id) {

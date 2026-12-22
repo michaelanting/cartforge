@@ -125,14 +125,15 @@ final class GameItem: Identifiable {
     var previewError: String?
 
     /// `restoring`: the saved values follow, so the title is not replaced by the database name.
-    init(rom: RomInfo, restoring: Bool = false) {
+    /// `avoiding`: unique IDs of the other projects, so two new games never get the same one.
+    init(rom: RomInfo, restoring: Bool = false, avoiding takenIds: Set<UInt32> = []) {
         self.rom = rom
         self.restoring = restoring
         shortTitle = rom.titleLines[0]
         longTitle = rom.titleLines[1]
         publisher = rom.titleLines[2]
         // A restored game gets its saved ID right after; skip reading the whole ROM for a checksum.
-        uniqueIdText = restoring ? "" : String(format: "%05X", IdRegistry.suggestedId(for: rom))
+        uniqueIdText = restoring ? "" : String(format: "%05X", IdRegistry.suggestedId(for: rom, avoiding: takenIds))
         ndsSdPath = rom.system == .nds ? "sd:/roms/nds/\(rom.url.lastPathComponent)" : ""
         canForceDmg = rom.system == .gb && GbRom.canForceDmg(rom.url)
         // DS games look like DSiWare forwarders by default; the others get the 3D model.
@@ -167,15 +168,24 @@ final class GameItem: Identifiable {
     /// Another built game that already uses this unique ID (installing would replace it).
     var idClash: String? { uniqueId.flatMap { IdRegistry.otherGame(using: $0, besides: rom) } }
 
+    /// Another project in the list with the same unique ID: on the 3DS one would replace the other.
+    var listClash: GameItem? {
+        guard let id = uniqueId else { return nil }
+        return AppModel.shared.items.first { $0 !== self && $0.uniqueId == id }
+    }
+
     /// Why this game cannot be built yet, if anything stops it.
     var blocker: String? {
         if uniqueId == nil { return String(localized: "Unique ID moet hexadecimaal zijn, binnen \(uniqueIdRangeText).") }
         if shortTitle.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: "Vul een titel in.") }
+        if let other = listClash {
+            return String(localized: "\(other.displayTitle) in de lijst heeft dezelfde unique ID. Geef een van beide een andere.")
+        }
         switch rom.system {
         case .gb where !GbVcTemplate.isInstalled():
             return String(localized: "Importeer eerst een GB/GBC-donor in Instellingen.")
-        case .nds where !ndsSdPath.hasPrefix("sd:/"):
-            return String(localized: "Het SD-pad moet beginnen met sd:/.")
+        case .nds where BuildJob.ndsSdPathProblem(ndsSdPath) != nil:
+            return BuildJob.ndsSdPathProblem(ndsSdPath)
         default:
             return nil
         }
@@ -409,7 +419,7 @@ final class AppModel {
                     continue
                 }
                 keys.insert(key)
-                let item = GameItem(rom: info)
+                let item = GameItem(rom: info, avoiding: Set(items.compactMap(\.uniqueId)))
                 if let defaults = systemDefaults[info.system.rawValue] { item.applyDefaults(defaults) }
                 items.append(item)
                 last = item
@@ -453,7 +463,10 @@ final class AppModel {
     }
 
     func outputURL(for item: GameItem) -> URL {
-        outputFolder.appendingPathComponent(Builder.outputName(for: item.displayTitle))
+        let plain = Builder.outputName(for: item.displayTitle)
+        let shared = items.contains { $0 !== item && Builder.outputName(for: $0.displayTitle) == plain }
+        return outputFolder.appendingPathComponent(
+            Builder.outputName(for: item.displayTitle, uniqueId: item.uniqueId, sharedWithOthers: shared))
     }
 
     func build(_ targets: [GameItem]) {
@@ -588,6 +601,10 @@ final class AppModel {
 
     /// Puts a DS game's .nds at its SD path (ftpd or the mounted card).
     func putNdsRom(_ item: GameItem) {
+        if let problem = BuildJob.ndsSdPathProblem(item.ndsSdPath) {
+            alert = problem
+            return
+        }
         guard let access = sdAccess else {
             alert = String(localized: "Start ftpd op je 3DS en vul het IP-adres in, of koppel de SD-kaart (Instellingen → 3DS-verbinding).")
             return

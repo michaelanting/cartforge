@@ -12,11 +12,16 @@ public enum RomPatch {
         throw InjectorError("Onbekend patchformaat. Gebruik een .ips-, .bps- of .ups-bestand.")
     }
 
-    /// The variable-length numbers of BPS and UPS.
+    /// Largest ROM a patch may produce. No handheld ROM comes near; a corrupt size field does.
+    static let maxSize = 1 << 30
+
+    /// The variable-length numbers of BPS and UPS. A corrupt patch can encode numbers too large for
+    /// an Int; those are refused instead of overflowing.
     static func number(_ data: [UInt8], _ at: inout Int) throws -> Int {
         var value = 0, shift = 1
         while true {
             guard at < data.count else { throw InjectorError("Patch is afgekapt.") }
+            guard shift <= 1 << 35 else { throw InjectorError("Het patchbestand is beschadigd (ongeldig getal).") }
             let byte = Int(data[at])
             at += 1
             value += (byte & 0x7F) * shift
@@ -48,6 +53,9 @@ enum Bps {
         let sourceSize = try RomPatch.number(patch, &at)
         let targetSize = try RomPatch.number(patch, &at)
         let metadataSize = try RomPatch.number(patch, &at)
+        guard metadataSize <= patch.count - at, targetSize <= RomPatch.maxSize else {
+            throw InjectorError("Het patchbestand is beschadigd (ongeldige grootte).")
+        }
         at += metadataSize
         guard sourceSize == source.count else {
             throw InjectorError("Deze patch hoort bij een andere versie van de ROM (grootte \(sourceSize) bytes verwacht).")
@@ -78,7 +86,9 @@ enum Bps {
             default:  // target copy, byte by byte: the ranges may overlap
                 let offset = try RomPatch.number(patch, &at)
                 targetRelative += (offset & 1 == 1 ? -1 : 1) * (offset >> 1)
-                guard targetRelative >= 0 else { throw InjectorError("BPS-patch is ongeldig.") }
+                guard targetRelative >= 0, targetRelative + length <= targetSize else {
+                    throw InjectorError("BPS-patch is ongeldig.")
+                }
                 for i in 0..<length { target[output + i] = target[targetRelative + i] }
                 targetRelative += length
             }
@@ -99,6 +109,9 @@ enum Ups {
             throw InjectorError("Deze patch hoort bij een andere versie van de ROM (grootte klopt niet).")
         }
         let targetSize = source.count == sizeA ? sizeB : sizeA
+        guard targetSize <= RomPatch.maxSize else {
+            throw InjectorError("Het patchbestand is beschadigd (ongeldige grootte).")
+        }
         var target = Array(source.prefix(targetSize))
         if target.count < targetSize { target += [UInt8](repeating: 0, count: targetSize - target.count) }
         var position = 0

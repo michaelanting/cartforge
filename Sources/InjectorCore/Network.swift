@@ -61,7 +61,7 @@ public enum FtpUpload {
 
     /// The FTP path of an SD path: "sd:/roms/nds/x.nds" becomes "/roms/nds/x.nds".
     public static func remotePath(forSdPath sdPath: String) -> String {
-        var path = sdPath
+        var path = sdPath.trimmingCharacters(in: .whitespacesAndNewlines)
         if path.lowercased().hasPrefix("sd:") { path.removeFirst(3) }
         return path.hasPrefix("/") ? path : "/" + path
     }

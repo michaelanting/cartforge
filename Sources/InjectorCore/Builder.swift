@@ -63,6 +63,21 @@ public struct BuildJob: Sendable {
     public static func validUniqueIdRange(for system: GameSystem) -> ClosedRange<UInt32> {
         system == .nds ? 0xFF400...0xFF7FF : 0xC0000...0xFF3FF
     }
+
+    /// What is wrong with a DS game's SD path, or nil when the forwarder can use it. The UI, "ROM on SD"
+    /// and the build all use this, so a path that passes here also builds and copies.
+    public static func ndsSdPathProblem(_ path: String) -> String? {
+        let path = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = path.lowercased()
+        guard lower.hasPrefix("sd:/"), lower.hasSuffix(".nds") || lower.hasSuffix(".dsi"),
+              path.count > "sd:/.nds".count else {
+            return String(localized: "Het SD-pad moet beginnen met sd:/ en eindigen op .nds, bijvoorbeeld sd:/roms/nds/game.nds.")
+        }
+        if path.split(separator: "/").contains("..") {
+            return String(localized: "Het SD-pad mag geen .. bevatten.")
+        }
+        return nil
+    }
 }
 
 public enum Builder {
@@ -178,10 +193,7 @@ public enum Builder {
 
         case .nds:
             let sdPath = job.ndsSdPath.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard sdPath.hasPrefix("sd:/"), sdPath.lowercased().hasSuffix(".nds") || sdPath.lowercased().hasSuffix(".dsi")
-            else {
-                throw InjectorError("Het SD-pad moet beginnen met sd:/ en eindigen op .nds, bijvoorbeeld sd:/roms/nds/game.nds.")
-            }
+            if let problem = BuildJob.ndsSdPathProblem(sdPath) { throw InjectorError(verbatim: problem) }
             log(String(localized: "ROM-pad op SD: \(sdPath)"))
             let tools = try Tools.directory()
             for name in ["forwarder.elf", "build-cia.rsf"] {
@@ -288,5 +300,14 @@ public enum Builder {
         let clean = folded.filter { $0.isASCII && !"/:\\?%*|\"<>".contains($0) && !$0.isNewline }
             .trimmingCharacters(in: .whitespaces)
         return (clean.isEmpty ? "game" : clean) + ".cia"
+    }
+
+    /// `outputName`, with the unique ID added when the title alone is not a usable name: nothing
+    /// was left of it (e.g. a Japanese title), or another project has the same title. Every game in
+    /// such a group gets the ID, so the name does not depend on the order of the list.
+    public static func outputName(for title: String, uniqueId: UInt32?, sharedWithOthers: Bool) -> String {
+        let plain = outputName(for: title)
+        guard let uniqueId, sharedWithOthers || plain == "game.cia" else { return plain }
+        return String(plain.dropLast(4)) + String(format: " [%05X].cia", uniqueId)
     }
 }

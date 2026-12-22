@@ -33,22 +33,42 @@ public struct SdCardAccess: SdAccess {
 
     public func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void,
                     progress: (@Sendable (Double) -> Void)?) async throws {
-        let target = url(sdPath)
-        log(String(localized: "Kopiëren naar \(label): \(sdPath)…"))
-        try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
-        // In blocks of 4 MB, so large DS ROMs show progress.
-        let size = (try? FileManager.default.attributesOfItem(atPath: local.path)[.size] as? Int) ?? 0
-        FileManager.default.createFile(atPath: target.path, contents: nil)
-        let input = try FileHandle(forReadingFrom: local), output = try FileHandle(forWritingTo: target)
-        defer { try? input.close(); try? output.close() }
-        var done = 0
-        while let chunk = try input.read(upToCount: 4 << 20), !chunk.isEmpty {
-            try output.write(contentsOf: chunk)
-            done += chunk.count
-            if size > 0 { progress?(Double(done) / Double(size)) }
-            await Task.yield()
+        let fm = FileManager.default
+        // Only a file inside the card: a folder at the target would be deleted with all it holds.
+        guard !sdPath.hasSuffix("/"), !sdPath.split(separator: "/").contains(".."),
+              !sdPath.split(separator: "/").isEmpty else {
+            throw InjectorError("Geen geldig bestandspad op de SD-kaart: \(sdPath)")
         }
+        let target = url(sdPath)
+        var isFolder: ObjCBool = false
+        if fm.fileExists(atPath: target.path, isDirectory: &isFolder), isFolder.boolValue {
+            throw InjectorError("Op de SD-kaart is \(sdPath) een map, geen bestand. Er is niets overschreven.")
+        }
+        log(String(localized: "Kopiëren naar \(label): \(sdPath)…"))
+        try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // Copy next to the target and swap at the end, so a broken-off copy keeps the old file.
+        let partial = target.deletingLastPathComponent().appendingPathComponent(".\(target.lastPathComponent).part")
+        try? fm.removeItem(at: partial)
+        do {
+            // In blocks of 4 MB, so large DS ROMs show progress.
+            let size = (try? fm.attributesOfItem(atPath: local.path)[.size] as? Int) ?? 0
+            fm.createFile(atPath: partial.path, contents: nil)
+            let input = try FileHandle(forReadingFrom: local), output = try FileHandle(forWritingTo: partial)
+            defer { try? input.close(); try? output.close() }
+            var done = 0
+            while let chunk = try input.read(upToCount: 4 << 20), !chunk.isEmpty {
+                try output.write(contentsOf: chunk)
+                done += chunk.count
+                if size > 0 { progress?(Double(done) / Double(size)) }
+                await Task.yield()
+            }
+            try output.synchronize()
+        } catch {
+            try? fm.removeItem(at: partial)
+            throw error
+        }
+        if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+        try fm.moveItem(at: partial, to: target)
         log(String(localized: "Gekopieerd: \(sdPath)"))
     }
 

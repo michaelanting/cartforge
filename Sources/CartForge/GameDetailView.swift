@@ -67,7 +67,8 @@ struct GameDetailView: View {
                             .frame(width: 80)
                             .foregroundStyle(item.uniqueId == nil ? .red : .primary)
                         Button("Standaard") {
-                            item.uniqueIdText = String(format: "%05X", IdRegistry.suggestedId(for: item.rom))
+                            let others = Set(model.items.filter { $0 !== item }.compactMap(\.uniqueId))
+                            item.uniqueIdText = String(format: "%05X", IdRegistry.suggestedId(for: item.rom, avoiding: others))
                         }
                         .controlSize(.small)
                     }

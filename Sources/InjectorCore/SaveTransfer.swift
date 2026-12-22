@@ -194,9 +194,9 @@ public enum SaveTransfer {
         }
     }
 
-    /// Puts the plan's files on the SD card (over ftpd or on a mounted card).
-    /// Puts the plan's files on the SD card. A Checkpoint backup goes into the title's existing
-    /// Checkpoint folder when there is one (found by unique ID), whatever Checkpoint named it.
+    /// Puts the plan's files on the SD card (over ftpd or on a mounted card). A Checkpoint backup goes
+    /// into the title's existing Checkpoint folder when there is one (found by unique ID), whatever
+    /// Checkpoint named it. A file that is already there (a DS save) is first copied to the Mac.
     @discardableResult
     public static func put(_ plan: Plan, to access: SdAccess,
                            log: @escaping @Sendable (String) -> Void) async throws -> Plan {
@@ -214,8 +214,39 @@ public enum SaveTransfer {
                 placed.checkpointFolder = actual
             }
         }
-        for file in placed.files { try await access.put(file.data, at: file.sdPath, log: log) }
+        let stamp = Self.backupStamp()
+        for file in placed.files {
+            if let backup = try await keepExisting(file, from: access, stamp: stamp) {
+                placed.notes.append(String(localized: "De save die op de 3DS stond is bewaard in \(backup.path)."))
+                log(String(localized: "Vorige save bewaard: \(backup.path)"))
+            }
+            try await access.put(file.data, at: file.sdPath, log: log)
+        }
         return placed
+    }
+
+    /// Where saves that were on the 3DS go before they are overwritten.
+    public static var overwrittenSavesFolder: URL {
+        AppPaths.support.appendingPathComponent("Overwritten saves", isDirectory: true)
+    }
+
+    private static func backupStamp() -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH.mm.ss"
+        return formatter.string(from: Date())
+    }
+
+    /// Copies the file already at `file.sdPath` to the Mac, unless there is none or it is the same.
+    private static func keepExisting(_ file: File, from access: SdAccess, stamp: String) async throws -> URL? {
+        guard let existing = try? await access.get(file.sdPath), !existing.isEmpty, existing != file.data else {
+            return nil
+        }
+        let folder = overwrittenSavesFolder.appendingPathComponent(stamp, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent((file.sdPath as NSString).lastPathComponent)
+        try writeFile(existing, to: url)
+        return url
     }
 
     // MARK: Back to the Mac
