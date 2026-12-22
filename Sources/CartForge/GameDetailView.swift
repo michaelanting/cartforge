@@ -113,8 +113,31 @@ struct GameDetailView: View {
         }
         }
         }
-        .navigationTitle(item.displayTitle)
-        .navigationSubtitle(item.rom.url.lastPathComponent)
+        // No band behind the toolbar: the header runs up to the window edge, and the title sits in
+        // its own glass bubble instead of on the band.
+        .scrollEdgeEffectHidden(true, for: .top)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        // The system title stays (it keeps the actions at the trailing edge) but empty: the bubble shows it.
+        .navigationTitle("")
+        .navigationSubtitle("")
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(item.displayTitle)
+                        .font(.headline)
+                    Text(item.rom.url.lastPathComponent)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .padding(.horizontal, 16)
+                .frame(height: 36)
+                .glassEffect(.regular, in: .capsule)
+                .padding(.leading, 8)
+            }
+            // Its own bubble, not part of the add button's.
+            .sharedBackgroundVisibility(.hidden)
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             ActionBar(item: item, model: model)
         }
