@@ -2,11 +2,15 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-22
 
 ### Added
 - Projects (formerly the queue) are grouped by console; fold groups away, build a whole group from its header's menu, or switch grouping off in View → *Group by Console* (⌃⌘G).
-- A project header with the game's cover over the full width, blurred and fading into the window, plus the cover itself in high quality (GameTDB HQ covers for DS games).
+- A project header with the game's cover in high quality (GameTDB HQ covers for DS games) over a blurred backdrop, with the game's facts at a glance: game code, region, title ID, size, GBA save type, whether a CIA is built and whether it is on your 3DS.
+
+### Changed
+- The title sits in its own glass bubble in the toolbar, without a band behind it; the header runs up to the top of the window and scrolls away with the page.
+- The HOME Menu preview (banner and icon) moved to the top of the Appearance section.
 
 ### Fixed
 - The "on your 3DS" badge stayed accent-colored on the selected row and could not be seen.
