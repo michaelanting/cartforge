@@ -98,6 +98,8 @@ final class SettingsModel {
         Task {
             do {
                 try await action()
+                // A new or removed donor changes the models, colours and borders on offer.
+                BannerTemplates.reset()
                 message = String(localized: "Gelukt.")
                 messageIsError = false
             } catch {

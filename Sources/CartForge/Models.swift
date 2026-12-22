@@ -21,6 +21,19 @@ enum ArtChoice: String, CaseIterable, Identifiable {
     }
 }
 
+/// The border a GB/GBC game shows with SELECT or START.
+enum BorderStyle: String, CaseIterable, Identifiable {
+    case original, drawn, custom
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .original: String(localized: "Van de donor")
+        case .drawn: String(localized: "Eigen ontwerp")
+        case .custom: String(localized: "Eigen bestand")
+        }
+    }
+}
+
 struct SaveResult {
     var ok: Bool
     var message: String
@@ -35,6 +48,24 @@ struct SaveResult {
 enum BannerTemplates {
     private static var cache: [GameSystem: BannerTemplate?] = [:]
     private static var models: [GameSystem: CgfxModel?] = [:]
+    private static var face: [UInt8]??
+    private static var bodies: [GameSystem: ColorRGB?] = [:]
+
+    /// The donor's shell colour when its 3D model can be recoloured.
+    static func donorBody(_ system: GameSystem) -> ColorRGB? {
+        if let cached = bodies[system] { return cached }
+        let color = get(system)?.donorBodyColor
+        bodies[system] = color
+        return color
+    }
+
+    /// The GB/GBC donor's border file, read once.
+    static var donorFace: [UInt8]? {
+        if let face { return face }
+        let loaded = GbVcTemplate.donorFace()
+        face = .some(loaded)
+        return loaded
+    }
 
     /// The template's geometry for the 3D preview, parsed once.
     static func model(_ system: GameSystem) -> CgfxModel? {
@@ -54,6 +85,8 @@ enum BannerTemplates {
     static func reset() {
         cache = [:]
         models = [:]
+        face = nil
+        bodies = [:]
     }
 }
 
@@ -97,6 +130,14 @@ final class GameItem: Identifiable {
     /// The model with this game's art, for the rotating 3D preview.
     var preview3D: BannerPreview?
     var labelArt: ArtChoice = .boxArt { didSet { refreshPreviews() } }
+    /// GB/GBC: the shell colour of the 3D banner's console; nil keeps the donor's.
+    var bodyColor: ColorRGB? { didSet { if bodyColor != oldValue { refreshPreviews() } } }
+    /// GB/GBC: which border the game shows with SELECT or START.
+    var borderStyle: BorderStyle = .original { didSet { refreshPreviews() } }
+    var borderImage: URL? { didSet { refreshPreviews() } }
+    /// The top screen with the border, as the 3DS shows it.
+    var borderPreview: NSImage?
+    var borderProblem: String?
     /// For GB/GBA: which downloaded picture becomes the icon. DS games use their own icon.
     var iconArt: ArtChoice = .titleScreen { didSet { refreshPreviews() } }
     var match: ArtDatabase.Match? {
@@ -216,7 +257,50 @@ final class GameItem: Identifiable {
         job.gbaGhosting = UInt8(gbaGhosting.rounded())
         job.gbOptions = gbOptions
         job.ndsSdPath = ndsSdPath
+        if rom.system == .gb {
+            job.bodyColor = bodyColor
+            job.border = borderChoice ?? .original
+        }
         return job
+    }
+
+    /// The shell colour the drawn border uses: the chosen one, else the donor's.
+    var effectiveBodyColor: ColorRGB {
+        bodyColor ?? BannerTemplates.donorBody(rom.system) ?? ShellColors.gbc[1].color
+    }
+
+    /// The border for a build; nil when a custom border is chosen but no file is set.
+    var borderChoice: BorderChoice? {
+        switch borderStyle {
+        case .original: .original
+        case .drawn: .drawn(effectiveBodyColor)
+        case .custom: borderImage.map(BorderChoice.custom)
+        }
+    }
+
+    private func refreshBorder(game: CGImage?) {
+        borderProblem = nil
+        guard rom.system == .gb, let donor = BannerTemplates.donorFace else {
+            borderPreview = nil
+            return
+        }
+        do {
+            let picture: [UInt8]
+            if borderStyle == .custom, let borderImage {
+                let custom = try Border.custom(borderImage)
+                picture = custom.rgba
+                if custom.coveredWindow {
+                    borderProblem = String(localized: "Het gamevenster in deze rand was niet doorzichtig; CartForge heeft het uitgeknipt.")
+                }
+            } else {
+                picture = try Border.picture(borderChoice ?? .original, donor: donor)
+            }
+            let screen = try Border.screen(picture, game: game)
+            borderPreview = NSImage(cgImage: screen, size: NSSize(width: screen.width, height: screen.height))
+        } catch {
+            borderPreview = nil
+            borderProblem = error.localizedDescription
+        }
     }
 
     func art(_ choice: ArtChoice) -> URL? {
@@ -292,13 +376,14 @@ final class GameItem: Identifiable {
             let banner: CGImage
             if bannerStyle == .model3D, let template = BannerTemplates.get(rom.system) {
                 let art = try resolvedBannerArt.map(Art.loadImage) ?? (rom.system == .nds ? icon : nil)
-                banner = try template.renderArtTexture(art: art, title: displayTitle)
+                let body = rom.system == .gb ? bodyColor : nil
+                banner = try template.renderArtTexture(art: art, title: displayTitle, body: body)
                 previewIsTexture = true
                 let second = publisher.isEmpty ? nil : publisher
                 preview3D = BannerTemplates.model(rom.system).flatMap { model in
-                    guard let textures = try? template.previewTextures(art: art, title: displayTitle, year: second)
+                    guard let textures = try? template.previewTextures(art: art, title: displayTitle, year: second, body: body)
                     else { return nil }
-                    var preview = BannerPreview(model: model, textures: textures)
+                    var preview = BannerPreview(model: model, textures: textures, modelKey: rom.system.rawValue)
                     // A cleared texture (YANBF) is mostly empty: frame just the art.
                     let region = template.config.art
                     if region.clearAll == true, let texture = template.cgfx.texture(named: region.texture) {
@@ -321,6 +406,7 @@ final class GameItem: Identifiable {
             iconPreview = NSImage(cgImage: icon, size: NSSize(width: icon.width, height: icon.height))
             bannerPreview = NSImage(cgImage: banner, size: NSSize(width: banner.width, height: banner.height))
             previewError = nil
+            refreshBorder(game: match?.titleScreen.flatMap { try? Art.loadImage($0) })
         } catch {
             previewError = error.localizedDescription
         }

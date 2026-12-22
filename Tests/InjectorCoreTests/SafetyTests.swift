@@ -182,4 +182,23 @@ struct SafetyTests {
     @Test func windowsLineEndings() {
         #expect(Changelog.section(version: "1.0.0", in: "## [1.0.0]\r\n- One.\r\n") == "- One.")
     }
+
+    @Test func brokenBorderFilesAreRefused() {
+        // Too short, wrong magic, and a header that is not 512x256.
+        #expect(throws: InjectorError.self) { try Ttpf(Array("TTPF".utf8) + [3, 0, 0, 0]) }
+        var bytes = [UInt8](repeating: 0, count: 0x20 + 512 * 256 * 4 + 16)
+        #expect(throws: InjectorError.self) { try Ttpf(bytes) }
+        bytes.replaceSubrange(0..<4, with: Array("TTPF".utf8))
+        bytes[0x15] = 0x01; bytes[0x17] = 0x01
+        #expect(throws: InjectorError.self) { try Ttpf(bytes) }
+        // A face from a donor that cannot be read is an error at build time, not a crash.
+        #expect(throws: InjectorError.self) { try Border.face(.drawn(ColorRGB(r: 1, g: 2, b: 3)), donor: [1, 2, 3]) }
+    }
+
+    @Test func borderThatIsNoImageIsRefused() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("border-\(UUID().uuidString).png")
+        try Data("not a picture".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(throws: (any Error).self) { try Border.custom(url) }
+    }
 }

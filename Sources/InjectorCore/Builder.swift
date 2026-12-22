@@ -23,6 +23,10 @@ public struct BuildJob: Sendable {
     public var gbaGhosting: UInt8 = GbaGhosting.default.value
     // GB/GBC
     public var gbOptions = GbOptions()
+    /// Shell colour of the 3D banner's console; nil keeps the donor's.
+    public var bodyColor: ColorRGB?
+    /// The border shown with SELECT or START.
+    public var border: BorderChoice = .original
     // NDS: where the ROM sits on the SD card, e.g. sd:/roms/nds/game.nds.
     public var ndsSdPath: String = ""
     // All systems
@@ -118,7 +122,7 @@ public enum Builder {
             // The 3D model with the label art (DS without art: its own icon) and the title.
             let art = try job.bannerImage.map(Art.loadImage) ?? (system == .nds ? icon : nil)
             let second = job.titleLines.count > 2 && !job.titleLines[2].isEmpty ? job.titleLines[2] : nil
-            try writeFile(template3D.build(art: art, title: title, year: second),
+            try writeFile(template3D.build(art: art, title: title, year: second, body: job.bodyColor),
                           to: folder.appendingPathComponent("banner.cgfx"))
             imageArguments = ["-ci", "banner.cgfx"]
             log(String(localized: "3D-banner: model met \(template3D.config.art.texture)"))
@@ -187,8 +191,17 @@ public enum Builder {
             let ramSize = GbRom.ramSize(rom)
             log(String(localized: "Cartridge-RAM: \(ramSize) bytes; savedata: \(gbSaveDataSize(template.exheader, ramSize: ramSize)) bytes"))
             if let palette = job.gbOptions.palette { log(String(localized: "Palet: \(palette.name)")) }
+            var face: [UInt8]?
+            if job.border != .original {
+                if let donorFace = template.files[Border.facePath] {
+                    face = try Border.face(job.border, donor: donorFace)
+                    log(String(localized: "Rand: eigen rand in plaats van die van de donor"))
+                } else {
+                    log(String(localized: "Deze donor heeft geen rand; de rand blijft zoals hij is."))
+                }
+            }
             let cxi = try gbCxi(rom: rom, banner: bannerBin, smdh: smdh, template: template,
-                                uniqueId: job.uniqueId, gameCode: job.rom.gameCode, options: job.gbOptions)
+                                uniqueId: job.uniqueId, gameCode: job.rom.gameCode, options: job.gbOptions, face: face)
             try await wrapCxi(cxi, in: folder, log: log)
 
         case .nds:
@@ -238,10 +251,14 @@ public enum Builder {
 
     /// The GB/GBC VC CXI: the donor's emulator and RomFS with this ROM in place of its game.
     static func gbCxi(rom: [UInt8], banner: [UInt8], smdh: [UInt8], template: GbVcTemplate, uniqueId: UInt32,
-                      gameCode: String, options: GbOptions = GbOptions()) throws -> [UInt8] {
+                      gameCode: String, options: GbOptions = GbOptions(), face: [UInt8]? = nil) throws -> [UInt8] {
         let titleId = Ncch.titleId(uniqueId: uniqueId)
         var files = template.files
         files[template.romName] = rom
+        // Only a face of the same layout replaces the donor's; Border.face builds it from the donor's.
+        if let face, let donorFace = files[Border.facePath], face.count == donorFace.count {
+            files[Border.facePath] = face
+        }
         if options.changesConfig, let config = files["/config.ini"] {
             files["/config.ini"] = VcConfig.apply(options, to: config)
         }

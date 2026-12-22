@@ -382,6 +382,16 @@
         }
       }
     },
+    "Atomic Purple": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atomic Purple"
+          }
+        }
+      }
+    },
     "Automatisch": {
       "localizations": {
         "en": {
@@ -498,6 +508,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "View Setup…"
+          }
+        }
+      }
+    },
+    "Berry": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berry"
           }
         }
       }
@@ -1034,6 +1054,16 @@
         }
       }
     },
+    "Dandelion": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dandelion"
+          }
+        }
+      }
+    },
     "De CIA is beschadigd.": {
       "localizations": {
         "en": {
@@ -1236,6 +1266,36 @@
         }
       }
     },
+    "De rand heeft de verkeerde grootte.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The border has the wrong size."
+          }
+        }
+      }
+    },
+    "De rand van de donor (face_cgb.ttp) heeft een onbekend formaat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The donor's border (face_cgb.ttp) has an unknown format."
+          }
+        }
+      }
+    },
+    "De rand van de donor (face_cgb.ttp) is niet 512 × 256 pixels.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The donor's border (face_cgb.ttp) is not 512 × 256 pixels."
+          }
+        }
+      }
+    },
     "De save die op de 3DS stond is bewaard in %@.": {
       "localizations": {
         "en": {
@@ -1312,6 +1372,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "This NDS ROM has no banner."
+          }
+        }
+      }
+    },
+    "Deze donor heeft geen rand; de rand blijft zoals hij is.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This donor has no border; the border stays as it is."
           }
         }
       }
@@ -1466,6 +1536,16 @@
         }
       }
     },
+    "Donkergroen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark green"
+          }
+        }
+      }
+    },
     "Download mislukt.": {
       "localizations": {
         "en": {
@@ -1584,6 +1664,36 @@
         }
       }
     },
+    "Een eigen console-voorkant zonder logo's, in de kleur van de console. Controleer hem op je 3DS voordat je hem overal gebruikt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CartForge's own console front without logos, in the console colour. Check it on your 3DS before you use it everywhere."
+          }
+        }
+      }
+    },
+    "Een eigen rand vervangt die van de donor. Controleer hem op je 3DS voordat je hem overal gebruikt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own border replaces the donor's. Check it on your 3DS before you use it everywhere."
+          }
+        }
+      }
+    },
+    "Een rand moet 400 × 240 of 512 × 256 pixels zijn; deze is %lld × %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A border must be 400 × 240 or 512 × 256 pixels; this one is %1$lld × %2$lld."
+          }
+        }
+      }
+    },
     "Eenmalige setup": {
       "localizations": {
         "en": {
@@ -1634,12 +1744,32 @@
         }
       }
     },
+    "Eigen kleur": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Own colour"
+          }
+        }
+      }
+    },
     "Eigen label": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Custom label"
+          }
+        }
+      }
+    },
+    "Eigen ontwerp": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Own design"
           }
         }
       }
@@ -1940,6 +2070,16 @@
         }
       }
     },
+    "Game Boy-grijs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Boy grey"
+          }
+        }
+      }
+    },
     "Gamecode": {
       "localizations": {
         "en": {
@@ -1976,6 +2116,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dimmed (official)"
+          }
+        }
+      }
+    },
+    "Geel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow"
           }
         }
       }
@@ -2350,6 +2500,26 @@
         }
       }
     },
+    "Goud en zilver": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gold and silver"
+          }
+        }
+      }
+    },
+    "Grape": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grape"
+          }
+        }
+      }
+    },
     "Grijstinten": {
       "localizations": {
         "en": {
@@ -2500,6 +2670,16 @@
         }
       }
     },
+    "Het gamevenster in deze rand was niet doorzichtig; CartForge heeft het uitgeknipt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The game window in this border was not transparent; CartForge has cut it out."
+          }
+        }
+      }
+    },
     "Het patchbestand is beschadigd (checksum klopt niet).": {
       "localizations": {
         "en": {
@@ -2536,6 +2716,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Help"
+          }
+        }
+      }
+    },
+    "IJsblauw": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ice blue"
           }
         }
       }
@@ -2636,6 +2826,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Import…"
+          }
+        }
+      }
+    },
+    "Indigo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indigo"
           }
         }
       }
@@ -2894,6 +3094,16 @@
         }
       }
     },
+    "Kan de rand niet tekenen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot draw the border."
+          }
+        }
+      }
+    },
     "Kan de textuur niet tekenen.": {
       "localizations": {
         "en": {
@@ -2994,6 +3204,16 @@
         }
       }
     },
+    "Kies een eigen kleur": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your own colour"
+          }
+        }
+      }
+    },
     "Kies een ontsleutelde GBA VC-CIA": {
       "localizations": {
         "en": {
@@ -3034,6 +3254,16 @@
         }
       }
     },
+    "Kiwi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiwi"
+          }
+        }
+      }
+    },
     "Klaar": {
       "localizations": {
         "en": {
@@ -3070,6 +3300,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Classic green (DMG)"
+          }
+        }
+      }
+    },
+    "Kleur van de console": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Console colour"
+          }
+        }
+      }
+    },
+    "Kleur van de donor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Donor's colour"
           }
         }
       }
@@ -3260,6 +3510,16 @@
         }
       }
     },
+    "Lichtroze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light pink"
+          }
+        }
+      }
+    },
     "Links verstuurd. Bevestig de installatie op je 3DS als FBI daarom vraagt.": {
       "localizations": {
         "en": {
@@ -3316,6 +3576,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Report an Issue…"
+          }
+        }
+      }
+    },
+    "Middernachtblauw": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Midnight blue"
           }
         }
       }
@@ -3866,12 +4136,32 @@
         }
       }
     },
+    "Oranje": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange"
+          }
+        }
+      }
+    },
     "Overgeslagen (buiten /_nds/): %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Skipped (outside /_nds/): %@"
+          }
+        }
+      }
+    },
+    "PNG van 400 × 240 met een doorzichtig gamevenster": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "400 × 240 PNG with a transparent game window"
           }
         }
       }
@@ -4096,6 +4386,36 @@
         }
       }
     },
+    "Rand bij SELECT/START": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Border with SELECT/START"
+          }
+        }
+      }
+    },
+    "Rand: eigen rand in plaats van die van de donor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Border: own border instead of the donor's"
+          }
+        }
+      }
+    },
+    "Randbestand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Border file"
+          }
+        }
+      }
+    },
     "Regio": {
       "localizations": {
         "en": {
@@ -4142,6 +4462,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Route"
+          }
+        }
+      }
+    },
+    "Roze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pink"
           }
         }
       }
@@ -4678,6 +5008,16 @@
         }
       }
     },
+    "Teal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teal"
+          }
+        }
+      }
+    },
     "Template afgewezen: %@.": {
       "localizations": {
         "en": {
@@ -4850,6 +5190,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shows a QR code for FBI; the app downloads bootstrap.cia from YANBF"
+          }
+        }
+      }
+    },
+    "Transparant blauw": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear blue"
+          }
+        }
+      }
+    },
+    "Transparant groen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear green"
+          }
+        }
+      }
+    },
+    "Transparant ijs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear ice"
+          }
+        }
+      }
+    },
+    "Transparant oranje": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear orange"
+          }
+        }
+      }
+    },
+    "Transparant roze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear pink"
+          }
+        }
+      }
+    },
+    "Transparant zwart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear black"
           }
         }
       }
@@ -5036,6 +5436,16 @@
         }
       }
     },
+    "Van de donor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the donor"
+          }
+        }
+      }
+    },
     "Verberg log": {
       "localizations": {
         "en": {
@@ -5176,6 +5586,16 @@
         }
       }
     },
+    "Voorbeeld van het bovenscherm met de rand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview of the top screen with the border"
+          }
+        }
+      }
+    },
     "Vorige save bewaard: %@": {
       "localizations": {
         "en": {
@@ -5266,6 +5686,16 @@
         }
       }
     },
+    "Waterblauw": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water blue"
+          }
+        }
+      }
+    },
     "Werkt pas als bootstrap.cia en de Forwarder pack op je 3DS staan.": {
       "localizations": {
         "en": {
@@ -5282,6 +5712,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clear"
+          }
+        }
+      }
+    },
+    "Wit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White"
           }
         }
       }
@@ -5428,6 +5868,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Per game, put the .nds at its SD path: with ROM on SD, or automatically after building."
+          }
+        }
+      }
+    },
+    "Zilver": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silver"
           }
         }
       }

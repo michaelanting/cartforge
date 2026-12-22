@@ -437,6 +437,111 @@ private struct SystemBadge: View {
 
 // MARK: - Look
 
+/// The console's shell colour: the donor's own, a real GBC colour, or any colour.
+private struct ShellColorPicker: View {
+    @Bindable var item: GameItem
+
+    private var donor: ColorRGB? { BannerTemplates.donorBody(.gb) }
+    private var columns: [GridItem] { Array(repeating: GridItem(.fixed(20), spacing: 6), count: 13) }
+
+    private var currentName: String {
+        guard let color = item.bodyColor else { return String(localized: "Kleur van de donor") }
+        return ShellColors.gbc.first { $0.color == color }?.name ?? color.hex
+    }
+
+    private var colorBinding: Binding<Color> {
+        Binding {
+            let c = item.effectiveBodyColor
+            return Color(red: Double(c.r) / 255, green: Double(c.g) / 255, blue: Double(c.b) / 255)
+        } set: { color in
+            guard let srgb = NSColor(color).usingColorSpace(.sRGB) else { return }
+            func byte(_ v: CGFloat) -> UInt8 { UInt8(max(0, min(255, (v * 255).rounded()))) }
+            item.bodyColor = ColorRGB(r: byte(srgb.redComponent), g: byte(srgb.greenComponent), b: byte(srgb.blueComponent))
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Kleur van de console")
+                Spacer()
+                Text(currentName).foregroundStyle(.secondary)
+                ColorPicker("Eigen kleur", selection: colorBinding, supportsOpacity: false)
+                    .labelsHidden()
+                    .help("Kies een eigen kleur")
+            }
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
+                if let donor {
+                    swatch(donor, selected: item.bodyColor == nil, name: String(localized: "Kleur van de donor")) {
+                        item.bodyColor = nil
+                    }
+                }
+                ForEach(ShellColors.gbc) { shell in
+                    swatch(shell.color, selected: item.bodyColor == shell.color, name: shell.name) {
+                        item.bodyColor = shell.color
+                    }
+                }
+            }
+        }
+    }
+
+    private func swatch(_ color: ColorRGB, selected: Bool, name: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Circle()
+                .fill(Color(red: Double(color.r) / 255, green: Double(color.g) / 255, blue: Double(color.b) / 255))
+                .frame(width: 18, height: 18)
+                .overlay {
+                    Circle().strokeBorder(selected ? Color.accentColor : Color.primary.opacity(0.2), lineWidth: selected ? 2 : 1)
+                        .padding(selected ? -3 : 0)
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(name)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// The border with SELECT or START, with the top screen as the 3DS shows it.
+private struct BorderPicker: View {
+    @Bindable var item: GameItem
+
+    var body: some View {
+        Picker("Rand bij SELECT/START", selection: $item.borderStyle) {
+            ForEach(BorderStyle.allCases) { Text($0.label).tag($0) }
+        }
+        if item.borderStyle == .custom {
+            ArtRow(title: String(localized: "Randbestand"), detail: String(localized: "PNG van 400 × 240 met een doorzichtig gamevenster"),
+                   url: $item.borderImage, kinds: ["png"])
+        }
+        if let preview = item.borderPreview {
+            Image(nsImage: preview)
+                .interpolation(.none)
+                .resizable()
+                .aspectRatio(400.0 / 240.0, contentMode: .fit)
+                .frame(maxWidth: 400)
+                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel("Voorbeeld van het bovenscherm met de rand")
+        }
+        if let problem = item.borderProblem {
+            Label(problem, systemImage: "exclamationmark.triangle.fill")
+                .font(.caption).foregroundStyle(.orange)
+        }
+        switch item.borderStyle {
+        case .original:
+            EmptyView()
+        case .drawn:
+            Text("Een eigen console-voorkant zonder logo's, in de kleur van de console. Controleer hem op je 3DS voordat je hem overal gebruikt.")
+                .font(.caption).foregroundStyle(.secondary)
+        case .custom:
+            Text("Een eigen rand vervangt die van de donor. Controleer hem op je 3DS voordat je hem overal gebruikt.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
 private struct LookSection: View {
     @Bindable var item: GameItem
 
@@ -455,6 +560,15 @@ private struct LookSection: View {
             if BannerTemplates.get(item.rom.system) == nil {
                 Text("Voor een 3D-banner: importeer een banner-donor bij Instellingen → Templates.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+            if item.rom.system == .gb {
+                let recolorable = item.bannerStyle == .model3D && BannerTemplates.donorBody(.gb) != nil
+                if recolorable || item.borderStyle == .drawn {
+                    ShellColorPicker(item: item)
+                }
+                if BannerTemplates.donorFace != nil {
+                    BorderPicker(item: item)
+                }
             }
             if item.bannerImage == nil, item.match?.hasArt == true, item.bannerStyle != .card, item.bannerStyle != .dsTile {
                 Picker(item.bannerStyle == .cartridge ? "Label" : "Afbeelding", selection: $item.labelArt) {

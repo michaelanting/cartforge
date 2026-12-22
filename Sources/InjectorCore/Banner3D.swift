@@ -524,20 +524,89 @@ public struct BannerTemplate: Sendable {
     }
 
     /// The art texture as it will look: the donor texture with `art` and `title` painted in.
-    public func renderArtTexture(art: CGImage?, title: String) throws -> CGImage {
+    public func renderArtTexture(art: CGImage?, title: String, body: ColorRGB? = nil) throws -> CGImage {
         guard let texture = cgfx.texture(named: config.art.texture) else { throw InjectorError("Textuur ontbreekt.") }
-        return try Self.image(paint(texture, region: config.art, art: art, title: art == nil ? title : nil),
+        return try Self.image(paint(texture, region: config.art, art: art, title: art == nil ? title : nil, body: body),
                               width: texture.width, height: texture.height)
+    }
+
+    /// The colour band at the top of a Virtual Console art texture that the console's shell samples
+    /// (Nintendo's GB/GBC banner: rows 0-12 of `COMMON1`, then one row blending into the lens).
+    public struct BodyStrip: Sendable, Equatable {
+        public var rows: Range<Int>
+        /// The row that blends the shell colour into the lens, if any.
+        public var blend: Int?
+        public var base: ColorRGB
+        public var lens: ColorRGB
+    }
+
+    /// The shell colour of the donor and where it sits, or nil when this model has no such band.
+    public var bodyStrip: BodyStrip? {
+        guard config.text != nil, let texture = cgfx.texture(named: config.art.texture),
+              let rgba = try? cgfx.decode(texture) else { return nil }
+        return Self.findBodyStrip(rgba, width: texture.width, height: texture.height)
+    }
+
+    /// The donor's own shell colour; nil when the model cannot be recoloured.
+    public var donorBodyColor: ColorRGB? { bodyStrip?.base }
+
+    static func findBodyStrip(_ rgba: [UInt8], width: Int, height: Int) -> BodyStrip? {
+        guard width >= 8, height >= 16, rgba.count >= width * height * 4 else { return nil }
+        func mode(_ row: Int) -> (color: ColorRGB, share: Double) {
+            var counts: [ColorRGB: Int] = [:]
+            for x in 0..<width {
+                let o = (row * width + x) * 4
+                counts[ColorRGB(r: rgba[o], g: rgba[o + 1], b: rgba[o + 2]), default: 0] += 1
+            }
+            let best = counts.max { $0.value < $1.value }!
+            return (best.key, Double(best.value) / Double(width))
+        }
+        func distance(_ a: ColorRGB, _ b: ColorRGB) -> Int {
+            max(abs(Int(a.r) - Int(b.r)), abs(Int(a.g) - Int(b.g)), abs(Int(a.b) - Int(b.b)))
+        }
+        // The band is one flat colour a few rows down; the first rows carry a little shading.
+        let probe = mode(4)
+        guard probe.share >= 0.9 else { return nil }
+        var end = 0
+        while end < height / 4, distance(mode(end).color, probe.color) <= 24 { end += 1 }
+        guard end >= 5, end < height / 4 else { return nil }
+        let lens = mode(end + 1).color
+        guard distance(lens, probe.color) > 24 else { return nil }
+        return BodyStrip(rows: 0..<end, blend: end, base: probe.color, lens: lens)
+    }
+
+    /// Paints the shell band in `color`, keeping the shading and the alpha of every pixel.
+    static func recolorBody(_ rgba: inout [UInt8], width: Int, strip: BodyStrip, to color: ColorRGB) {
+        let shift = [Int(color.r) - Int(strip.base.r), Int(color.g) - Int(strip.base.g), Int(color.b) - Int(strip.base.b)]
+        func apply(_ o: Int, _ amount: Double) {
+            for c in 0..<3 {
+                rgba[o + c] = UInt8(max(0, min(255, Int(rgba[o + c]) + Int((Double(shift[c]) * amount).rounded()))))
+            }
+        }
+        for row in strip.rows {
+            for x in 0..<width { apply((row * width + x) * 4, 1) }
+        }
+        guard let blend = strip.blend else { return }
+        // How far each blended pixel is from the lens colour towards the shell colour.
+        let lens = [Double(strip.lens.r), Double(strip.lens.g), Double(strip.lens.b)]
+        let span = [Double(strip.base.r) - lens[0], Double(strip.base.g) - lens[1], Double(strip.base.b) - lens[2]]
+        let length = span.reduce(0) { $0 + $1 * $1 }
+        guard length > 0 else { return }
+        for x in 0..<width {
+            let o = (blend * width + x) * 4
+            let dot = (0..<3).reduce(0.0) { $0 + (Double(rgba[o + $1]) - lens[$1]) * span[$1] }
+            apply(o, max(0, min(1, dot / length)))
+        }
     }
 
     /// Every texture of the model as an image, with the art and title painted in like `build`,
     /// for an on-screen preview (no encoding, so it is quick).
-    public func previewTextures(art: CGImage?, title: String, year: String? = nil) throws -> [String: CGImage] {
+    public func previewTextures(art: CGImage?, title: String, year: String? = nil, body: ColorRGB? = nil) throws -> [String: CGImage] {
         var images: [String: CGImage] = [:]
         for texture in cgfx.textures {
             let rgba: [UInt8]
             if texture.name == config.art.texture {
-                rgba = try paint(texture, region: config.art, art: art, title: art == nil ? title : nil)
+                rgba = try paint(texture, region: config.art, art: art, title: art == nil ? title : nil, body: body)
             } else if let text = config.text, texture.name == text.texture {
                 rgba = try paintText(texture, region: text, title: title, year: year)
             } else {
@@ -549,12 +618,13 @@ public struct BannerTemplate: Sendable {
     }
 
     /// The CGFX with the game's art and title.
-    public func build(art: CGImage?, title: String, year: String? = nil) throws -> [UInt8] {
+    public func build(art: CGImage?, title: String, year: String? = nil, body: ColorRGB? = nil) throws -> [UInt8] {
         var model = cgfx
         guard let artTexture = cgfx.texture(named: config.art.texture) else {
             throw InjectorError("Textuur \(config.art.texture) ontbreekt in het 3D-model.")
         }
-        try model.replace(artTexture, rgba: paint(artTexture, region: config.art, art: art, title: art == nil ? title : nil))
+        try model.replace(artTexture, rgba: paint(artTexture, region: config.art, art: art, title: art == nil ? title : nil,
+                                                  body: body))
         if let text = config.text, let plate = cgfx.texture(named: text.texture) {
             try model.replace(plate, rgba: paintText(plate, region: text, title: title, year: year))
         }
@@ -563,9 +633,13 @@ public struct BannerTemplate: Sendable {
 
     // MARK: Painting
 
-    private func paint(_ texture: CgfxTexture, region: Region, art: CGImage?, title: String?) throws -> [UInt8] {
+    private func paint(_ texture: CgfxTexture, region: Region, art: CGImage?, title: String?, body: ColorRGB? = nil) throws -> [UInt8] {
         var original = try cgfx.decode(texture)
         if region.clearAll == true { original = [UInt8](repeating: 0, count: original.count) }
+        if let body, config.text != nil,
+           let strip = Self.findBodyStrip(original, width: texture.width, height: texture.height), strip.base != body {
+            Self.recolorBody(&original, width: texture.width, strip: strip, to: body)
+        }
         return try Self.draw(original, width: texture.width, height: texture.height) { context in
             // CoreGraphics' origin is bottom-left; regions are top-left.
             let rect = CGRect(x: region.x, y: texture.height - region.y - region.height, width: region.width, height: region.height)

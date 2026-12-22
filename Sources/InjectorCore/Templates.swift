@@ -184,6 +184,12 @@ public struct GbVcTemplate: Sendable {
         (try? load(from: directory)) != nil
     }
 
+    /// The donor's SELECT/START border (`face_cgb.ttp`), if the template has a readable one.
+    public static func donorFace(at directory: URL = AppPaths.gbTemplate) -> [UInt8]? {
+        guard let face = (try? load(from: directory))?.files[Border.facePath], (try? Ttpf(face)) != nil else { return nil }
+        return face
+    }
+
     static func load(from directory: URL) throws -> GbVcTemplate {
         guard let parts = readFolder(directory, names: fileNames) else {
             throw InjectorError("De GB/GBC-template is niet geïnstalleerd. \(donorHint)")

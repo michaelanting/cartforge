@@ -2,6 +2,14 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
+## [Unreleased]
+### Added
+- Game Boy and Game Boy Color: pick the colour of the console on the 3D banner from 25 real Game Boy Color colours, or choose any colour, and see it right away in the 3D preview.
+- Game Boy and Game Boy Color: choose the border the game shows when you hold SELECT or START: the donor's own, CartForge's own console front without logos in the console colour, or your own 400 × 240 PNG. The project page shows the top screen as your 3DS will show it. Check a new border on your 3DS before you use it for all your games.
+
+### Changed
+- The 3D preview now draws the banner the way the 3DS does (no lighting, with the shine of the console), so colours look closer to the real thing.
+
 ## [0.8.1] - 2026-12-22
 ### Changed
 - No changes in the app itself: this release checks that CartForge 0.8.0 can update itself (*CartForge → Check for Updates…*).

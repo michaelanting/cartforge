@@ -8,6 +8,8 @@ struct BannerPreview: Equatable {
     let id = UUID()
     let model: CgfxModel
     let textures: [String: CGImage]
+    /// Same key, same geometry: only the textures change, so the view keeps its camera and sway.
+    var modelKey: String?
     /// Model-space box to frame instead of the whole model (the art on a flat model).
     var focus: (min: SIMD3<Float>, max: SIMD3<Float>)?
 
@@ -20,6 +22,9 @@ struct BannerModelView: NSViewRepresentable {
 
     final class Coordinator {
         var shown: UUID?
+        var modelKey: String?
+        /// Materials by texture name, to swap textures in place.
+        var materials: [String: [SCNMaterial]] = [:]
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -31,23 +36,34 @@ struct BannerModelView: NSViewRepresentable {
         view.allowsCameraControl = true
         view.autoenablesDefaultLighting = false
         view.rendersContinuously = true
-        view.scene = scene()
+        view.scene = scene(context.coordinator)
         context.coordinator.shown = preview.id
+        context.coordinator.modelKey = preview.modelKey
         return view
     }
 
     func updateNSView(_ view: SCNView, context: Context) {
         // Rebuild only for a new preview, not for every layout pass.
         guard context.coordinator.shown != preview.id else { return }
-        view.scene = scene()
+        if let key = preview.modelKey, key == context.coordinator.modelKey {
+            // A new colour or picture on the same model: swap the textures only.
+            for (name, materials) in context.coordinator.materials {
+                guard let image = preview.textures[name] else { continue }
+                for material in materials { apply(image, to: material) }
+            }
+        } else {
+            view.scene = scene(context.coordinator)
+        }
         context.coordinator.shown = preview.id
+        context.coordinator.modelKey = preview.modelKey
     }
 
-    private func scene() -> SCNScene {
+    private func scene(_ coordinator: Coordinator) -> SCNScene {
+        coordinator.materials = [:]
         let scene = SCNScene()
         let root = SCNNode()
         for mesh in preview.model.meshes where mesh.visible && !mesh.indices.isEmpty {
-            root.addChildNode(node(for: mesh))
+            root.addChildNode(node(for: mesh, coordinator))
         }
         // Center the model (or the art on it) and frame it with the camera.
         var (minimum, maximum) = root.boundingBox
@@ -95,7 +111,21 @@ struct BannerModelView: NSViewRepresentable {
         return scene
     }
 
-    private func node(for mesh: CgfxMesh) -> SCNNode {
+    /// Nintendo's VC models add a sphere-mapped glow (`COMMON_Env`) to the shell; the plate
+    /// (`COMMON2`) has none. The 3DS does no lighting on these models.
+    private static let environment = "COMMON_Env", plate = "COMMON2"
+
+    private func apply(_ image: CGImage, to material: SCNMaterial) {
+        if material.lightingModel == .constant {
+            // Unlit like the 3DS: the texture as emission, its alpha for transparency.
+            material.emission.contents = image
+            material.transparent.contents = image
+        } else {
+            material.diffuse.contents = image
+        }
+    }
+
+    private func node(for mesh: CgfxMesh, _ coordinator: Coordinator) -> SCNNode {
         var sources = [SCNGeometrySource(vertices: mesh.positions.map { SCNVector3($0.x, $0.y, $0.z) })]
         if let normals = mesh.normals, normals.count == mesh.positions.count {
             sources.append(SCNGeometrySource(normals: normals.map { SCNVector3($0.x, $0.y, $0.z) }))
@@ -115,11 +145,24 @@ struct BannerModelView: NSViewRepresentable {
         let material = SCNMaterial()
         material.isDoubleSided = true
         material.lightingModel = .lambert
-        if let name = mesh.textureName, let image = preview.textures[name] {
+        if let name = mesh.textureName, let image = preview.textures[name], let environment = preview.textures[Self.environment] {
+            // A VC model: unlit texture plus the additive glow, as the 3DS draws it.
+            material.lightingModel = .constant
+            material.diffuse.contents = NSColor.black
+            for property in [material.emission, material.transparent] {
+                property.wrapS = .repeat
+                property.wrapT = .repeat
+            }
+            apply(image, to: material)
+            material.transparencyMode = .aOne
+            if name != Self.plate { material.reflective.contents = environment }
+            coordinator.materials[name, default: []].append(material)
+        } else if let name = mesh.textureName, let image = preview.textures[name] {
             material.diffuse.contents = image
             material.diffuse.wrapS = .repeat
             material.diffuse.wrapT = .repeat
             material.transparencyMode = .aOne
+            coordinator.materials[name, default: []].append(material)
         } else {
             material.diffuse.contents = NSColor(white: 0.85, alpha: 1)
         }

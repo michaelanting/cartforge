@@ -15,6 +15,8 @@ struct SavedGame: Codable {
     var ndsSdPath: String
     var dsSettings: DsGameSettings?
     var bannerStyle, labelArt, iconArt: String
+    var bodyColor, borderStyle: String?
+    var borderImage: URL?
 }
 
 struct SavedQueue: Codable {
@@ -48,7 +50,8 @@ enum QueueStore {
                       palette: item.gbOptions.palette?.id, forceDmg: item.gbOptions.forceDmg,
                       darkFilter: item.gbOptions.darkFilter, motionBlur: item.gbOptions.motionBlur,
                       ndsSdPath: item.ndsSdPath, dsSettings: item.dsSettings, bannerStyle: item.bannerStyle.rawValue,
-                      labelArt: item.labelArt.rawValue, iconArt: item.iconArt.rawValue)
+                      labelArt: item.labelArt.rawValue, iconArt: item.iconArt.rawValue,
+                      bodyColor: item.bodyColor?.hex, borderStyle: item.borderStyle.rawValue, borderImage: item.borderImage)
         }
         let loaded = Set(model.items.map(\.rom.url))
         let kept = unresolved.filter { !loaded.contains($0.rom) }
@@ -96,6 +99,9 @@ enum QueueStore {
             }
             item.labelArt = ArtChoice(rawValue: game.labelArt) ?? item.labelArt
             item.iconArt = ArtChoice(rawValue: game.iconArt) ?? item.iconArt
+            item.bodyColor = game.bodyColor.flatMap(ColorRGB.init(hex:))
+            item.borderStyle = game.borderStyle.flatMap(BorderStyle.init(rawValue:)) ?? .original
+            item.borderImage = existing(game.borderImage)
             model.items.append(item)
         }
         model.selection = model.items.first { $0.rom.url == queue.selected }?.id ?? model.items.first?.id
