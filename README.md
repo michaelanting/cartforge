@@ -35,8 +35,9 @@ New Super Ultimate Injector (NSUI), shares no code with it and is not affiliated
 ## Install
 
 Download `CartForge-<version>.dmg` from [Releases](https://github.com/michaelanting/cartforge/releases/latest)
-and drag CartForge to Applications. The app is not notarized: the first time, right-click it → Open
-(or allow it in System Settings → Privacy & Security).
+and drag CartForge to Applications. The app is not notarized, so macOS blocks it the first time:
+open it once, then go to System Settings → Privacy & Security, click **Open Anyway** next to
+CartForge and confirm. (Right-click → Open no longer skips this since macOS 15.)
 
 To check the download, put it next to `SHA256SUMS.txt` from the same release and run
 `shasum -a 256 -c SHA256SUMS.txt`.
@@ -154,8 +155,8 @@ Signing and notarization are optional and enabled by these repository secrets:
 
 With the certificate the tools, the app and the DMG are signed with the hardened runtime; with the
 API key as well the DMG is notarized and stapled. Without them the app keeps its ad-hoc signature:
-Gatekeeper will warn on first launch, so right-click the app → Open (or allow it in System
-Settings → Privacy & Security).
+Gatekeeper blocks the first launch until the user clicks **Open Anyway** in System Settings →
+Privacy & Security.
 
 Locally, after `scripts/bundle-app.sh`:
 
