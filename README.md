@@ -171,6 +171,13 @@ DEVELOPER_ID_APPLICATION="Developer ID Application: Name (TEAMID)" \
 `VERSION` overrides the version in the DMG name; `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` and
 `NOTARY_KEY_PATH` can be used instead of a keychain profile.
 
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is organized.
+- [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md): how to work on it (people and AI agents).
+- [SECURITY.md](SECURITY.md): reporting security problems.
+- [CHANGELOG.md](CHANGELOG.md): what changed per version.
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Third-party code and tools and their licenses are listed in
