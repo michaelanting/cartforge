@@ -56,6 +56,7 @@ you send to your own 3DS.
    the SD card. Set what happens after a build in Settings → 3DS Connection.
 
 DS games need a one-time setup first, and their `.nds` must be on the SD card (**ROM on SD**).
+**Help → Set Up CartForge…** shows what each system needs and what is done.
 
 ## Features
 

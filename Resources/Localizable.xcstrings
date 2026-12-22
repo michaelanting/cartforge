@@ -312,6 +312,16 @@
         }
       }
     },
+    "Alles bekijken…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show All…"
+          }
+        }
+      }
+    },
     "Alles bouwen": {
       "localizations": {
         "en": {
@@ -478,6 +488,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "View on GitHub"
+          }
+        }
+      }
+    },
+    "Bekijk setup…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Setup…"
           }
         }
       }
@@ -828,6 +848,26 @@
         }
       }
     },
+    "CartForge instellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up CartForge"
+          }
+        }
+      }
+    },
+    "CartForge instellen…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set Up CartForge…"
+          }
+        }
+      }
+    },
     "CartForge is nog bezig": {
       "localizations": {
         "en": {
@@ -894,6 +934,16 @@
         }
       }
     },
+    "Controleer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check"
+          }
+        }
+      }
+    },
     "DS": {
       "localizations": {
         "en": {
@@ -924,6 +974,16 @@
         }
       }
     },
+    "DS Game Forwarder pack op de SD-kaart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DS Game Forwarder pack on the SD card"
+          }
+        }
+      }
+    },
     "DS-forwarder": {
       "localizations": {
         "en": {
@@ -950,6 +1010,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "DSi"
+          }
+        }
+      }
+    },
+    "Daarna per game: de .nds op zijn SD-pad, met ROM op SD of automatisch na het bouwen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Then per game: the .nds at its SD path, with ROM on SD or automatically after building."
           }
         }
       }
@@ -1172,6 +1242,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The save is empty."
+          }
+        }
+      }
+    },
+    "De template wordt bij de eerste build gedownload.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The template is downloaded with the first build."
           }
         }
       }
@@ -1460,6 +1540,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "EEPROM save: byte order reversed per 8 bytes for Checkpoint."
+          }
+        }
+      }
+    },
+    "Een Game Boy Color Virtual Console-game die je bezit, geëxporteerd met GodMode9 (Title manager → de game → Build CIA (standard)).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Game Boy Color Virtual Console game you own, exported with GodMode9 (Title manager → the game → Build CIA (standard))."
           }
         }
       }
@@ -1786,6 +1876,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Game Boy / Color"
+          }
+        }
+      }
+    },
+    "Game Boy / Game Boy Color": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game Boy / Game Boy Color"
           }
         }
       }
@@ -2156,6 +2256,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Succeeded."
+          }
+        }
+      }
+    },
+    "Geïmporteerd.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported."
           }
         }
       }
@@ -2552,6 +2662,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Install bootstrap.cia with FBI."
+          }
+        }
+      }
+    },
+    "Installeer hem één keer met FBI. De app kan dit niet zelf zien (het staat in het interne geheugen), dus vink het aan als het gelukt is.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install it once with FBI. The app cannot see it (it lives in the internal memory), so tick the box once it worked."
           }
         }
       }
@@ -2954,6 +3074,16 @@
         }
       }
     },
+    "Kon de kaart niet lezen; probeer Controleer opnieuw.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read the card; try Check again."
+          }
+        }
+      }
+    },
     "Kopieer de save": {
       "localizations": {
         "en": {
@@ -3006,6 +3136,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "LZ11 data is invalid."
+          }
+        }
+      }
+    },
+    "Laatst gecontroleerd: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last checked: %@"
           }
         }
       }
@@ -3256,6 +3396,16 @@
         }
       }
     },
+    "Naar je 3DS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To Your 3DS"
+          }
+        }
+      }
+    },
     "Naijlen van het vorige beeld, zoals op een echt GBA-scherm": {
       "localizations": {
         "en": {
@@ -3272,6 +3422,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not mounted (card reader)"
+          }
+        }
+      }
+    },
+    "Niet gevonden in /_nds/.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not found in /_nds/."
           }
         }
       }
@@ -3332,6 +3492,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing"
+          }
+        }
+      }
+    },
+    "Niets nodig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing needed"
+          }
+        }
+      }
+    },
+    "Niets: de CIA blijft op je Mac. Kies in Instellingen hoe hij naar je 3DS gaat (FBI, QR-code, ftpd of SD-kaart).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing: the CIA stays on your Mac. Choose in Settings how it gets to your 3DS (FBI, QR code, ftpd or SD card)."
           }
         }
       }
@@ -3416,6 +3596,16 @@
         }
       }
     },
+    "Nog te doen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To do"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "en": {
@@ -3432,6 +3622,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Official VC (70% brightness)"
+          }
+        }
+      }
+    },
+    "Onbekend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
           }
         }
       }
@@ -4158,6 +4358,16 @@
         }
       }
     },
+    "Staat in /_nds/ op de kaart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In /_nds/ on the card."
+          }
+        }
+      }
+    },
     "Staat op je 3DS": {
       "localizations": {
         "en": {
@@ -4274,6 +4484,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start ftpd on your 3DS and enter its IP address, or mount the SD card (Settings → 3DS Connection)."
+          }
+        }
+      }
+    },
+    "Start ftpd op je 3DS of koppel de SD-kaart, dan kan de app kijken of hij er staat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start ftpd on your 3DS or connect the SD card, so the app can look for it."
           }
         }
       }
@@ -4776,6 +4996,16 @@
         }
       }
     },
+    "Vervang…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace…"
+          }
+        }
+      }
+    },
     "Verwijder": {
       "localizations": {
         "en": {
@@ -4936,12 +5166,32 @@
         }
       }
     },
+    "Wat heb je nodig?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What You Need"
+          }
+        }
+      }
+    },
     "Wat is er nieuw": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "What's New"
+          }
+        }
+      }
+    },
+    "Werkt pas als bootstrap.cia en de Forwarder pack op je 3DS staan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only works once bootstrap.cia and the Forwarder pack are on your 3DS."
           }
         }
       }
@@ -5242,6 +5492,16 @@
         }
       }
     },
+    "bootstrap.cia en de Forwarder pack": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bootstrap.cia and the Forwarder pack"
+          }
+        }
+      }
+    },
     "bootstrap.cia klopt niet met de verwachte checksum; niets geïnstalleerd.": {
       "localizations": {
         "en": {
@@ -5262,8 +5522,28 @@
         }
       }
     },
+    "bootstrap.cia op je 3DS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bootstrap.cia on your 3DS"
+          }
+        }
+      }
+    },
     "ditto %d": {
       "shouldTranslate": false
+    },
+    "donor geïmporteerd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "donor imported"
+          }
+        }
+      }
     },
     "een andere ROM (CRC %@)": {
       "localizations": {
@@ -5271,6 +5551,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "another ROM (CRC %@)"
+          }
+        }
+      }
+    },
+    "een eigen GBC-donor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "a GBC donor of your own"
           }
         }
       }
@@ -5305,6 +5595,26 @@
         }
       }
     },
+    "kies FBI, QR-code, ftpd of SD-kaart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "choose FBI, QR code, ftpd or SD card"
+          }
+        }
+      }
+    },
+    "klaar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ready"
+          }
+        }
+      }
+    },
     "makerom draaien…": {
       "localizations": {
         "en": {
@@ -5321,6 +5631,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "makerom and bannertool not found. Run scripts/fetch-tools.sh or set CARTFORGE_TOOLS."
+          }
+        }
+      }
+    },
+    "niets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nothing"
           }
         }
       }

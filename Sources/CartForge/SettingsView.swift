@@ -77,6 +77,7 @@ final class SettingsModel {
             do {
                 try await ForwarderPack.install(to: access, log: log)
                 packOk = true
+                model.dsPackOnCard = true
             } catch {
                 packStatus = error.localizedDescription
                 packOk = false

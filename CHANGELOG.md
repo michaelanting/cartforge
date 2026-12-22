@@ -4,6 +4,10 @@ All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
 ## [Unreleased]
 
+### Added
+- **Help → Set Up CartForge…**: what each system needs (GBA template, GB/GBC donor, bootstrap.cia and the DS Game Forwarder pack, how CIAs get to the 3DS), with the status the app can see and a button per step. The empty window shows a short version.
+- DS projects warn until bootstrap.cia and the Forwarder pack are on the 3DS.
+
 ### Changed
 - Adding ROMs no longer freezes the window: files are read in the background, one at a time, with a counter and a Stop button in the sidebar; checksums are about 30 times faster (zlib), so large DS ROMs are recognized almost at once.
 - The project page is split into tabs under the header (General, Appearance, Options or DS Forwarder, Saves, Advanced), so it is no longer one long form.

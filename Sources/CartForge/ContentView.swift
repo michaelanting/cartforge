@@ -248,9 +248,46 @@ private struct EmptyQueueView: View {
         } description: {
             Text("Game Boy, Game Boy Color, Game Boy Advance of Nintendo DS (.gb, .gbc, .gba, .nds). Ook meerdere tegelijk, of een hele map.")
         } actions: {
-            Button("Kies ROMs…") { model.openRoms() }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
+            VStack(spacing: 28) {
+                Button("Kies ROMs…") { model.openRoms() }
+                    .buttonStyle(.glassProminent)
+                    .controlSize(.large)
+                SetupSummary(model: model)
+            }
+        }
+    }
+}
+
+/// What a new user needs per system, in short, under the empty window's drop text.
+private struct SetupSummary: View {
+    let model: AppModel
+    @Bindable private var settings = SettingsModel.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Wat heb je nodig?").font(.headline)
+            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
+                row(.done, "Game Boy Advance", String(localized: "niets"))
+                row(settings.gbInstalled ? .done : .needed, "Game Boy (Color)",
+                    settings.gbInstalled ? String(localized: "donor geïmporteerd") : String(localized: "een eigen GBC-donor"))
+                row(model.dsReady ? .done : .needed, "Nintendo DS",
+                    model.dsReady ? String(localized: "klaar") : String(localized: "bootstrap.cia en de Forwarder pack"))
+                row(model.afterBuild == .nothing ? .needed : .done, String(localized: "Naar je 3DS"),
+                    model.afterBuild == .nothing ? String(localized: "kies FBI, QR-code, ftpd of SD-kaart") : model.afterBuild.label)
+            }
+            .font(.callout)
+            OpenSetupButton(title: String(localized: "Alles bekijken…"))
+                .buttonStyle(.link)
+        }
+        .frame(maxWidth: 420, alignment: .leading)
+        .onAppear { settings.refresh() }
+    }
+
+    private func row(_ state: SetupState, _ title: String, _ detail: String) -> some View {
+        GridRow {
+            SetupStateIcon(state: state)
+            Text(title)
+            Text(detail).foregroundStyle(.secondary)
         }
     }
 }

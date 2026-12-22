@@ -367,6 +367,40 @@ final class AppModel {
     var systemDefaults: [String: SystemDefaults] = SystemDefaults.load() {
         didSet { SystemDefaults.save(systemDefaults) }
     }
+    /// The DS Game Forwarder pack was put on the card, or a check found it there.
+    var dsPackOnCard: Bool = UserDefaults.standard.bool(forKey: "dsPackOnCard") {
+        didSet { UserDefaults.standard.set(dsPackOnCard, forKey: "dsPackOnCard") }
+    }
+    /// bootstrap.cia is a DSi title in the 3DS's internal memory, which the app cannot see: the user
+    /// says it is installed.
+    var bootstrapInstalled: Bool = UserDefaults.standard.bool(forKey: "bootstrapInstalled") {
+        didSet { UserDefaults.standard.set(bootstrapInstalled, forKey: "bootstrapInstalled") }
+    }
+    /// The last check of the setup on the 3DS, and what it found for the forwarder pack.
+    var setupCheckedAt: Date?
+    var dsPackCheck: SetupState?
+    var checkingSetup = false
+
+    /// DS forwarders only start a game once both are on the 3DS.
+    var dsReady: Bool { dsPackOnCard && bootstrapInstalled }
+
+    /// Looks on the SD card (ftpd or a mounted card) for the forwarder pack.
+    func checkSetup() {
+        guard let access = sdAccess, !checkingSetup else {
+            dsPackCheck = .unknown
+            return
+        }
+        checkingSetup = true
+        Task {
+            let state = await SetupCheck.forwarderPack(on: access)
+            dsPackCheck = state
+            if state == .done { dsPackOnCard = true }
+            if state == .needed { dsPackOnCard = false }
+            setupCheckedAt = Date()
+            checkingSetup = false
+        }
+    }
+
     /// Which part of the project page is shown; kept when switching projects.
     var detailTab: DetailTab = .general
 

@@ -812,6 +812,16 @@ private struct NdsOptionsSection: View {
                 }
             }
             .id("nds")
+            if !model.dsReady {
+                // Builds work without it, but the game does not start: say so before that surprises.
+                LabeledContent {
+                    OpenSetupButton(title: String(localized: "Bekijk setup…"))
+                } label: {
+                    Label("Werkt pas als bootstrap.cia en de Forwarder pack op je 3DS staan.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+            }
             LabeledContent {
                 HStack {
                     switch item.romUpload {
