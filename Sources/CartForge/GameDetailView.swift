@@ -18,28 +18,29 @@ struct GameDetailView: View {
         ScrollViewReader { proxy in
         Form {
             Section {
-                // The page is long: one part at a time, under a header that stays. As the section's
-                // row, so the section headers below keep their normal style.
+            } header: {
+                // In the header, so it sits on the backdrop without a form card behind it.
+                ProjectHero(item: item, installed: model.installedIds, built: model.builtCia(item) != nil)
+                    .padding(.bottom, 8)
+                    // Part of the scrolling content, so it moves in the same frame as the form. It spans
+                    // the whole pane (the header itself is inset) and reaches up under the toolbar.
+                    .background(alignment: .top) {
+                        HeroBackdrop(item: item)
+                            .frame(width: pane.size.width)
+                            .offset(y: -(pane.safeAreaInsets.top + 24))
+                    }
+                    .id("header")
+            } footer: {
+                // Free on the backdrop, not in a form card: the page is long, so one part at a time.
                 Picker("Onderdeel", selection: $model.detailTab) {
                     ForEach(DetailTab.allCases) { Text($0.label(for: item.rom.system)).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .controlSize(.large)
+                .fixedSize()
                 .frame(maxWidth: .infinity)
-            } header: {
-                // In the header, so it sits on the backdrop without a form card behind it.
-                VStack(alignment: .leading, spacing: 18) {
-                    ProjectHero(item: item, installed: model.installedIds, built: model.builtCia(item) != nil)
-                        .padding(.bottom, 8)
-                }
-                // Part of the scrolling content, so it moves in the same frame as the form. It spans
-                // the whole pane (the header itself is inset) and reaches up under the toolbar.
-                .background(alignment: .top) {
-                    HeroBackdrop(item: item)
-                        .frame(width: pane.size.width)
-                        .offset(y: -(pane.safeAreaInsets.top + 24))
-                }
-                .id("header")
+                .padding(.top, 12)
             }
 
             switch model.detailTab {

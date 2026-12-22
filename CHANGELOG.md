@@ -2,6 +2,11 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
+## [Unreleased]
+
+### Changed
+- The tabs of the project page sit freely under the header, without a bar around them.
+
 ## [0.7.0] - 2026-12-22
 
 ### Security
