@@ -98,6 +98,7 @@ swift run injector preview game.gba /tmp/preview --art
 swift run injector verify game.cia
 swift run injector fbi-install game.cia --host 192.168.1.42
 swift run injector gb-template import "donor.cia"
+swift run injector donor inspect "title.cia"   # layout of a VC title, for supporting more systems
 ```
 
 `scripts/make-test-roms.py <folder>` writes tiny synthetic ROMs for testing the pipeline.

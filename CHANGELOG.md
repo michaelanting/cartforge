@@ -9,6 +9,7 @@ All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 - The update check only opens CartForge's own release pages.
 
 ### Added
+- `injector donor inspect <title.cia>`: the layout of a Virtual Console title (files, sizes, `config.ini` keys, the game file's header) without its contents, the first step towards more systems (NES, Game Gear, SNES).
 - **Stop**: while a game builds, uploads or installs, its main button becomes Stop (⌘.); the toolbar offers Stop All. makerom, bannertool and curl are really stopped, a copy to the SD card leaves the old file, and an FBI install stops waiting for the 3DS.
 - FBI installs show progress from what the 3DS fetches.
 - **Help → Set Up CartForge…**: what each system needs (GBA template, GB/GBC donor, bootstrap.cia and the DS Game Forwarder pack, how CIAs get to the 3DS), with the status the app can see and a button per step. The empty window shows a short version.

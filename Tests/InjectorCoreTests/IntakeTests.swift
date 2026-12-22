@@ -53,4 +53,9 @@ struct IntakeTests {
         defer { try? FileManager.default.removeItem(at: url) }
         #expect(throws: (any Error).self) { try RomIntake.prepare(url) }
     }
+
+    @Test func donorConfigSummaryKeepsKeysNotText() {
+        let config = Array("[DMG_COLOR]\nColor0=0x9bbc0f\nColor1 = 0x8bac0f\n; comment\n[Mask]\nDarkEnable0=1\n".utf8)
+        #expect(DonorInspector.configSummary(config) == ["[DMG_COLOR] Color0, Color1", "[Mask] DarkEnable0=1"])
+    }
 }

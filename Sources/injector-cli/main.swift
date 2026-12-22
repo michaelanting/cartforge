@@ -11,6 +11,7 @@ Gebruik:
                        [--no-dark-filter] [--no-motion-blur]
   injector info <rom>
   injector verify <file.cia>
+  injector donor inspect <title.cia>   (layout of a Virtual Console title, without its contents)
   injector gba-template download|import <donor.cia>|remove|status
   injector gb-template import <donor.cia>|remove|status
 """
@@ -193,6 +194,10 @@ func run() async throws {
         let found = await Discovery.findFtpd()
         if found.isEmpty { print("Geen 3DS met ftpd gevonden.") }
         for result in found { print("\(result.host)  \(result.greeting)") }
+
+    case "donor":
+        guard args.count >= 3, args[1] == "inspect" else { fail(usage) }
+        print(try DonorInspector.report(URL(fileURLWithPath: args[2])))
 
     case "verify":
         guard args.count >= 2 else { fail(usage) }
