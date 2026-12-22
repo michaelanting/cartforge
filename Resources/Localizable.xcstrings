@@ -1547,12 +1547,12 @@
         }
       }
     },
-    "Game Boy, Game Boy Color, Game Boy Advance of Nintendo DS (.gb, .gbc, .gba, .nds). Je kunt ook meerdere tegelijk toevoegen.": {
+    "Game Boy, Game Boy Color, Game Boy Advance of Nintendo DS (.gb, .gbc, .gba, .nds). Ook meerdere tegelijk, of een hele map.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Game Boy, Game Boy Color, Game Boy Advance or Nintendo DS (.gb, .gbc, .gba, .nds). You can also add several at once."
+            "value": "Game Boy, Game Boy Color, Game Boy Advance or Nintendo DS (.gb, .gbc, .gba, .nds). Several at once, or a whole folder."
           }
         }
       }
@@ -3223,6 +3223,16 @@
         }
       }
     },
+    "Optioneel: widescreen.pck van TWiLight Menu++, nodig voor Breedbeeld bij een DS-game": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional: widescreen.pck from TWiLight Menu++, needed for a DS game's Widescreen setting"
+          }
+        }
+      }
+    },
     "Palet: %@": {
       "localizations": {
         "en": {
@@ -4705,16 +4715,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "widescreen.pck not found in TWiLight Menu++."
-          }
-        }
-      }
-    },
-    "widescreen.pck van TWiLight Menu++, nodig voor Breedbeeld bij een DS-game": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "widescreen.pck from TWiLight Menu++, needed for a DS game's Widescreen setting"
           }
         }
       }

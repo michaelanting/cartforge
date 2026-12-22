@@ -223,7 +223,7 @@ private struct EmptyQueueView: View {
         ContentUnavailableView {
             Label("Sleep een ROM hierheen", systemImage: "arrow.down.doc")
         } description: {
-            Text("Game Boy, Game Boy Color, Game Boy Advance of Nintendo DS (.gb, .gbc, .gba, .nds). Je kunt ook meerdere tegelijk toevoegen.")
+            Text("Game Boy, Game Boy Color, Game Boy Advance of Nintendo DS (.gb, .gbc, .gba, .nds). Ook meerdere tegelijk, of een hele map.")
         } actions: {
             Button("Kies ROMs…") { model.openRoms() }
                 .buttonStyle(.glassProminent)

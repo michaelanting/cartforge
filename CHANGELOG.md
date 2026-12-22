@@ -2,6 +2,12 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
+## [Unreleased]
+
+### Changed
+- Settings → Nintendo DS: the setup buttons follow the order of the steps; the widescreen pack is marked optional.
+- The README explains what you need, how to install the app and a quick start.
+
 ## [0.5.0] - 2026-12-22
 
 ### Added

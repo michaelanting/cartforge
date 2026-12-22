@@ -315,15 +315,16 @@ private struct DsPane: View {
                     step(3, String(localized: "Zet elke .nds op het SD-pad dat je in de app invult, of laat de app hem uploaden."))
                 }
                 .padding(.vertical, 4)
+                // In the order of the steps above; widescreen is optional.
                 HStack {
+                    Button("Installeer bootstrap.cia (QR-code)") { state.installBootstrap(AppModel.shared) }
+                        .buttonStyle(.glassProminent)
+                        .disabled(state.packBusy)
                     Button("Zet Forwarder pack op SD") { state.installPack(AppModel.shared) }
                         .disabled(state.packBusy)
                     Button("Zet breedbeeld-pack op SD") { state.installWidescreen(AppModel.shared) }
                         .disabled(state.packBusy)
-                        .help("widescreen.pck van TWiLight Menu++, nodig voor Breedbeeld bij een DS-game")
-                    Button("Installeer bootstrap.cia (QR-code)") { state.installBootstrap(AppModel.shared) }
-                        .buttonStyle(.glassProminent)
-                        .disabled(state.packBusy)
+                        .help("Optioneel: widescreen.pck van TWiLight Menu++, nodig voor Breedbeeld bij een DS-game")
                     Link("DS Game Forwarder pack",
                          destination: URL(string: "https://github.com/RocketRobz/NTR_Forwarder/releases")!)
                 }

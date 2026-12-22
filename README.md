@@ -1,6 +1,6 @@
 # CartForge
 
-<!-- Static shields.io badges work for a private repo; dynamic ones (latest release, downloads) need a public repo. -->
+[![Latest release](https://img.shields.io/github/v/release/michaelanting/cartforge)](https://github.com/michaelanting/cartforge/releases/latest)
 [![CI](https://github.com/michaelanting/cartforge/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelanting/cartforge/actions/workflows/ci.yml)
 [![Release](https://github.com/michaelanting/cartforge/actions/workflows/release.yml/badge.svg)](https://github.com/michaelanting/cartforge/actions/workflows/release.yml)
 ![macOS 27+](https://img.shields.io/badge/macOS-27%2B-000000?logo=apple&logoColor=white)
@@ -23,34 +23,52 @@ New Super Ultimate Injector (NSUI), shares no code with it and is not affiliated
 | GBA | AGB_FIRM: ROM + footer as ExeFS `.code` | Nothing: the template is downloaded (SHA-256 pinned), or import your own GBA VC donor |
 | NDS | YANBF forwarder that boots the ROM from the SD card via nds-bootstrap | The ROM on the SD card, plus a one-time SD setup |
 
+## What you need
+
+- A Mac with macOS 27 or later.
+- A 3DS or 2DS with custom firmware (Luma3DS, see [3ds.hacks.guide](https://3ds.hacks.guide)) and
+  [FBI](https://db.universal-team.net/3ds/fbi) to install CIAs.
+- Optional: [ftpd](https://github.com/mtheall/ftpd) on the 3DS, so the app can send files over Wi-Fi
+  instead of through the SD card.
+- Your own ROMs, and for GB/GBC a donor title (see [One-time setup](#one-time-setup)).
+
+## Install
+
+Download `CartForge-<version>.dmg` from [Releases](https://github.com/michaelanting/cartforge/releases/latest)
+and drag CartForge to Applications. The app is not notarized: the first time, right-click it → Open
+(or allow it in System Settings → Privacy & Security).
+
+## Quick start
+
+1. Drop ROMs or a folder of ROMs on the window. The app recognizes each game and fetches its art.
+2. Check the title and banner; the defaults are usually right.
+3. Click **Build CIA**.
+4. Install it: send it to FBI over the network (**Install**), show a QR code for FBI, or copy it to
+   the SD card. Set what happens after a build in Settings → 3DS Connection.
+
+DS games need a one-time setup first, and their `.nds` must be on the SD card (**ROM on SD**).
+
 ## Features
 
-- A queue: drop several ROMs, edit each, build one or all.
+- A project list grouped by console: drop several ROMs or folders, edit each, build one, a console
+  or all. Projects and settings are kept between launches.
 - Recognition by checksum in libretro's No-Intro database; box art, title screen and in-game
-  shots from libretro-thumbnails (DS also GameTDB). The official name fills in the title.
-- 3D banners: the model of a banner you own (your GBC donor, or a GBA CIA of your own)
-  with the game's art and title painted into its textures (ETC1/RGBA encoders).
-- DS style (default for DS games): the icon on a white tile with the banner lines below, like the
-  HOME Menu shows DSiWare forwarders; the theme shows through.
-- 2D banner styles: a drawn cartridge of the system with the art as label, a card, or a full image.
-  Own icon, label, banner and banner sound (WAV/OGG).
-- GB/GBC: DMG palettes, play a dual-mode GBC game as Game Boy, dimming filter and motion blur
-  (written into the donor's `config.ini`).
-- GBA: save type (detected), screen LUT, ghosting 0–255.
-- IPS patches for GB/GBC and GBA ROMs.
-- After a build: upload over ftpd, copy to a mounted SD card, or install straight away with FBI's
-  "Remote Install → Receive URLs over the network" (the app serves the CIA over HTTP).
-- The `.nds` of a forwarder goes to its SD path (ftpd or SD card).
-- The queue and every game's settings are kept between launches; unique IDs are remembered so
-  two games never share one.
-- Emulator saves: DS saves go next to the ROM in `saves/`; GBA and GB/GBC saves are converted
-  and placed as a Checkpoint backup to restore on the console (GBA also in `sd:/gm9/in/`).
-  Saves can also be fetched back from the 3DS (ftpd or SD card) as emulator saves.
-
+  shots from libretro-thumbnails (DS also GameTDB HQ covers). The official name fills in the title.
+- Banners: a 3D banner from a donor you own with the game's art painted in; the DS style (icon on
+  a white tile, like DSiWare forwarders); a drawn cartridge, a card or a full image. Own icon,
+  label, banner and banner sound (WAV/OGG).
+- GB/GBC: DMG palettes, play a dual-mode GBC game as Game Boy, dimming filter and motion blur.
+- GBA: save type (detected), screen color correction, ghosting.
+- DS: per-game nds-bootstrap settings (DSi mode, CPU/VRAM boost, widescreen).
+- IPS, BPS and UPS patches, checked against the ROM.
+- Installing: FBI remote install over the network or by QR code, upload over ftpd, or copy to a
+  mounted SD card. *Check What's on Your 3DS* shows which games are installed.
+- Saves: bring emulator saves to the 3DS (DS: next to the ROM; GBA and GB/GBC: as a Checkpoint
+  backup, GBA also for GodMode9), fetch them back as emulator saves, or back up all saves at once.
 - English and Dutch: the app follows the Mac's language (other languages get English). Strings live
   in `Resources/Localizable.xcstrings`.
 
-## Build
+## Build from source
 
 Needs macOS 27+ and the Command Line Tools; Xcode is used when installed (it also compiles the
 Liquid Glass app icon).
@@ -75,17 +93,23 @@ swift run injector gb-template import "donor.cia"
 
 ## One-time setup
 
-**GB/GBC donor.** The Virtual Console emulator is Nintendo's code, so it is not included. On your
-3DS, open GodMode9 → `[A:] SYSDATA`/Title manager (HOME → Title manager → `[A:]/[2:]`), pick a
-Game Boy Color Virtual Console game you own → *Build CIA (standard)*. Copy the CIA from
-`sd:/gm9/out/` to your Mac and import it in Settings → GB/GBC donor. A GBC title is needed: its
-emulator also plays Game Boy games.
+**GB/GBC donor.** The Virtual Console emulator is Nintendo's code, so it is not included. You need
+a Game Boy Color Virtual Console game you bought, exported once from your own 3DS:
 
-**NDS forwarders.** In Settings → Nintendo DS: install `bootstrap.cia` with FBI's QR code (the app
-downloads it from YANBF's release), and put
-the [DS Game Forwarder pack](https://github.com/RocketRobz/NTR_Forwarder/releases) on the SD card
-(the app downloads the latest release and copies `_nds/` over ftpd or to a mounted card; existing
-`.ini` files are kept). Each game's `.nds` goes to its SD path with "Zet ROM op SD".
+1. Open GodMode9, press HOME → *Title manager* → `[A:] SYSNAND SD`.
+2. Pick the GBC game → *Manage Title…* → *Build CIA (standard)*.
+3. Copy the CIA from `sd:/gm9/out/` to your Mac and import it in Settings → Templates.
+
+A GBC title is needed: its emulator also plays Game Boy games. GBA needs no donor.
+
+**NDS forwarders.** A DS CIA is a small forwarder that starts the `.nds` from the SD card with
+nds-bootstrap. In Settings → Nintendo DS:
+
+1. Install `bootstrap.cia` with FBI's QR code (the app downloads it from YANBF's release).
+2. Put the [DS Game Forwarder pack](https://github.com/RocketRobz/NTR_Forwarder/releases) on the SD
+   card (the app downloads it and copies `_nds/` over ftpd or to a mounted card; existing `.ini`
+   files are kept).
+3. Per game: put the `.nds` on its SD path with **ROM on SD**, or let the app do it after each build.
 
 ## Credits
 
@@ -94,14 +118,16 @@ The CIA, NCCH, RomFS and AGB_FIRM code is a Swift port of
 
 ## Releases
 
-Push a version tag to build a release:
+1. Move `[Unreleased]` in `CHANGELOG.md` to a new version heading and set the default `VERSION` in
+   `scripts/bundle-app.sh`.
+2. Commit, then push an annotated version tag:
 
 ```bash
-git tag v0.3.0 && git push origin v0.3.0
+git tag -a v0.5.0 -m "CartForge 0.5.0" && git push origin v0.5.0
 ```
 
-`.github/workflows/release.yml` then fetches the tools, builds the app with version `0.3.0`, packs
-`CartForge-0.3.0.dmg` and publishes it as a GitHub release with generated notes. It can also be
+`.github/workflows/release.yml` then fetches the tools, builds the app with version `0.5.0`, packs
+`CartForge-0.5.0.dmg` and publishes it as a GitHub release with generated notes. It can also be
 started by hand (Actions → Release → Run workflow); that only uploads the DMG as a workflow artifact.
 
 The app needs the macOS 27 SDK. If GitHub's `macos-latest` image lacks it, set the repository
