@@ -165,6 +165,9 @@ final class GameItem: Identifiable {
 
     var isBusy: Bool { status == .building || status == .uploading }
 
+    /// Building, or a ROM or save on its way to or from the 3DS: the project must stay in the list.
+    var isTransferring: Bool { isBusy || romUpload == .busy || savingBusy }
+
     /// Another built game that already uses this unique ID (installing would replace it).
     var idClash: String? { uniqueId.flatMap { IdRegistry.otherGame(using: $0, besides: rom) } }
 
@@ -387,10 +390,14 @@ final class AppModel {
     var afterBuildSummary: String? {
         switch afterBuild {
         case .nothing: nil
-        case .ftp: ftpConfigured ? String(localized: "Na het bouwen naar \(ftpHost) uploaden (ftpd)") : nil
-        case .fbi: ftpConfigured ? String(localized: "Na het bouwen installeren via FBI op \(ftpHost)") : nil
+        // When the chosen route cannot work, say so here instead of only failing after the build.
+        case .ftp: ftpConfigured ? String(localized: "Na het bouwen naar \(ftpHost) uploaden (ftpd)")
+            : String(localized: "Vul het IP-adres van je 3DS in om na het bouwen te uploaden")
+        case .fbi: ftpConfigured ? String(localized: "Na het bouwen installeren via FBI op \(ftpHost)")
+            : String(localized: "Vul het IP-adres van je 3DS in om na het bouwen via FBI te installeren")
         case .qr: String(localized: "Na het bouwen een QR-code tonen voor FBI")
-        case .sdCard: sdCardMounted ? String(localized: "Na het bouwen naar de SD-kaart \(sdCardRoot!.lastPathComponent) kopiëren") : nil
+        case .sdCard: sdCardMounted ? String(localized: "Na het bouwen naar de SD-kaart \(sdCardRoot!.lastPathComponent) kopiëren")
+            : String(localized: "SD-kaart niet gevonden: na het bouwen wordt niets gekopieerd")
         }
     }
     var selected: GameItem? { items.first { $0.id == selection } }
@@ -456,7 +463,7 @@ final class AppModel {
     }
 
     func remove(_ item: GameItem) {
-        guard !item.isBusy else { return }
+        guard !item.isTransferring else { return }
         items.removeAll { $0.id == item.id }
         if selection == item.id { selection = items.first?.id }
         QueueStore.save(self)

@@ -309,24 +309,37 @@ private struct DsPane: View {
     var body: some View {
         Form {
             Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    step(1, String(localized: "Installeer bootstrap.cia met FBI."))
-                    step(2, String(localized: "Zet de DS Game Forwarder pack op de SD-kaart (knop hieronder, via ftpd of kaartlezer)."))
-                    step(3, String(localized: "Zet elke .nds op het SD-pad dat je in de app invult, of laat de app hem uploaden."))
-                }
-                .padding(.vertical, 4)
-                // In the order of the steps above; widescreen is optional.
-                HStack {
-                    Button("Installeer bootstrap.cia (QR-code)") { state.installBootstrap(AppModel.shared) }
+                // One row per step, each with its own button, so labels never get cut off.
+                LabeledContent {
+                    Button("Installeer…") { state.installBootstrap(AppModel.shared) }
                         .buttonStyle(.glassProminent)
                         .disabled(state.packBusy)
-                    Button("Zet Forwarder pack op SD") { state.installPack(AppModel.shared) }
+                        .help("Toont een QR-code voor FBI; de app downloadt bootstrap.cia van YANBF")
+                } label: {
+                    step(1, String(localized: "Installeer bootstrap.cia met FBI."))
+                }
+                LabeledContent {
+                    Button("Zet op SD") { state.installPack(AppModel.shared) }
                         .disabled(state.packBusy)
-                    Button("Zet breedbeeld-pack op SD") { state.installWidescreen(AppModel.shared) }
+                        .help("Via ftpd of de SD-kaart in je Mac; bestaande .ini-bestanden blijven staan")
+                } label: {
+                    step(2, String(localized: "Zet de DS Game Forwarder pack op de SD-kaart."))
+                }
+                LabeledContent {
+                    EmptyView()
+                } label: {
+                    step(3, String(localized: "Zet per game de .nds op zijn SD-pad: met ROM op SD, of automatisch na het bouwen."))
+                }
+                LabeledContent {
+                    Button("Zet op SD") { state.installWidescreen(AppModel.shared) }
                         .disabled(state.packBusy)
-                        .help("Optioneel: widescreen.pck van TWiLight Menu++, nodig voor Breedbeeld bij een DS-game")
-                    Link("DS Game Forwarder pack",
-                         destination: URL(string: "https://github.com/RocketRobz/NTR_Forwarder/releases")!)
+                        .help("widescreen.pck van TWiLight Menu++, nodig voor Breedbeeld bij een DS-game")
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Breedbeeld-pack (optioneel)")
+                        Text("Nodig voor de instelling Breedbeeld bij een DS-game")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
                 }
                 if let status = state.packStatus {
                     HStack {
@@ -337,7 +350,11 @@ private struct DsPane: View {
             } header: {
                 Text("Eenmalige setup")
             } footer: {
-                Text("DS-games draaien via nds-bootstrap in de DS-modus van de 3DS, op volle snelheid. Saves staan als .sav naast de ROM op de SD-kaart.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("DS-games draaien via nds-bootstrap in de DS-modus van de 3DS, op volle snelheid. Saves staan als .sav naast de ROM op de SD-kaart.")
+                    Link("DS Game Forwarder pack op GitHub",
+                         destination: URL(string: "https://github.com/RocketRobz/NTR_Forwarder/releases")!)
+                }
             }
         }
         .formStyle(.grouped)
@@ -460,7 +477,7 @@ private struct RebuildButton: View {
     var body: some View {
         let games = AppModel.shared.items.filter { $0.rom.system == system }
         if !games.isEmpty {
-            Button("Bouw \(games.count) opnieuw") { AppModel.shared.build(games) }
+            Button("Bouw opnieuw (\(games.count))") { AppModel.shared.build(games) }
                 .help("Bouwt de projecten van dit systeem opnieuw, met de nieuwe template")
         }
     }

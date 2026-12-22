@@ -282,7 +282,7 @@ public enum Builder {
     }
 
     /// Four uppercase letters or digits for product codes and exheader names.
-    static func sanitizedCode(_ code: String) -> String {
+    public static func sanitizedCode(_ code: String) -> String {
         let clean = code.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
         return clean.isEmpty ? "HBRW" : String(clean.prefix(4))
     }

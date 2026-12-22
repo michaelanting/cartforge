@@ -1,6 +1,9 @@
 {
   "sourceLanguage": "nl",
   "strings": {
+    "": {
+      "shouldTranslate": false
+    },
     " Draait ftpd op je 3DS en klopt het IP-adres?": {
       "localizations": {
         "en": {
@@ -33,6 +36,16 @@
           "stringUnit": {
             "state": "new",
             "value": "%1$@ faalde (code %2$d):\n%3$@"
+          }
+        }
+      }
+    },
+    "%@ in de lijst heeft dezelfde unique ID. Geef een van beide een andere.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in the list has the same unique ID. Give one of them another one."
           }
         }
       }
@@ -169,6 +182,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "3D preview · drag to rotate"
+          }
+        }
+      }
+    },
+    "3DS hacks guide": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3DS Hacks Guide"
           }
         }
       }
@@ -505,6 +528,26 @@
         }
       }
     },
+    "Bezig met bouwen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Building"
+          }
+        }
+      }
+    },
+    "Bezig met versturen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending"
+          }
+        }
+      }
+    },
     "Bezig…": {
       "localizations": {
         "en": {
@@ -585,12 +628,32 @@
         }
       }
     },
+    "Bouw opnieuw (%lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rebuild (%lld)"
+          }
+        }
+      }
+    },
     "Bouwen mislukt": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Build failed"
+          }
+        }
+      }
+    },
+    "Bouwen mislukt: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build failed: %@"
           }
         }
       }
@@ -631,6 +694,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Widescreen"
+          }
+        }
+      }
+    },
+    "Breedbeeld-pack (optioneel)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Widescreen pack (optional)"
           }
         }
       }
@@ -725,6 +798,16 @@
         }
       }
     },
+    "CartForge op GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CartForge on GitHub"
+          }
+        }
+      }
+    },
     "Cartridge-RAM: %lld bytes; savedata: %llu bytes": {
       "localizations": {
         "en": {
@@ -787,6 +870,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "DS Game Forwarder pack"
+          }
+        }
+      }
+    },
+    "DS Game Forwarder pack op GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DS Game Forwarder pack on GitHub"
           }
         }
       }
@@ -979,6 +1072,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The pack has no \"for SD Card root\" folder."
+          }
+        }
+      }
+    },
+    "De save die op de 3DS stond is bewaard in %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The save that was on the 3DS is kept in %@."
           }
         }
       }
@@ -1797,6 +1900,16 @@
         }
       }
     },
+    "Geen geldig bestandspad op de SD-kaart: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a valid file path on the SD card: %@"
+          }
+        }
+      }
+    },
     "Geen map \"Nintendo 3DS\" gevonden op de SD-kaart.": {
       "localizations": {
         "en": {
@@ -2087,6 +2200,16 @@
         }
       }
     },
+    "Het SD-pad mag geen .. bevatten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The SD path must not contain .."
+          }
+        }
+      }
+    },
     "Het SD-pad moet beginnen met sd:/ en eindigen op .nds, bijvoorbeeld sd:/roms/nds/game.nds.": {
       "localizations": {
         "en": {
@@ -2113,6 +2236,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "The patch file is damaged (checksum doesn't match)."
+          }
+        }
+      }
+    },
+    "Het patchbestand is beschadigd (ongeldig getal).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The patch file is damaged (invalid number)."
+          }
+        }
+      }
+    },
+    "Het patchbestand is beschadigd (ongeldige grootte).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The patch file is damaged (invalid size)."
           }
         }
       }
@@ -2279,6 +2422,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Install bootstrap.cia with FBI."
+          }
+        }
+      }
+    },
+    "Installeer…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install…"
           }
         }
       }
@@ -2837,6 +2990,16 @@
         }
       }
     },
+    "Meld een probleem…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report an Issue…"
+          }
+        }
+      }
+    },
     "Modus": {
       "localizations": {
         "en": {
@@ -3093,6 +3256,16 @@
         }
       }
     },
+    "Nodig voor de instelling Breedbeeld bij een DS-game": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needed for the Widescreen setting of a DS game"
+          }
+        }
+      }
+    },
     "Nog geen log": {
       "localizations": {
         "en": {
@@ -3189,6 +3362,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "On %@"
+          }
+        }
+      }
+    },
+    "Op de SD-kaart is %@ een map, geen bestand. Er is niets overschreven.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the SD card, %@ is a folder, not a file. Nothing was overwritten."
           }
         }
       }
@@ -3519,6 +3702,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "SD card %@"
+          }
+        }
+      }
+    },
+    "SD-kaart niet gevonden: na het bouwen wordt niets gekopieerd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SD card not found: nothing is copied after building"
           }
         }
       }
@@ -4021,6 +4214,16 @@
         }
       }
     },
+    "Toon CIA in Finder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show CIA in Finder"
+          }
+        }
+      }
+    },
     "Toon ROM in Finder": {
       "localizations": {
         "en": {
@@ -4057,6 +4260,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show Log"
+          }
+        }
+      }
+    },
+    "Toont een QR-code voor FBI; de app downloadt bootstrap.cia van YANBF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows a QR code for FBI; the app downloads bootstrap.cia from YANBF"
           }
         }
       }
@@ -4323,6 +4536,16 @@
         }
       }
     },
+    "Via ftpd of de SD-kaart in je Mac; bestaande .ini-bestanden blijven staan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over ftpd or the SD card in your Mac; existing .ini files are kept"
+          }
+        }
+      }
+    },
     "Via netwerk (Receive URLs)": {
       "localizations": {
         "en": {
@@ -4353,6 +4576,16 @@
         }
       }
     },
+    "Vorige save bewaard: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous save kept: %@"
+          }
+        }
+      }
+    },
     "Vul een titel in.": {
       "localizations": {
         "en": {
@@ -4369,6 +4602,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enter your 3DS's IP address in Settings → 3DS Connection."
+          }
+        }
+      }
+    },
+    "Vul het IP-adres van je 3DS in om na het bouwen te uploaden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your 3DS's IP address to upload after building"
+          }
+        }
+      }
+    },
+    "Vul het IP-adres van je 3DS in om na het bouwen via FBI te installeren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter your 3DS's IP address to install via FBI after building"
           }
         }
       }
@@ -4499,6 +4752,16 @@
         }
       }
     },
+    "Zet de DS Game Forwarder pack op de SD-kaart.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put the DS Game Forwarder pack on the SD card."
+          }
+        }
+      }
+    },
     "Zet de backup terug": {
       "localizations": {
         "en": {
@@ -4525,6 +4788,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Put on 3DS"
+          }
+        }
+      }
+    },
+    "Zet op SD": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put on SD"
+          }
+        }
+      }
+    },
+    "Zet per game de .nds op zijn SD-pad: met ROM op SD, of automatisch na het bouwen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per game, put the .nds at its SD path: with ROM on SD, or automatically after building."
           }
         }
       }
@@ -4718,6 +5001,19 @@
           }
         }
       }
+    },
+    "widescreen.pck van TWiLight Menu++, nodig voor Breedbeeld bij een DS-game": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "widescreen.pck from TWiLight Menu++, needed for Widescreen on a DS game"
+          }
+        }
+      }
+    },
+    "•": {
+      "shouldTranslate": false
     }
   },
   "version": "1.0"

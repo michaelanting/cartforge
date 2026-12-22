@@ -6,3 +6,4 @@ dist/
 .swiftpm/
 .build-xcode/
 .build-agent/
+.build*/

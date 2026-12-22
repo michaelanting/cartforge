@@ -83,15 +83,15 @@ private struct Sidebar: View {
                 .contextMenu {
                     Button("Bouw CIA") { model.build([item]) }
                         .disabled(item.blocker != nil || item.isBusy)
-                    if case .done(let url) = item.status {
-                        Button("Toon in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                    if let cia = model.builtCia(item) {
+                        Button("Toon CIA in Finder") { NSWorkspace.shared.activateFileViewerSelecting([cia]) }
                     }
                     Button("Toon ROM in Finder") {
                         NSWorkspace.shared.activateFileViewerSelecting([item.rom.url])
                     }
                     Divider()
                     Button("Verwijder uit lijst", role: .destructive) { model.remove(item) }
-                        .disabled(item.isBusy)
+                        .disabled(item.isTransferring)
                 }
         }
         .onDelete { offsets in
@@ -184,8 +184,9 @@ private struct GameRow: View {
                 Image(systemName: "checkmark.seal.fill")
                     .foregroundStyle(onAccent ? AnyShapeStyle(.white) : AnyShapeStyle(.tint))
                     .help("Staat op je 3DS")
+                    .accessibilityLabel("Staat op je 3DS")
             }
-            StatusBadge(status: item.status, blocked: item.blocker != nil, onSelection: onAccent)
+            StatusBadge(status: item.status, blocker: item.blocker, onSelection: onAccent)
         }
         .padding(.vertical, 2)
     }
@@ -193,22 +194,29 @@ private struct GameRow: View {
 
 struct StatusBadge: View {
     let status: GameItem.Status
-    let blocked: Bool
+    /// Why the game cannot be built, if anything stops it.
+    let blocker: String?
     var onSelection = false
 
     private func color(_ color: Color) -> Color { onSelection ? .white : color }
 
+    // The reason is in the tooltip and read by VoiceOver, not only shown as a symbol.
     var body: some View {
         switch status {
-        case .building, .uploading:
-            ProgressView().controlSize(.small)
+        case .building:
+            ProgressView().controlSize(.small).accessibilityLabel("Bezig met bouwen")
+        case .uploading:
+            ProgressView().controlSize(.small).accessibilityLabel("Bezig met versturen")
         case .done:
             Image(systemName: "checkmark.circle.fill").foregroundStyle(color(.green))
-        case .failed:
+                .help("CIA gebouwd").accessibilityLabel("CIA gebouwd")
+        case .failed(let message):
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(color(.orange))
+                .help(message).accessibilityLabel(String(localized: "Bouwen mislukt: \(message)"))
         case .idle:
-            if blocked {
+            if let blocker {
                 Image(systemName: "exclamationmark.circle").foregroundStyle(.secondary)
+                    .help(blocker).accessibilityLabel(blocker)
             }
         }
     }

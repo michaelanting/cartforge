@@ -84,7 +84,8 @@ struct GameDetailView: View {
                           systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                 }
-                LabeledContent("Productcode", value: "CTR-H-\(item.rom.gameCode)")
+                // The code the build really uses (homebrew codes such as #### become HBRW).
+                LabeledContent("Productcode", value: "CTR-H-\(Builder.sanitizedCode(item.rom.gameCode))")
             }
 
             Section("Uitvoer") {
@@ -212,7 +213,7 @@ private struct ProjectHero: View {
                 fact("Regio", region ?? "–")
             }
             GridRow {
-                fact("Title ID", item.uniqueId.map { String(format: "%05X", $0) } ?? "–", mono: true)
+                fact("Unique ID", item.uniqueId.map { String(format: "%05X", $0) } ?? "–", mono: true)
                 fact("Grootte", size ?? "–")
             }
             if item.rom.system == .gba, let save = item.gbaSave ?? item.detectedSave {
@@ -278,6 +279,11 @@ private struct ProjectHero: View {
 private struct HomeMenuPreview: View {
     let item: GameItem
 
+    /// Only pictures can become a banner or icon; a dropped ROM or sound is ignored.
+    private func isImage(_ url: URL) -> Bool {
+        ["png", "jpg", "jpeg", "gif", "bmp", "tiff", "heic", "webp"].contains(url.pathExtension.lowercased())
+    }
+
     var body: some View {
         HStack {
             VStack(spacing: 14) {
@@ -310,7 +316,7 @@ private struct HomeMenuPreview: View {
                         }
                         .shadow(color: .black.opacity(0.25), radius: 10, y: 6)
                         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-                            loadURLs(providers) { if let url = $0.first { item.bannerImage = url } }
+                            loadURLs(providers) { if let url = $0.first(where: isImage) { item.bannerImage = url } }
                             return true
                         }
                         .help("Sleep een afbeelding hierheen voor de banner")
@@ -323,7 +329,7 @@ private struct HomeMenuPreview: View {
                             .frame(width: 56, height: 56)
                             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-                                loadURLs(providers) { if let url = $0.first { item.iconImage = url } }
+                                loadURLs(providers) { if let url = $0.first(where: isImage) { item.iconImage = url } }
                                 return true
                             }
                             .help("Sleep een afbeelding hierheen voor het icoon")
@@ -837,7 +843,8 @@ struct ActionBar: View {
                         Label("ROM op SD", systemImage: item.romUpload.isDone ? "checkmark.circle.fill" : "sdcard")
                     }
                     .buttonStyle(.glass)
-                    .disabled(item.romUpload == .busy)
+                    // While building, the build itself may be copying the same .nds.
+                    .disabled(item.romUpload == .busy || item.isBusy)
                     .help(model.sdAccess.map { "Zet de .nds op \(item.ndsSdPath) via \($0.label)" } ?? "Start ftpd of koppel de SD-kaart")
                 }
 

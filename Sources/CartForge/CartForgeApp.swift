@@ -45,6 +45,15 @@ struct CartForgeApp: App {
             }
         }
 
+        .commands {
+            CommandGroup(replacing: .help) {
+                Link("CartForge op GitHub", destination: URL(string: "https://github.com/michaelanting/cartforge#readme")!)
+                Link("Meld een probleem…", destination: URL(string: "https://github.com/michaelanting/cartforge/issues/new")!)
+                Divider()
+                Link("3DS hacks guide", destination: URL(string: "https://3ds.hacks.guide")!)
+            }
+        }
+
         Settings {
             SettingsView()
         }
