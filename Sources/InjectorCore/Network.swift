@@ -27,37 +27,26 @@ public enum FtpUpload {
         let url = "ftp://\(host):\(target.port)\(encoded)"
         let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
         log(String(localized: "Uploaden naar \(host): \(path) (\(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)))…"))
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
-            // --progress-bar writes "###   42.0%" updates to stderr; errors still come with --show-error.
-            // Stop when nothing moves for 30 seconds (3DS asleep, Wi-Fi gone) instead of hanging forever.
-            process.arguments = ["--progress-bar", "--show-error", "--ftp-create-dirs", "--connect-timeout", "8",
-                                 "--speed-limit", "1", "--speed-time", "30",
-                                 "--user", "anonymous:", "-T", file.path, url]
-            let pipe = Pipe()
-            process.standardError = pipe
-            process.standardOutput = FileHandle.nullDevice
-            let stderr = ProgressParser(report: progress)
-            pipe.fileHandleForReading.readabilityHandler = { stderr.feed($0.availableData) }
-            process.terminationHandler = { process in
-                pipe.fileHandleForReading.readabilityHandler = nil
-                stderr.feed(pipe.fileHandleForReading.readDataToEndOfFile())
-                let error = stderr.errorText
-                if process.terminationStatus == 0 {
-                    continuation.resume()
-                } else {
-                    let hint = process.terminationStatus == 7 || process.terminationStatus == 28
-                        ? String(localized: " Draait ftpd op je 3DS en klopt het IP-adres?") : ""
-                    continuation.resume(throwing: InjectorError(
-                        "Upload mislukt (curl \(process.terminationStatus)): \(error.trimmingCharacters(in: .whitespacesAndNewlines))\(hint)"))
-                }
-            }
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: InjectorError("Kan curl niet starten: \(error.localizedDescription)"))
-            }
+        // Stop when nothing moves for 30 seconds (3DS asleep, Wi-Fi gone) instead of hanging forever.
+        // --progress-bar writes "###   42.0%" updates to stderr; errors still come with --show-error.
+        let stderr = ProgressParser(report: progress)
+        let result: ProcessRunner.Result
+        do {
+            result = try await ProcessRunner.run(
+                URL(fileURLWithPath: "/usr/bin/curl"),
+                ["--progress-bar", "--show-error", "--ftp-create-dirs", "--connect-timeout", "8",
+                 "--speed-limit", "1", "--speed-time", "30", "--user", "anonymous:", "-T", file.path, url],
+                onErrorOutput: { stderr.feed($0) })
+        } catch is CancellationError {
+            throw InjectorError("Upload gestopt. Op de 3DS kan nu een onvolledig bestand staan: \(path). Upload opnieuw voor je het gebruikt.")
+        } catch {
+            throw InjectorError("Kan curl niet starten: \(error.localizedDescription)")
+        }
+        guard result.status == 0 else {
+            let hint = result.status == 7 || result.status == 28
+                ? String(localized: " Draait ftpd op je 3DS en klopt het IP-adres?") : ""
+            throw InjectorError(
+                "Upload mislukt (curl \(result.status)): \(stderr.errorText.trimmingCharacters(in: .whitespacesAndNewlines))\(hint)")
         }
         log(String(localized: "Geüpload: \(path)"))
     }

@@ -838,6 +838,16 @@
         }
       }
     },
+    "CIA's bouwen en versturen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Building and sending CIAs"
+          }
+        }
+      }
+    },
     "CartForge": {
       "localizations": {
         "en": {
@@ -1724,6 +1734,16 @@
         }
       }
     },
+    "FBI sloot de verbinding zonder te bevestigen. Kijk op je 3DS of de installatie gelukt is.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FBI closed the connection without confirming. Check on your 3DS whether the install worked."
+          }
+        }
+      }
+    },
     "FTP mislukt (curl %d): %@": {
       "localizations": {
         "en": {
@@ -2260,6 +2280,36 @@
         }
       }
     },
+    "Gestopt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped"
+          }
+        }
+      }
+    },
+    "Gestopt. De vorige CIA is niet veranderd.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped. The previous CIA was not changed."
+          }
+        }
+      }
+    },
+    "Gestopt: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped: %@"
+          }
+        }
+      }
+    },
     "Geïmporteerd.": {
       "localizations": {
         "en": {
@@ -2626,6 +2676,16 @@
         }
       }
     },
+    "Installatie gestopt. Druk op je 3DS in FBI op B, of op A bij een foutmelding.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install stopped. In FBI on your 3DS, press B, or A at an error message."
+          }
+        }
+      }
+    },
     "Installeer": {
       "localizations": {
         "en": {
@@ -2682,6 +2742,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Install…"
+          }
+        }
+      }
+    },
+    "Installeren via FBI": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing via FBI"
           }
         }
       }
@@ -3090,6 +3160,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copy the save"
+          }
+        }
+      }
+    },
+    "Kopiëren gestopt: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy stopped: %@"
           }
         }
       }
@@ -4548,6 +4628,36 @@
         }
       }
     },
+    "Stop alles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop All"
+          }
+        }
+      }
+    },
+    "Stop het bouwen en versturen van alle games": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop building and sending all games"
+          }
+        }
+      }
+    },
+    "Stop het bouwen, versturen of installeren (⌘.)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop building, sending or installing (⌘.)"
+          }
+        }
+      }
+    },
     "Stop toch": {
       "localizations": {
         "en": {
@@ -4850,6 +4960,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unique ID must be hexadecimal, within %@."
+          }
+        }
+      }
+    },
+    "Upload gestopt. Op de 3DS kan nu een onvolledig bestand staan: %@. Upload opnieuw voor je het gebruikt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upload stopped. The 3DS may now have an incomplete file: %@. Upload it again before you use it."
           }
         }
       }

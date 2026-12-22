@@ -63,6 +63,8 @@ enum BannerTemplates {
 final class GameItem: Identifiable {
     enum Status: Equatable {
         case idle, building, uploading, done(URL), failed(String)
+        /// Stopped by the user.
+        case cancelled
     }
 
     let id = UUID()
@@ -107,6 +109,10 @@ final class GameItem: Identifiable {
     var heroCover: NSImage?
     enum RomUpload: Equatable { case idle, busy, done(String), failed(String) }
     var romUpload: RomUpload = .idle
+    /// The running build, upload or install of this game, so Stop can cancel it.
+    var work: Task<Void, Never>?
+    /// The running copy of the .nds to the SD card.
+    var romWork: Task<Void, Never>?
     // Save import
     var emulatorSave: URL?
     var saveResult: SaveResult?
@@ -556,9 +562,18 @@ final class AppModel {
         }
         guard !queue.isEmpty else { return }
         for item in queue { item.status = .idle }
-        Task {
-            // One at a time: makerom and the FTP link do not gain from parallel runs.
-            for item in queue { await build(item) }
+        buildQueue = Task {
+            let activity = Self.keepAwake(String(localized: "CIA's bouwen en versturen"))
+            defer { ProcessInfo.processInfo.endActivity(activity) }
+            // One at a time: makerom and the FTP link do not gain from parallel runs. Each game runs in
+            // its own task, so Stop on one game goes on with the next; Stop All cancels the queue.
+            for item in queue {
+                if Task.isCancelled { break }
+                let work = Task { await build(item) }
+                item.work = work
+                await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+                item.work = nil
+            }
             QueueStore.save(self)
             // QR route: one code for everything that was built.
             if afterBuild == .qr {
@@ -618,14 +633,40 @@ final class AppModel {
                         log(String(localized: "Let op: zet de .nds zelf op \(job.ndsSdPath) (via ftpd of de SD-kaart); FBI installeert alleen de CIA."))
                     }
                 }
-                try await FbiInstall.install([cia], host: ftpHost, log: log)
+                try await FbiInstall.install([cia], host: ftpHost, log: log, progress: progress)
             }
             item.status = .done(cia)
         } catch {
-            item.log.append(String(localized: "Fout: \(error.localizedDescription)"))
-            item.status = .failed(error.localizedDescription)
+            if Task.isCancelled || error is CancellationError {
+                item.log.append(error is CancellationError ? String(localized: "Gestopt. De vorige CIA is niet veranderd.")
+                                                           : String(localized: "Gestopt: \(error.localizedDescription)"))
+                item.status = .cancelled
+            } else {
+                item.log.append(String(localized: "Fout: \(error.localizedDescription)"))
+                item.status = .failed(error.localizedDescription)
+            }
         }
         item.transferProgress = nil
+    }
+
+    /// The running build queue (Build, Build All).
+    private var buildQueue: Task<Void, Never>?
+
+    /// Stops this game's build, upload or install, and its ROM copy.
+    func stop(_ item: GameItem) {
+        item.work?.cancel()
+        item.romWork?.cancel()
+    }
+
+    /// Stops the build queue and everything running for any game.
+    func stopAll() {
+        buildQueue?.cancel()
+        for item in items { stop(item) }
+    }
+
+    /// Keeps the Mac from sleeping while files go to the 3DS.
+    static func keepAwake(_ reason: String) -> NSObjectProtocol {
+        ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: reason)
     }
 
     /// The item's CIA on disk: from the last build, also when the install step after it failed.
@@ -694,7 +735,9 @@ final class AppModel {
         }
         item.romUpload = .busy
         let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
-        Task {
+        item.romWork = Task {
+            let activity = Self.keepAwake(String(localized: "ROM naar de SD-kaart"))
+            defer { ProcessInfo.processInfo.endActivity(activity) }
             do {
                 let progress: @Sendable (Double) -> Void = { value in Task { @MainActor in item.transferProgress = value } }
                 try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: item.ndsSdPath), log: log,
@@ -702,9 +745,11 @@ final class AppModel {
                 try await putDsSettings(item, log: log)
                 item.romUpload = .done(access.label)
             } catch {
-                item.romUpload = .failed(error.localizedDescription)
+                item.romUpload = Task.isCancelled ? .idle : .failed(error.localizedDescription)
+                if Task.isCancelled { item.log.append(String(localized: "Kopiëren gestopt: \(error.localizedDescription)")) }
             }
             item.transferProgress = nil
+            item.romWork = nil
         }
     }
 
@@ -713,16 +758,21 @@ final class AppModel {
         guard let cia = builtCia(item) else { return }
         item.status = .uploading
         let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
-        Task {
+        let progress: @Sendable (Double) -> Void = { value in Task { @MainActor in item.transferProgress = value } }
+        item.work = Task {
+            let activity = Self.keepAwake(String(localized: "Installeren via FBI"))
+            defer { ProcessInfo.processInfo.endActivity(activity) }
             do {
-                try await FbiInstall.install([cia], host: ftpHost, log: log)
+                try await FbiInstall.install([cia], host: ftpHost, log: log, progress: progress)
                 item.status = .done(cia)
             } catch {
                 item.log.append(String(localized: "Fout: \(error.localizedDescription)"))
-                alert = error.localizedDescription
+                if !Task.isCancelled { alert = error.localizedDescription }
                 // The CIA is still built; only the install failed, so not a green "done".
-                item.status = .idle
+                item.status = Task.isCancelled ? .cancelled : .idle
             }
+            item.transferProgress = nil
+            item.work = nil
         }
     }
 

@@ -271,7 +271,7 @@ private struct ProjectHero: View {
             switch item.status {
             case .failed: Label("Bouwen mislukt", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
             case .building, .uploading: Label("Bezig…", systemImage: "hammer.fill").foregroundStyle(.secondary)
-            case .done, .idle:
+            case .cancelled, .done, .idle:
                 if built {
                     Label("CIA gebouwd", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 } else {
@@ -925,15 +925,28 @@ struct ActionBar: View {
                     .disabled(item.isBusy)
                 }
 
-                Button {
-                    model.build([item])
-                } label: {
-                    Label(model.builtCia(item) == nil ? "Bouw CIA" : "Opnieuw bouwen", systemImage: "hammer.fill")
-                        .frame(minWidth: 110)
+                if item.isBusy || item.romUpload == .busy {
+                    // While something runs for this game, the main button stops it (⌘. as elsewhere on the Mac).
+                    Button {
+                        model.stop(item)
+                    } label: {
+                        Label("Stop", systemImage: "stop.fill")
+                            .frame(minWidth: 110)
+                    }
+                    .buttonStyle(.glass)
+                    .keyboardShortcut(".", modifiers: .command)
+                    .help("Stop het bouwen, versturen of installeren (⌘.)")
+                } else {
+                    Button {
+                        model.build([item])
+                    } label: {
+                        Label(model.builtCia(item) == nil ? "Bouw CIA" : "Opnieuw bouwen", systemImage: "hammer.fill")
+                            .frame(minWidth: 110)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .disabled(item.blocker != nil)
+                    .help(item.blocker ?? String(localized: "Bouw de CIA (⌘B)"))
                 }
-                .buttonStyle(.glassProminent)
-                .disabled(item.blocker != nil || item.isBusy)
-                .help(item.blocker ?? String(localized: "Bouw de CIA (⌘B)"))
             }
             .controlSize(.large)
         }
@@ -974,6 +987,8 @@ struct ActionBar: View {
             .buttonStyle(.plain)
             .foregroundStyle(.orange)
             .help(message)
+        case .cancelled:
+            Label("Gestopt", systemImage: "stop.circle").foregroundStyle(.secondary)
         case .idle:
             if let blocker = item.blocker {
                 Label(blocker, systemImage: "info.circle").foregroundStyle(.secondary).lineLimit(1).help(blocker)

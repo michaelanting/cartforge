@@ -57,6 +57,7 @@ public struct SdCardAccess: SdAccess {
             defer { try? input.close(); try? output.close() }
             var done = 0
             while let chunk = try input.read(upToCount: 4 << 20), !chunk.isEmpty {
+                try Task.checkCancellation()  // a stop removes the partial file below
                 try output.write(contentsOf: chunk)
                 done += chunk.count
                 if size > 0 { progress?(Double(done) / Double(size)) }
@@ -117,32 +118,18 @@ public struct FtpAccess: SdAccess {
     }
 
     private func curl(_ arguments: [String]) async throws -> [UInt8] {
-        try await withCheckedThrowingContinuation { continuation in
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/curl")
-            process.arguments = ["--silent", "--show-error", "--connect-timeout", "8", "--speed-limit", "1", "--speed-time", "30",
-                                 "--user", "anonymous:"] + arguments
-            let output = Pipe(), errors = Pipe()
-            process.standardOutput = output
-            process.standardError = errors
-            let collected = DataBox()
-            output.fileHandleForReading.readabilityHandler = { collected.append($0.availableData) }
-            process.terminationHandler = { process in
-                output.fileHandleForReading.readabilityHandler = nil
-                collected.append(output.fileHandleForReading.readDataToEndOfFile())
-                let message = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
-                if process.terminationStatus == 0 {
-                    continuation.resume(returning: collected.bytes)
-                } else if process.terminationStatus == 78 || process.terminationStatus == 9 {
-                    continuation.resume(throwing: InjectorError("Niet gevonden op de 3DS."))
-                } else {
-                    continuation.resume(throwing: InjectorError(
-                        "FTP mislukt (curl \(process.terminationStatus)): \(message.trimmingCharacters(in: .whitespacesAndNewlines))"))
-                }
-            }
-            do { try process.run() } catch {
-                continuation.resume(throwing: InjectorError("Kan curl niet starten: \(error.localizedDescription)"))
-            }
+        let errors = DataBox()
+        let result = try await ProcessRunner.run(
+            URL(fileURLWithPath: "/usr/bin/curl"),
+            ["--silent", "--show-error", "--connect-timeout", "8", "--speed-limit", "1", "--speed-time", "30",
+             "--user", "anonymous:"] + arguments,
+            onErrorOutput: { errors.append($0) })
+        switch result.status {
+        case 0: return Array(result.output)
+        case 78, 9: throw InjectorError("Niet gevonden op de 3DS.")
+        default:
+            let message = String(decoding: errors.bytes, as: UTF8.self)
+            throw InjectorError("FTP mislukt (curl \(result.status)): \(message.trimmingCharacters(in: .whitespacesAndNewlines))")
         }
     }
 }

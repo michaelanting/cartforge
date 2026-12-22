@@ -49,9 +49,12 @@ struct ContentView: View {
                 .help("ROMs toevoegen (⌘O)")
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            if model.items.count > 1 {
+            if model.isBuilding {
+                Button("Stop alles", systemImage: "stop.fill") { model.stopAll() }
+                    .help("Stop het bouwen en versturen van alle games")
+            } else if model.items.count > 1 {
                 Button("Alles bouwen", systemImage: "square.stack.3d.up") { model.build(model.items) }
-                    .disabled(model.buildable.isEmpty || model.isBuilding)
+                    .disabled(model.buildable.isEmpty)
                     .help("Bouw alle ROMs in de lijst")
             }
             Button {
@@ -228,6 +231,9 @@ struct StatusBadge: View {
         case .failed(let message):
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(color(.orange))
                 .help(message).accessibilityLabel(String(localized: "Bouwen mislukt: \(message)"))
+        case .cancelled:
+            Image(systemName: "stop.circle").foregroundStyle(color(.secondary))
+                .help("Gestopt").accessibilityLabel("Gestopt")
         case .idle:
             if let blocker {
                 Image(systemName: "exclamationmark.circle").foregroundStyle(.secondary)

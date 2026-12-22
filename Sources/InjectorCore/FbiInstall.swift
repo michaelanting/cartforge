@@ -6,14 +6,22 @@ import Network
 /// a big-endian u32 length, then the URLs separated by newlines. FBI answers with one byte when
 /// it is done.
 public enum FbiInstall {
+    /// `progress` follows what FBI fetches from the Mac (0...1). Cancelling the task stops the
+    /// install: the server and the connection to FBI close, and FBI shows an error on the 3DS.
     public static func install(_ files: [URL], host: String, port: UInt16 = 5000,
-                               log: @escaping @Sendable (String) -> Void) async throws {
+                               log: @escaping @Sendable (String) -> Void,
+                               progress: (@Sendable (Double) -> Void)? = nil) async throws {
         let host = host.trimmingCharacters(in: .whitespaces)
         guard !host.isEmpty else { throw InjectorError("Vul het IP-adres van je 3DS in bij Instellingen → 3DS-verbinding.") }
         guard let localIp = LocalAddress.ipv4(reaching: host) else {
             throw InjectorError("Geen netwerkverbinding gevonden in hetzelfde netwerk als \(host).")
         }
         let server = try FileServer(files: files)
+        let total = files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+        if let progress, total > 0 {
+            // Range requests can fetch a part twice, so this is an estimate: capped at 100%.
+            server.onSent = { sent in progress(min(1, Double(sent) / Double(total))) }
+        }
         let httpPort = try await server.start()
         defer { server.stop() }
         let urls = server.paths.map { "http://\(localIp):\(httpPort)/\($0)" }
@@ -24,7 +32,11 @@ public enum FbiInstall {
         for i in 0..<4 { message[i] = UInt8(truncatingIfNeeded: length >> (8 * (3 - i))) }
         message += payload
         log(String(localized: "Naar FBI: lengte \(payload.count) (\(message.prefix(4).map { String(format: "%02X", $0) }.joined(separator: " "))), \(urls.joined(separator: " "))"))
-        try await sendAndWait(message, host: host, port: port, log: log)
+        do {
+            try await sendAndWait(message, host: host, port: port, log: log)
+        } catch where Task.isCancelled || error is CancellationError {
+            throw InjectorError("Installatie gestopt. Druk op je 3DS in FBI op B, of op A bij een foutmelding.")
+        }
         log(String(localized: "FBI is klaar met installeren."))
     }
 
@@ -33,6 +45,7 @@ public enum FbiInstall {
                                     log: @escaping @Sendable (String) -> Void) async throws {
         let connection = NWConnection(host: NWEndpoint.Host(host), port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
         defer { connection.cancel() }
+        try await withTaskCancellationHandler {
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             let once = Once()
             connection.stateUpdateHandler = { state in
@@ -45,9 +58,17 @@ public enum FbiInstall {
                             return
                         }
                         log(String(localized: "Links verstuurd. Bevestig de installatie op je 3DS als FBI daarom vraagt."))
-                        connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { _, _, _, error in
+                        connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { content, _, _, error in
                             once.run {
-                                if let error { continuation.resume(throwing: error) } else { continuation.resume() }
+                                // Only FBI's byte means done; a closed connection without it is not.
+                                if let content, !content.isEmpty {
+                                    continuation.resume()
+                                } else if let error {
+                                    continuation.resume(throwing: error)
+                                } else {
+                                    continuation.resume(throwing: InjectorError(
+                                        "FBI sloot de verbinding zonder te bevestigen. Kijk op je 3DS of de installatie gelukt is."))
+                                }
                             }
                         }
                     })
@@ -56,11 +77,16 @@ public enum FbiInstall {
                         continuation.resume(throwing: InjectorError(
                             "Kan FBI op \(host) niet bereiken (\(error.localizedDescription)). Open op je 3DS FBI → Remote Install → Receive URLs over the network."))
                     }
+                case .cancelled:
+                    once.run { continuation.resume(throwing: CancellationError()) }
                 default:
                     break
                 }
             }
             connection.start(queue: .global())
+        }
+        } onCancel: {
+            connection.cancel()
         }
     }
 }
@@ -107,6 +133,9 @@ final class FileServer: @unchecked Sendable {
     private var connections: [ObjectIdentifier: NWConnection] = [:]
     /// The 3DS fetches one file at a time; more than this is not FBI.
     private static let maxConnections = 8
+    /// Total bytes sent so far, reported after every block (set before `start`).
+    var onSent: (@Sendable (Int) -> Void)?
+    private var sentTotal = 0
 
     init(files: [URL]) throws {
         var map: [String: URL] = [:]
@@ -237,6 +266,10 @@ final class FileServer: @unchecked Sendable {
         }
         connection.send(content: chunk, completion: .contentProcessed { [weak self] error in
             guard error == nil else { try? handle.close(); connection.cancel(); return }
+            if let self {
+                self.sentTotal += chunk.count
+                self.onSent?(self.sentTotal)
+            }
             self?.stream(connection, handle: handle, remaining: remaining - chunk.count)
         })
     }
