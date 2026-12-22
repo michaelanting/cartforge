@@ -9,6 +9,8 @@ All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 - The update check only opens CartForge's own release pages.
 
 ### Added
+- **Stop**: while a game builds, uploads or installs, its main button becomes Stop (⌘.); the toolbar offers Stop All. makerom, bannertool and curl are really stopped, a copy to the SD card leaves the old file, and an FBI install stops waiting for the 3DS.
+- FBI installs show progress from what the 3DS fetches.
 - **Help → Set Up CartForge…**: what each system needs (GBA template, GB/GBC donor, bootstrap.cia and the DS Game Forwarder pack, how CIAs get to the 3DS), with the status the app can see and a button per step. The empty window shows a short version.
 - DS projects warn until bootstrap.cia and the Forwarder pack are on the 3DS.
 
@@ -22,6 +24,8 @@ All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
 ### Fixed
 - A failed FBI install no longer shows the project as done.
+- An FBI install now only counts as done when FBI confirms it; a connection that closes without the confirmation is reported.
+- The Mac does not fall asleep while CIAs and ROMs go to the 3DS.
 
 ## [0.6.0] - 2026-12-22
 
