@@ -2,6 +2,10 @@
 
 All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
+## [0.8.1] - 2026-12-22
+### Changed
+- No changes in the app itself: this release checks that CartForge 0.8.0 can update itself (*CartForge → Check for Updates…*).
+
 ## [0.8.0] - 2026-12-22
 **From this version on, CartForge updates itself. Install this one by hand one last time** (download the DMG, drag it to Applications, and click *Open Anyway* in System Settings → Privacy & Security if macOS asks).
 

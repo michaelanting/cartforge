@@ -6,7 +6,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/dist/CartForge.app"
-VERSION="${VERSION:-0.8.0}"
+VERSION="${VERSION:-0.8.1}"
 
 # In-app updates (Sparkle). The private key is only a GitHub Actions secret (SECURITY.md); the
 # public key below is not secret. Empty until the release key exists: the app then gets no
