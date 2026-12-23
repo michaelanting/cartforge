@@ -92,12 +92,13 @@ final class SettingsModel {
         for system in GameSystem.allCases { bannerImported[system] = BannerTemplate.isImported(for: system) }
     }
 
-    func run(_ action: @escaping () async throws -> Void) {
+    /// Runs `action` off the main actor: reading and repacking a donor CIA takes a while.
+    func run(_ action: @escaping @Sendable () async throws -> Void) {
         busy = true
         message = nil
         Task {
             do {
-                try await action()
+                try await Task.detached(priority: .userInitiated) { try await action() }.value
                 // A new or removed donor changes the models, colours and borders on offer.
                 BannerTemplates.reset()
                 message = String(localized: "Gelukt.")

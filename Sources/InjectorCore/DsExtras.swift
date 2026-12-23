@@ -31,6 +31,24 @@ public struct DsGameSettings: Codable, Equatable, Sendable {
 
         """
     }
+
+    /// Whether `data` is a settings file as `iniText` writes it. One that was changed on the 3DS
+    /// (NTR_Forwarder's own menu) looks different and is the user's.
+    static func isOwnFile(_ data: [UInt8]) -> Bool {
+        let pattern = #"^\[GAMESETTINGS\]\nDSI_MODE = -?\d+\nBOOST_CPU = -?\d+\nBOOST_VRAM = -?\d+\nWIDESCREEN = -?\d+\n$"#
+        return String(decoding: data, as: UTF8.self).range(of: pattern, options: .regularExpression) != nil
+    }
+
+    /// Puts the settings of the ROM at `romSdPath` on the SD card. Default settings need no file, but
+    /// they do replace one that CartForge wrote earlier; otherwise the old settings would stay on.
+    public func put(forRom romSdPath: String, to access: SdAccess, log: @escaping @Sendable (String) -> Void) async throws {
+        let path = Self.sdPath(forRom: romSdPath)
+        let text = Array(iniText.utf8)
+        if isDefault {
+            guard let current = try await access.getIfPresent(path), current != text, Self.isOwnFile(current) else { return }
+        }
+        try await access.put(text, at: path, log: log)
+    }
 }
 
 /// TWiLight Menu++'s widescreen pack: per-game patches that let DS games use the 3DS's wide top
@@ -58,13 +76,9 @@ public enum WidescreenPack {
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("twlm-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
-        process.arguments = ["-xf", archive.path, "-C", work.path, member]
-        try process.run()
-        process.waitUntilExit()
+        let tar = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/tar"), ["-xf", archive.path, "-C", work.path, member])
         let pack = work.appendingPathComponent(member)
-        guard process.terminationStatus == 0, FileManager.default.fileExists(atPath: pack.path) else {
+        guard tar.status == 0, FileManager.default.fileExists(atPath: pack.path) else {
             throw InjectorError("widescreen.pck niet gevonden in TWiLight Menu++.")
         }
         try await access.put(pack, at: sdPath, log: log, progress: progress)

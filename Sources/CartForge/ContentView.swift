@@ -62,7 +62,7 @@ struct ContentView: View {
             } label: {
                 Label("Bouw CIA", systemImage: "hammer.fill")
             }
-            .disabled(model.selected?.blocker != nil || model.selected?.isBusy != false)
+            .disabled(model.selected?.canBuild != true)
             .help(model.selected?.blocker ?? String(localized: "Bouw de CIA (⌘B)"))
             .keyboardShortcut("b", modifiers: .command)
         }
@@ -85,7 +85,7 @@ private struct Sidebar: View {
                 .tag(item.id)
                 .contextMenu {
                     Button("Bouw CIA") { model.build([item]) }
-                        .disabled(item.blocker != nil || item.isBusy)
+                        .disabled(!item.canBuild)
                     if let cia = model.builtCia(item) {
                         Button("Toon CIA in Finder") { NSWorkspace.shared.activateFileViewerSelecting([cia]) }
                     }
@@ -234,6 +234,9 @@ struct StatusBadge: View {
             ProgressView().controlSize(.small).accessibilityLabel("Bezig met bouwen")
         case .uploading:
             ProgressView().controlSize(.small).accessibilityLabel("Bezig met versturen")
+        case .queued:
+            Image(systemName: "clock").foregroundStyle(color(.secondary))
+                .help("In de wachtrij").accessibilityLabel("In de wachtrij")
         case .done:
             Image(systemName: "checkmark.circle.fill").foregroundStyle(color(.green))
                 .help("CIA gebouwd").accessibilityLabel("CIA gebouwd")

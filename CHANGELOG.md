@@ -9,6 +9,25 @@ All notable changes to CartForge (called NSUI for Mac before 0.4.0).
 
 ### Changed
 - The 3D preview now draws the banner the way the 3DS does (no lighting, with the shine of the console), so colours look closer to the real thing.
+- There is one build queue: games you add while CartForge is building wait for their turn (*In the queue*), and can be stopped or removed while they wait.
+- A game that is built but could not be copied or sent (no SD card, no 3DS address) shows an error instead of a green check.
+- A patch, picture, sound or border that cannot be found (a disk that is not connected) stays in the project and stops the build with a message, instead of being dropped without a word.
+- The *Nintendo DS* settings of a game go to the SD card whenever its ROM does, also after a build.
+
+### Fixed
+- Saves: the save on your 3DS is never overwritten when it could not be read and backed up first, for example because the Wi-Fi dropped out. Exporting a save to an SD card now also keeps a copy of the save it replaces.
+- *Back up all saves* lost a save when two games have the same file name (a GBC and a GBA version).
+- Uploading over FTP failed for every file with `[` or `]` in its name, such as `Game [!].nds`.
+- A project list that cannot be read is kept as a separate file, with a message, instead of being replaced by an empty list.
+- Adding a ROM that was missing when CartForge started brings its project back with all its settings.
+- *Stop all* and *Stop* while adding ROMs now stop everything that is waiting, and an update no longer restarts CartForge between two games of a queue.
+- The same DS ROM could be copied to the SD card twice at the same time.
+- Setting a DS game's options back to *Default* now also resets them on the SD card. Settings you changed on the 3DS itself are left alone.
+- A CIA of another game with the same title is no longer shown as this game's CIA or overwritten.
+- A QR code that is still open is no longer replaced when a queue finishes.
+- Importing a 3D banner without sound no longer keeps the sound of the previous one.
+- Damaged or cut-off donors, banners, ROMs and CIAs give an error instead of closing CartForge or making an incomplete CIA.
+- CartForge starts faster with many projects, and stays responsive while importing a donor or preparing a save.
 
 ## [0.8.1] - 2026-12-22
 ### Changed

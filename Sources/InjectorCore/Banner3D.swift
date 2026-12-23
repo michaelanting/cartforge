@@ -123,11 +123,17 @@ public struct Cgfx: Sendable {
                                       format: format, mipLevels: max(1, Int(data.u32(base + 0x28))),
                                       headerOffset: base, dataOffset: base + 0x48 + Int(data.u32(base + 0x48)),
                                       dataSize: Int(data.u32(base + 0x44)))
-            guard texture.dataOffset + texture.dataSize <= data.count, texture.width > 0, texture.height > 0 else { continue }
+            // A damaged entry is left out: decoding or encoding it would read outside its data.
+            guard texture.dataOffset + texture.dataSize <= data.count,
+                  Cgfx.validSize(texture.width), Cgfx.validSize(texture.height),
+                  texture.width * texture.height * format.bitsPerPixel / 8 <= texture.dataSize else { continue }
             found.append(texture)
         }
         textures = found
     }
+
+    /// Textures are made of 8x8 tiles; the 3DS's GPU takes at most 1024 pixels a side.
+    private static func validSize(_ side: Int) -> Bool { side >= 8 && side <= 1024 && side % 8 == 0 }
 
     public func texture(named name: String) -> CgfxTexture? { textures.first { $0.name == name } }
 
@@ -146,6 +152,9 @@ public struct Cgfx: Sendable {
                 level = TextureCodec.halve(level, width: width, height: height)
                 width /= 2
                 height /= 2
+                guard Self.validSize(width), Self.validSize(height) else {
+                    throw InjectorError("Textuur \(texture.name) in het 3D-model is beschadigd.")
+                }
             }
             encoded += try TextureCodec.encode(level, width: width, height: height, format: texture.format)
         }
@@ -492,6 +501,8 @@ public struct BannerTemplate: Sendable {
             throw InjectorError("Geen bruikbare kleurtextuur gevonden in dit 3D-model.")
         }
         let template = BannerTemplate(cgfx: cgfx, cwav: cwav, config: config)
+        // Try it once before it is stored: a model that cannot be painted would fail every build.
+        _ = try template.build(art: nil, title: "CartForge")
         try template.save(for: system)
         return template
     }
@@ -510,12 +521,11 @@ public struct BannerTemplate: Sendable {
                       text: nil)
     }
 
+    /// Replaces the whole folder, so nothing of an earlier donor (its sound) stays behind.
     public func save(for system: GameSystem) throws {
-        let folder = Self.directory(for: system)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try writeFile(cgfx.data, to: folder.appendingPathComponent("banner.cgfx"))
-        if let cwav { try writeFile(cwav, to: folder.appendingPathComponent("banner.cwav")) }
-        try JSONEncoder().encode(config).write(to: folder.appendingPathComponent("config.json"))
+        var files = [("banner.cgfx", cgfx.data), ("config.json", Array(try JSONEncoder().encode(config)))]
+        if let cwav { files.append(("banner.cwav", cwav)) }
+        try replaceFolder(Self.directory(for: system), files: files)
     }
 
     public static func remove(for system: GameSystem) throws {

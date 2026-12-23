@@ -272,6 +272,7 @@ private struct ProjectHero: View {
             switch item.status {
             case .failed: Label("Bouwen mislukt", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.red)
             case .building, .uploading: Label("Bezig…", systemImage: "hammer.fill").foregroundStyle(.secondary)
+            case .queued: Label("In de wachtrij", systemImage: "clock").foregroundStyle(.secondary)
             case .cancelled, .done, .idle:
                 if built {
                     Label("CIA gebouwd", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
@@ -948,7 +949,7 @@ private struct NdsOptionsSection: View {
                         Label(message, systemImage: "xmark.octagon.fill").foregroundStyle(.red).lineLimit(2)
                     }
                     Button("Zet ROM op SD") { model.putNdsRom(item) }
-                        .disabled(item.romUpload == .busy)
+                        .disabled(item.isTransferring)
                 }
             } label: {
                 Text("ROM naar de SD-kaart")
@@ -977,7 +978,7 @@ private struct NdsOptionsSection: View {
                 Text("Geforceerd").tag(2)
             }
             if !item.dsSettings.isDefault {
-                Label("Deze instellingen gaan met \"ROM op SD\" mee naar de SD-kaart.", systemImage: "info.circle")
+                Label("Deze instellingen gaan met de ROM mee naar de SD-kaart.", systemImage: "info.circle")
                     .foregroundStyle(.secondary)
             }
         } header: {
@@ -1016,7 +1017,7 @@ struct ActionBar: View {
                     }
                     .buttonStyle(.glass)
                     // While building, the build itself may be copying the same .nds.
-                    .disabled(item.romUpload == .busy || item.isBusy)
+                    .disabled(item.isTransferring)
                     .help(model.sdAccess.map { "Zet de .nds op \(item.ndsSdPath) via \($0.label)" } ?? "Start ftpd of koppel de SD-kaart")
                 }
 
@@ -1037,10 +1038,10 @@ struct ActionBar: View {
                     .menuStyle(.button)
                     .buttonStyle(.glass)
                     .fixedSize()
-                    .disabled(item.isBusy)
+                    .disabled(item.isTransferring || item.status == .queued)
                 }
 
-                if item.isBusy || item.romUpload == .busy {
+                if item.isBusy || item.romUpload == .busy || item.status == .queued {
                     // While something runs for this game, the main button stops it (⌘. as elsewhere on the Mac).
                     Button {
                         model.stop(item)
@@ -1090,6 +1091,8 @@ struct ActionBar: View {
                 Text(item.log.last ?? (item.status == .building ? String(localized: "Bouwen…") : String(localized: "Uploaden…"))).lineLimit(1)
             }
             .foregroundStyle(.secondary)
+        case .queued:
+            Label("In de wachtrij", systemImage: "clock").foregroundStyle(.secondary)
         case .done(let url):
             Label(url.lastPathComponent, systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green).lineLimit(1).truncationMode(.middle)

@@ -2,10 +2,21 @@ import Foundation
 
 /// Where the app keeps its templates and scratch folders.
 public enum AppPaths {
-    public static var support: URL {
+    public static var support: URL { testSupport ?? userSupport }
+
+    /// The user's own data folder, also in a test run (which only reads installed templates from it).
+    static var userSupport: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent(folderName, isDirectory: true)
     }
+
+    /// A temporary folder in a test run (`swift test`), so tests can never change the user's
+    /// projects, unique IDs or templates.
+    static let testSupport: URL? = {
+        guard ["swiftpm-testing-helper", "xctest"].contains(ProcessInfo.processInfo.processName) else { return nil }
+        return FileManager.default.temporaryDirectory
+            .appendingPathComponent("cartforge-tests-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+    }()
 
     /// "CartForge", or the folder a test build names in its Info.plist (`CartForgeSupportFolder`,
     /// set by scripts/test-update.sh), so a test app never touches the user's projects. A plain
@@ -42,12 +53,13 @@ public enum AppPaths {
 }
 
 /// Writes all files of a template into a fresh folder, then swaps it in.
-private func replaceFolder(_ directory: URL, files: [(String, [UInt8])]) throws {
+func replaceFolder(_ directory: URL, files: [(String, [UInt8])]) throws {
     let fm = FileManager.default
     let parent = directory.deletingLastPathComponent()
     try fm.createDirectory(at: parent, withIntermediateDirectories: true)
     let staging = parent.appendingPathComponent(".\(directory.lastPathComponent)-\(UUID().uuidString)")
     try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+    defer { try? fm.removeItem(at: staging) }  // only still there when something below failed
     for (name, data) in files { try writeFile(data, to: staging.appendingPathComponent(name)) }
     if fm.fileExists(atPath: directory.path) { try fm.removeItem(at: directory) }
     try fm.moveItem(at: staging, to: directory)
@@ -84,6 +96,7 @@ public struct GbaTemplate: Sendable {
     private var problem: String? {
         if exheader.count != Ncch.exheaderFullSize { return String(localized: "exheader heeft de verkeerde grootte") }
         if !romFs.starts(withASCII: "IVFC") { return String(localized: "RomFS is geen IVFC-image") }
+        if (try? RomFs.read(romFs)) == nil { return String(localized: "RomFS is onvolledig of beschadigd") }
         if logo.isEmpty { return String(localized: "bootlogo is leeg") }
         return nil
     }

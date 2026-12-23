@@ -26,7 +26,8 @@ public enum ForwarderPack {
         let extracted = work.appendingPathComponent("x")
         try FileManager.default.createDirectory(at: extracted, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }
-        try untar(archive, into: extracted)
+        let tar = try await ProcessRunner.run(URL(fileURLWithPath: "/usr/bin/tar"), ["-xf", archive.path, "-C", extracted.path])
+        guard tar.status == 0 else { throw InjectorError("Uitpakken van de pack mislukt.") }
 
         guard let root = try FileManager.default.contentsOfDirectory(at: extracted, includingPropertiesForKeys: nil)
             .first(where: { $0.lastPathComponent.lowercased().hasPrefix("for sd card root") }) else {
@@ -46,7 +47,9 @@ public enum ForwarderPack {
             }
             if file.pathExtension.lowercased() == "ini" {
                 let folder = (sdPath as NSString).deletingLastPathComponent
-                if let existing = try? await access.list(folder), existing.contains(file.lastPathComponent) {
+                // An error stops here: settings that may be there must not be overwritten.
+                let existing = try await access.listIfPresent(folder)
+                if existing.contains(where: { $0.lowercased() == file.lastPathComponent.lowercased() }) {
                     log(String(localized: "Bestaat al, overgeslagen: \(sdPath)"))
                     continue
                 }
@@ -54,14 +57,5 @@ public enum ForwarderPack {
             try await access.put(file, at: sdPath, log: log)
         }
         log(String(localized: "Forwarder pack \(tag) staat op de SD-kaart."))
-    }
-
-    private static func untar(_ archive: URL, into folder: URL) throws {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/tar")
-        process.arguments = ["-xf", archive.path, "-C", folder.path]
-        try process.run()
-        process.waitUntilExit()
-        guard process.terminationStatus == 0 else { throw InjectorError("Uitpakken van de pack mislukt.") }
     }
 }

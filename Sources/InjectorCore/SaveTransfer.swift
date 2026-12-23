@@ -49,6 +49,7 @@ public enum SaveTransfer {
             plan.notes.append(String(localized: "DeSmuME-footer verwijderd (122 bytes)."))
         }
         guard !data.isEmpty else { throw InjectorError("De save is leeg.") }
+        if let problem = BuildJob.ndsSdPathProblem(romSdPath) { throw InjectorError(verbatim: problem) }
         let romPath = FtpUpload.remotePath(forSdPath: romSdPath)
         let folder = (romPath as NSString).deletingLastPathComponent
         let base = ((romPath as NSString).lastPathComponent as NSString).deletingPathExtension
@@ -144,6 +145,7 @@ public enum SaveTransfer {
     public static func gb(save: [UInt8], rom: [UInt8], uniqueId: UInt32, shortTitle: String,
                           date: Date = Date()) throws -> Plan {
         var plan = Plan()
+        try GbRom.checkRomSize(rom.count)
         let savDat = try gbSavDat(save, rom: rom, notes: &plan.notes)
         let backup = checkpointFolder(uniqueId: uniqueId, shortTitle: shortTitle, date: date)
         plan.files.append(File(sdPath: backup + "/sav.dat", data: savDat))
@@ -184,19 +186,10 @@ public enum SaveTransfer {
             .trimmingCharacters(in: .whitespaces)
     }
 
-
-    /// Writes the plan's files under `folder` (as if it were the SD card root).
-    public static func export(_ plan: Plan, to folder: URL) throws {
-        for file in plan.files {
-            let url = folder.appendingPathComponent(String(file.sdPath.dropFirst()))
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try writeFile(file.data, to: url)
-        }
-    }
-
-    /// Puts the plan's files on the SD card (over ftpd or on a mounted card). A Checkpoint backup goes
-    /// into the title's existing Checkpoint folder when there is one (found by unique ID), whatever
-    /// Checkpoint named it. A file that is already there (a DS save) is first copied to the Mac.
+    /// Puts the plan's files on the SD card (over ftpd, on a mounted card, or in a folder the user
+    /// picked as its root). A Checkpoint backup goes into the title's existing Checkpoint folder when
+    /// there is one (found by unique ID), whatever Checkpoint named it. A file that is already there
+    /// (a DS save) is first copied to the Mac; when it cannot be read, nothing is written.
     @discardableResult
     public static func put(_ plan: Plan, to access: SdAccess,
                            log: @escaping @Sendable (String) -> Void) async throws -> Plan {
@@ -239,9 +232,15 @@ public enum SaveTransfer {
 
     /// Copies the file already at `file.sdPath` to the Mac, unless there is none or it is the same.
     private static func keepExisting(_ file: File, from access: SdAccess, stamp: String) async throws -> URL? {
-        guard let existing = try? await access.get(file.sdPath), !existing.isEmpty, existing != file.data else {
-            return nil
+        let current: [UInt8]?
+        do {
+            current = try await access.getIfPresent(file.sdPath)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw InjectorError("De save die er al staat kon niet worden bewaard, dus er is niets overschreven: \(error.localizedDescription)")
         }
+        guard let existing = current, !existing.isEmpty, existing != file.data else { return nil }
         let folder = overwrittenSavesFolder.appendingPathComponent(stamp, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appendingPathComponent((file.sdPath as NSString).lastPathComponent)
@@ -263,6 +262,7 @@ public enum SaveTransfer {
         let base = rom.url.deletingPathExtension().lastPathComponent
         switch rom.system {
         case .nds:
+            if let problem = BuildJob.ndsSdPathProblem(ndsSdPath) { throw InjectorError(verbatim: problem) }
             let romPath = FtpUpload.remotePath(forSdPath: ndsSdPath)
             let folder = (romPath as NSString).deletingLastPathComponent
             let name = ((romPath as NSString).lastPathComponent as NSString).deletingPathExtension
@@ -273,7 +273,8 @@ public enum SaveTransfer {
             var pulled: Pulled
             if rom.system == .gba {
                 var data = try await access.get("\(folder)/\(backup)/00000001.sav")
-                let type = gbaSaveType ?? .none
+                // Without a type the byte order of an EEPROM save would silently stay wrong.
+                let type = try gbaSaveType ?? GbaSaveType.detect(readFile(rom.url))
                 if type.rawValue <= GbaSaveType.eeprom64KLargeRom.rawValue {
                     for block in stride(from: 0, to: data.count - data.count % 8, by: 8) { data[block..<(block + 8)].reverse() }
                 }
@@ -321,7 +322,7 @@ public enum SaveTransfer {
     static func latestCheckpointBackup(uniqueId: UInt32, access: SdAccess) async throws -> (String, String) {
         let root = "/3ds/Checkpoint/saves"
         let prefix = String(format: "0x%05X ", uniqueId)
-        let titles = (try? await access.list(root)) ?? []
+        let titles = try await access.listIfPresent(root)
         guard !titles.isEmpty, let titleFolder = await existingCheckpointFolder(in: root, prefix: prefix.uppercased(), access: access)
         else {
             throw InjectorError("Geen Checkpoint-backups voor deze titel. Maak eerst in Checkpoint een backup (Backup) van de game.")

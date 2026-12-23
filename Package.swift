@@ -23,5 +23,6 @@ let package = Package(
         ),
         .executableTarget(name: "injector-cli", dependencies: ["InjectorCore"]),
         .testTarget(name: "InjectorCoreTests", dependencies: ["InjectorCore"]),
+        .testTarget(name: "CartForgeTests", dependencies: ["CartForge", "InjectorCore"]),
     ]
 )

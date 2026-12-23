@@ -96,6 +96,8 @@ enum BannerTemplates {
 final class GameItem: Identifiable {
     enum Status: Equatable {
         case idle, building, uploading, done(URL), failed(String)
+        /// In the build queue, waiting for the games before it.
+        case queued
         /// Stopped by the user.
         case cancelled
     }
@@ -107,6 +109,8 @@ final class GameItem: Identifiable {
     var publisher: String { didSet { schedulePreviews() } }
     private var previewTask: Task<Void, Never>?
     private let restoring: Bool
+    /// While saved values are filled in, each change would redraw all previews; once is enough.
+    @ObservationIgnored private var holdsPreviews: Bool
     var uniqueIdText: String
     var iconImage: URL? { didSet { refreshPreviews() } }
     var bannerImage: URL? { didSet { refreshPreviews() } }
@@ -176,6 +180,7 @@ final class GameItem: Identifiable {
     init(rom: RomInfo, restoring: Bool = false, avoiding takenIds: Set<UInt32> = []) {
         self.rom = rom
         self.restoring = restoring
+        holdsPreviews = restoring
         shortTitle = rom.titleLines[0]
         longTitle = rom.titleLines[1]
         publisher = rom.titleLines[2]
@@ -194,6 +199,12 @@ final class GameItem: Identifiable {
             }
         }
         refreshPreviews()
+    }
+
+    /// The saved values are in place: draw the previews, after the window is up.
+    func finishRestoring() {
+        holdsPreviews = false
+        schedulePreviews()
     }
 
     var displayTitle: String { shortTitle.isEmpty ? rom.internalTitle : shortTitle }
@@ -215,6 +226,8 @@ final class GameItem: Identifiable {
     /// Building, or a ROM or save on its way to or from the 3DS: the project must stay in the list.
     var isTransferring: Bool { isBusy || romUpload == .busy || savingBusy }
 
+    var canBuild: Bool { blocker == nil && !isBusy && status != .queued }
+
     /// Another built game that already uses this unique ID (installing would replace it).
     var idClash: String? { uniqueId.flatMap { IdRegistry.otherGame(using: $0, besides: rom) } }
 
@@ -224,12 +237,24 @@ final class GameItem: Identifiable {
         return AppModel.shared.items.first { $0 !== self && $0.uniqueId == id }
     }
 
+    /// A file the user chose that is not there now, e.g. a patch on a disk that is not connected.
+    /// Building without it would quietly give another game.
+    private var missingFile: URL? {
+        var files = [iconImage, bannerImage, bannerSound]
+        if rom.system != .nds { files.append(ipsPatch) }
+        if rom.system == .gb, borderStyle == .custom { files.append(borderImage) }
+        return files.compactMap { $0 }.first { !FileManager.default.fileExists(atPath: $0.path) }
+    }
+
     /// Why this game cannot be built yet, if anything stops it.
     var blocker: String? {
         if uniqueId == nil { return String(localized: "Unique ID moet hexadecimaal zijn, binnen \(uniqueIdRangeText).") }
         if shortTitle.trimmingCharacters(in: .whitespaces).isEmpty { return String(localized: "Vul een titel in.") }
         if let other = listClash {
             return String(localized: "\(other.displayTitle) in de lijst heeft dezelfde unique ID. Geef een van beide een andere.")
+        }
+        if let missingFile {
+            return String(localized: "\(missingFile.lastPathComponent) is niet te vinden. Sluit de schijf aan waar het bestand op staat, of kies het opnieuw.")
         }
         switch rom.system {
         case .gb where !GbVcTemplate.isInstalled():
@@ -370,6 +395,7 @@ final class GameItem: Identifiable {
     }
 
     func refreshPreviews() {
+        guard !holdsPreviews else { return }
         do {
             let icon = try Art.renderIcon(system: rom.system, title: displayTitle, custom: iconImage,
                                           romIcon: romIcon, art: resolvedIconArt)
@@ -440,6 +466,8 @@ final class AppModel {
     var alert: String?
     /// The QR install sheet: the game and its serving session.
     var qrInstall: (title: String, state: QrInstall)?
+    /// What the next QR sheet shows, once the open one is closed.
+    private var nextQr: (files: [URL], title: String)?
 
     // Preferences
     var outputFolder: URL = AppModel.storedURL("outputFolder")
@@ -548,16 +576,17 @@ final class AppModel {
         }
     }
     var selected: GameItem? { items.first { $0.id == selection } }
-    var isBuilding: Bool { items.contains { $0.isBusy } }
+    var isBuilding: Bool { buildQueue != nil || items.contains { $0.isBusy } }
     /// "Back-up van alle saves" is fetching saves from the 3DS.
     var backingUpSaves = false
     /// Work that must not be cut off by quitting or by restarting for an update: building and
     /// sending, saves, the QR install's file server, ROMs being read, and the DS setup in Settings.
     var isBusy: Bool {
-        items.contains(where: \.isTransferring) || backingUpSaves || qrInstall != nil || addingRemaining > 0
+        buildQueue != nil || items.contains(where: \.isTransferring) || backingUpSaves || qrInstall != nil
+            || nextQr != nil || addingRemaining > 0
             || SettingsModel.shared.busy || SettingsModel.shared.packBusy
     }
-    var buildable: [GameItem] { items.filter { $0.blocker == nil && !$0.isBusy } }
+    var buildable: [GameItem] { items.filter(\.canBuild) }
 
     private static func storedURL(_ key: String) -> URL? { UserDefaults.standard.url(forKey: key) }
 
@@ -572,12 +601,14 @@ final class AppModel {
     func add(_ urls: [URL]) {
         let previous = addTask
         addTask = Task {
-            await previous?.value
+            // A stop reaches the batches before this one too.
+            await withTaskCancellationHandler { await previous?.value } onCancel: { previous?.cancel() }
+            guard !Task.isCancelled else { return }
             await addBatch(urls)
         }
     }
 
-    /// Stops adding: what is already in the list stays.
+    /// Stops adding, also batches that still wait: what is already in the list stays.
     func stopAdding() {
         addTask?.cancel()
     }
@@ -609,8 +640,13 @@ final class AppModel {
                     continue
                 }
                 keys.insert(prepared.key)
-                let item = GameItem(rom: prepared.info, avoiding: Set(items.compactMap(\.uniqueId)))
-                if let defaults = systemDefaults[prepared.info.system.rawValue] { item.applyDefaults(defaults) }
+                let item: GameItem
+                if let saved = QueueStore.takeUnresolved(prepared.info) {
+                    item = saved  // its ROM was missing at launch: the project comes back as it was
+                } else {
+                    item = GameItem(rom: prepared.info, avoiding: Set(items.compactMap(\.uniqueId)))
+                    if let defaults = systemDefaults[prepared.info.system.rawValue] { item.applyDefaults(defaults) }
+                }
                 items.append(item)
                 last = item
                 if firstNew == nil { firstNew = item }
@@ -631,54 +667,106 @@ final class AppModel {
 
     func remove(_ item: GameItem) {
         guard !item.isTransferring else { return }
+        waiting.removeAll { $0 === item }
         items.removeAll { $0.id == item.id }
         if selection == item.id { selection = items.first?.id }
         QueueStore.save(self)
     }
 
+    /// Where this game's CIA goes. Another project with the same title, or a file under that name that
+    /// is not this game's CIA, gives the name the unique ID, so nothing of another game is replaced.
     func outputURL(for item: GameItem) -> URL {
         let plain = Builder.outputName(for: item.displayTitle)
         let shared = items.contains { $0 !== item && Builder.outputName(for: $0.displayTitle) == plain }
-        return outputFolder.appendingPathComponent(
-            Builder.outputName(for: item.displayTitle, uniqueId: item.uniqueId, sharedWithOthers: shared))
+        let url = ciaURL(for: item, withId: shared)
+        guard !shared, FileManager.default.fileExists(atPath: url.path), Self.ciaId(url) != item.uniqueId else { return url }
+        return ciaURL(for: item, withId: true)
     }
 
+    private func ciaURL(for item: GameItem, withId: Bool) -> URL {
+        outputFolder.appendingPathComponent(
+            Builder.outputName(for: item.displayTitle, uniqueId: item.uniqueId, sharedWithOthers: withId))
+    }
+
+    /// Unique IDs read from CIA files, kept until the file changes: the views ask for them often.
+    private static var ciaIds: [String: (date: Date?, size: Int?, id: UInt32?)] = [:]
+
+    private static func ciaId(_ url: URL) -> UInt32? {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        let date = attributes?[.modificationDate] as? Date, size = attributes?[.size] as? Int
+        if let known = ciaIds[url.path], known.date == date, known.size == size { return known.id }
+        let id = CiaVerifier.uniqueId(of: url)
+        ciaIds[url.path] = (date, size, id)
+        return id
+    }
+
+    /// Games waiting for their turn in the build queue.
+    private var waiting: [GameItem] = []
+
+    /// Puts games in the build queue. There is one queue: games added while it runs are built after it.
     func build(_ targets: [GameItem]) {
-        let queue = targets.filter { $0.blocker == nil && !$0.isBusy }
+        let new = targets.filter(\.canBuild)
         // Building several games: say which ones were left out and why, instead of skipping them silently.
         let skipped = targets.compactMap { item in item.blocker.map { "\(item.displayTitle): \($0)" } }
         if targets.count > 1, !skipped.isEmpty {
             alert = String(localized: "Deze games worden niet gebouwd:") + "\n\n" + skipped.joined(separator: "\n")
         }
-        guard !queue.isEmpty else { return }
-        for item in queue { item.status = .idle }
+        guard !new.isEmpty else { return }
+        for item in new { item.status = .queued }
+        waiting += new
+        startQueue()
+    }
+
+    private func startQueue() {
+        guard buildQueue == nil, !waiting.isEmpty else { return }
         buildQueue = Task {
-            let activity = Self.keepAwake(String(localized: "CIA's bouwen en versturen"))
-            defer { ProcessInfo.processInfo.endActivity(activity) }
-            // One at a time: makerom and the FTP link do not gain from parallel runs. Each game runs in
-            // its own task, so Stop on one game goes on with the next; Stop All cancels the queue.
-            for item in queue {
-                if Task.isCancelled { break }
-                let work = Task { await build(item) }
-                item.work = work
-                await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
-                item.work = nil
+            await runQueue()
+            buildQueue = nil
+            startQueue()  // games added while a stopped queue was ending
+        }
+    }
+
+    /// One at a time: makerom and the FTP link do not gain from parallel runs. Each game runs in its
+    /// own task, so Stop on one game goes on with the next; Stop All cancels the queue.
+    private func runQueue() async {
+        let activity = Self.keepAwake(String(localized: "CIA's bouwen en versturen"))
+        defer { ProcessInfo.processInfo.endActivity(activity) }
+        var built: [(title: String, cia: URL)] = []
+        while !Task.isCancelled, let item = waiting.first {
+            // "ROM op SD" may be copying this game's .nds: two copies to the same file would damage it.
+            if let copy = item.romWork {
+                await copy.value
+                continue
             }
-            QueueStore.save(self)
-            // QR route: one code for everything that was built.
-            if afterBuild == .qr {
-                let built = queue.compactMap { item -> URL? in
-                    if case .done(let url) = item.status { return url } else { return nil }
-                }
-                if !built.isEmpty {
-                    showQr(built, title: built.count == 1 ? queue[0].displayTitle : String(localized: "\(built.count) games"))
-                }
+            waiting.removeFirst()
+            // The project may have changed while it waited.
+            if let problem = item.blocker {
+                item.log.append(String(localized: "Fout: \(problem)"))
+                item.status = .failed(problem)
+                continue
             }
+            item.status = .building
+            let work = Task { await build(item) }
+            item.work = work
+            await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+            item.work = nil
+            if case .done(let cia) = item.status {
+                built.removeAll { $0.cia == cia }
+                built.append((item.displayTitle, cia))
+            }
+        }
+        QueueStore.save(self)
+        // QR route: one code for everything that was built.
+        if afterBuild == .qr, let first = built.first {
+            showQr(built.map(\.cia), title: built.count == 1 ? first.title : String(localized: "\(built.count) games"))
         }
     }
 
     private func build(_ item: GameItem) async {
-        guard let job = item.job(output: outputURL(for: item)) else { return }
+        guard let job = item.job(output: outputURL(for: item)) else {
+            item.status = .idle
+            return
+        }
         item.status = .building
         item.log = []
         let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
@@ -693,8 +781,7 @@ final class AppModel {
                 // The QR code appears once the whole queue is built; the .nds still has to reach the SD card.
                 if item.rom.system == .nds && uploadNdsRom {
                     if sdCardMounted, let root = sdCardRoot {
-                        try await SdCardAccess(root: root).put(item.rom.url, at: FtpUpload.remotePath(forSdPath: job.ndsSdPath),
-                                                               log: log)
+                        try await putNds(item, at: job.ndsSdPath, to: SdCardAccess(root: root), log: log)
                     } else {
                         log(String(localized: "Let op: zet de .nds zelf op \(job.ndsSdPath) (via ftpd of de SD-kaart); FBI installeert alleen de CIA."))
                     }
@@ -704,21 +791,21 @@ final class AppModel {
                     ? (sdCardMounted ? sdCardRoot.map { SdCardAccess(root: $0) } : nil)
                     : (ftpConfigured ? FtpAccess(target: FtpUpload.Target(host: ftpHost, port: ftpPort)) : nil)
                 else {
-                    log(afterBuild == .sdCard ? String(localized: "SD-kaart niet gevonden; niets gekopieerd.") : String(localized: "Geen 3DS-adres ingesteld."))
-                    break
+                    // Not a green "done": the game is not on the 3DS.
+                    throw afterBuild == .sdCard
+                        ? InjectorError("De CIA is gebouwd, maar de SD-kaart is niet gevonden: er is niets gekopieerd. Sluit de kaart aan en bouw opnieuw.")
+                        : InjectorError("De CIA is gebouwd, maar er is geen 3DS-adres ingesteld: er is niets verstuurd. Vul het IP-adres in bij Instellingen → 3DS-verbinding.")
                 }
                 let folder = ciaFolderOnSd.hasSuffix("/") ? ciaFolderOnSd : ciaFolderOnSd + "/"
                 try await access.put(cia, at: folder + cia.lastPathComponent, log: log, progress: progress)
                 if item.rom.system == .nds && uploadNdsRom {
-                    try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: job.ndsSdPath), log: log,
-                                         progress: progress)
+                    try await putNds(item, at: job.ndsSdPath, to: access, log: log, progress: progress)
                 }
                 item.transferProgress = nil
             case .fbi:
                 if item.rom.system == .nds && uploadNdsRom {
                     if sdCardMounted, let root = sdCardRoot {
-                        try await SdCardAccess(root: root).put(item.rom.url, at: FtpUpload.remotePath(forSdPath: job.ndsSdPath),
-                                                               log: log)
+                        try await putNds(item, at: job.ndsSdPath, to: SdCardAccess(root: root), log: log)
                     } else {
                         log(String(localized: "Let op: zet de .nds zelf op \(job.ndsSdPath) (via ftpd of de SD-kaart); FBI installeert alleen de CIA."))
                     }
@@ -742,14 +829,20 @@ final class AppModel {
     /// The running build queue (Build, Build All).
     private var buildQueue: Task<Void, Never>?
 
-    /// Stops this game's build, upload or install, and its ROM copy.
+    /// Stops this game's build, upload or install, and its ROM copy; a waiting game leaves the queue.
     func stop(_ item: GameItem) {
+        if item.status == .queued {
+            waiting.removeAll { $0 === item }
+            item.status = .cancelled
+        }
         item.work?.cancel()
         item.romWork?.cancel()
     }
 
     /// Stops the build queue and everything running for any game.
     func stopAll() {
+        for item in waiting { item.status = .idle }
+        waiting = []
         buildQueue?.cancel()
         for item in items { stop(item) }
     }
@@ -759,11 +852,12 @@ final class AppModel {
         ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: reason)
     }
 
-    /// The item's CIA on disk: from the last build, also when the install step after it failed.
+    /// The item's CIA on disk: from the last build, also when the install step after it failed. A CIA
+    /// with this title but another unique ID is another game's.
     func builtCia(_ item: GameItem) -> URL? {
         if case .done(let url) = item.status { return url }
-        let url = outputURL(for: item)
-        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+        guard let id = item.uniqueId else { return nil }
+        return [ciaURL(for: item, withId: true), ciaURL(for: item, withId: false)].first { Self.ciaId($0) == id }
     }
 
     /// Shows a QR code for FBI's "Scan QR Code" while the Mac serves the CIA.
@@ -772,16 +866,30 @@ final class AppModel {
         showQr([cia], title: item.displayTitle)
     }
 
+    /// Shows the QR sheet. While one is open the 3DS may still be downloading from it, so the next one
+    /// waits until it is closed.
     func showQr(_ files: [URL], title: String) {
-        qrInstall?.state.stop()
+        guard qrInstall == nil else {
+            let all = (nextQr?.files ?? []).filter { !files.contains($0) } + files
+            nextQr = (all, all.count == files.count ? title : String(localized: "\(all.count) games"))
+            return
+        }
         let state = QrInstall()
         state.start(files: files, host: ftpHost)
         qrInstall = (title, state)
     }
 
     func closeQrInstall() {
-        qrInstall?.state.stop()
+        guard let open = qrInstall else { return }
+        open.state.stop()
         qrInstall = nil
+        guard nextQr != nil else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))  // the closing sheet has to be gone first
+            guard qrInstall == nil, let next = nextQr else { return }
+            nextQr = nil
+            showQr(next.files, title: next.title)
+        }
     }
 
     /// Unique IDs of the titles installed on the 3DS (from the SD card), when checked.
@@ -807,14 +915,18 @@ final class AppModel {
         }
     }
 
-    /// Puts the DS game's nds-bootstrap settings file on the SD card.
-    func putDsSettings(_ item: GameItem, log: @escaping @Sendable (String) -> Void) async throws {
-        guard let access = sdAccess, !item.dsSettings.isDefault else { return }
-        try await access.put(Array(item.dsSettings.iniText.utf8), at: DsGameSettings.sdPath(forRom: item.ndsSdPath), log: log)
+    /// Puts a DS game's .nds on the SD card, with its nds-bootstrap settings.
+    private func putNds(_ item: GameItem, at sdPath: String, to access: SdAccess, log: @escaping @Sendable (String) -> Void,
+                        progress: (@Sendable (Double) -> Void)? = nil) async throws {
+        let settings = item.dsSettings
+        try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: sdPath), log: log, progress: progress)
+        try await settings.put(forRom: sdPath, to: access, log: log)
     }
 
     /// Puts a DS game's .nds at its SD path (ftpd or the mounted card).
     func putNdsRom(_ item: GameItem) {
+        // A build may be copying the same file.
+        guard !item.isTransferring else { return }
         if let problem = BuildJob.ndsSdPathProblem(item.ndsSdPath) {
             alert = problem
             return
@@ -830,9 +942,7 @@ final class AppModel {
             defer { ProcessInfo.processInfo.endActivity(activity) }
             do {
                 let progress: @Sendable (Double) -> Void = { value in Task { @MainActor in item.transferProgress = value } }
-                try await access.put(item.rom.url, at: FtpUpload.remotePath(forSdPath: item.ndsSdPath), log: log,
-                                     progress: progress)
-                try await putDsSettings(item, log: log)
+                try await putNds(item, at: item.ndsSdPath, to: access, log: log, progress: progress)
                 item.romUpload = .done(access.label)
             } catch {
                 item.romUpload = Task.isCancelled ? .idle : .failed(error.localizedDescription)
@@ -845,7 +955,7 @@ final class AppModel {
 
     /// Installs a built CIA with FBI's remote install.
     func installViaFbi(_ item: GameItem) {
-        guard let cia = builtCia(item) else { return }
+        guard !item.isTransferring, item.status != .queued, let cia = builtCia(item) else { return }
         item.status = .uploading
         let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
         let progress: @Sendable (Double) -> Void = { value in Task { @MainActor in item.transferProgress = value } }
@@ -882,6 +992,7 @@ final class AppModel {
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: folder) }
             var saved: [String] = [], missing: [String] = []
+            var names: Set<String> = []
             for (rom, id, sdPath, saveType) in games {
                 guard let id else {
                     missing.append(String(localized: "\(rom.url.deletingPathExtension().lastPathComponent): geen geldige unique ID"))
@@ -890,8 +1001,9 @@ final class AppModel {
                 do {
                     let pulled = try await SaveTransfer.pull(rom: rom, uniqueId: id, ndsSdPath: sdPath,
                                                              gbaSaveType: saveType, from: access)
-                    try Data(pulled.data).write(to: folder.appendingPathComponent(pulled.fileName))
-                    saved.append(pulled.fileName)
+                    let name = SaveBackup.uniqueName(pulled.fileName, uniqueId: id, taken: &names)
+                    try Data(pulled.data).write(to: folder.appendingPathComponent(name))
+                    saved.append(name)
                 } catch {
                     missing.append("\(rom.url.deletingPathExtension().lastPathComponent): \(error.localizedDescription)")
                 }
@@ -900,13 +1012,8 @@ final class AppModel {
                 alert = String(localized: "Geen saves gevonden.") + "\n" + missing.joined(separator: "\n")
                 return
             }
-            let zip = Process()
-            zip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-            zip.arguments = ["-c", "-k", "--norsrc", folder.path, target.path]
             do {
-                try zip.run()
-                zip.waitUntilExit()
-                guard zip.terminationStatus == 0 else { throw InjectorError("ditto \(zip.terminationStatus)") }
+                try await SaveBackup.zip(folder, to: target)
             } catch {
                 alert = String(localized: "De back-up kon niet worden opgeslagen in \(target.lastPathComponent): \(error.localizedDescription)")
                 return
@@ -924,10 +1031,8 @@ final class AppModel {
         item.saveResult = nil
         Task {
             do {
-                let type = item.rom.system == .gba
-                    ? try item.gbaSave ?? item.detectedSave ?? GbaSaveType.detect(Array(Data(contentsOf: item.rom.url))) : nil
                 let pulled = try await SaveTransfer.pull(rom: item.rom, uniqueId: uniqueId, ndsSdPath: item.ndsSdPath,
-                                                         gbaSaveType: type, from: access)
+                                                         gbaSaveType: item.gbaSave ?? item.detectedSave, from: access)
                 let panel = NSSavePanel()
                 panel.nameFieldStringValue = pulled.fileName
                 panel.message = String(localized: "Waar wil je de save bewaren?")
@@ -958,31 +1063,32 @@ final class AppModel {
         }
         item.savingBusy = true
         item.saveResult = nil
-        let access = sdAccess
+        // The chosen folder may be a mounted card: the same way there, with a copy of what it replaces.
+        let access: SdAccess? = exportFolder.map { SdCardAccess(root: $0) } ?? sdAccess
+        let rom = item.rom, sdPath = item.ndsSdPath, title = item.shortTitle
+        let knownType = item.gbaSave ?? item.detectedSave
         Task {
             do {
-                let save = try Array(Data(contentsOf: saveURL))
-                let plan: SaveTransfer.Plan
-                switch item.rom.system {
-                case .nds:
-                    plan = try SaveTransfer.nds(save: save, romSdPath: item.ndsSdPath)
-                case .gba:
-                    let type = try item.gbaSave ?? item.detectedSave ?? GbaSaveType.detect(Array(Data(contentsOf: item.rom.url)))
-                    plan = try SaveTransfer.gba(save: save, saveType: type, uniqueId: uniqueId, shortTitle: item.shortTitle)
-                case .gb:
-                    let rom = Array(try Data(contentsOf: item.rom.url))
-                    plan = try SaveTransfer.gb(save: save, rom: rom, uniqueId: uniqueId, shortTitle: item.shortTitle)
-                }
+                // The save and the ROM are read off the main actor.
+                let plan = try await Task.detached(priority: .userInitiated) { () throws -> SaveTransfer.Plan in
+                    let save = try Array(Data(contentsOf: saveURL))
+                    switch rom.system {
+                    case .nds:
+                        return try SaveTransfer.nds(save: save, romSdPath: sdPath)
+                    case .gba:
+                        let type = try knownType ?? GbaSaveType.detect(Array(Data(contentsOf: rom.url)))
+                        return try SaveTransfer.gba(save: save, saveType: type, uniqueId: uniqueId, shortTitle: title)
+                    case .gb:
+                        return try SaveTransfer.gb(save: save, rom: Array(Data(contentsOf: rom.url)), uniqueId: uniqueId,
+                                                   shortTitle: title)
+                    }
+                }.value
                 let log: @Sendable (String) -> Void = { line in Task { @MainActor in item.log.append(line) } }
-                var placed = plan
-                if let exportFolder {
-                    try SaveTransfer.export(plan, to: exportFolder)
-                } else if let access {
-                    placed = try await SaveTransfer.put(plan, to: access, log: log)
-                } else {
+                guard let access else {
                     throw InjectorError("Stel ftpd in of koppel de SD-kaart (Instellingen → 3DS-verbinding).")
                 }
-                let target = exportFolder?.lastPathComponent ?? access?.label ?? String(localized: "je 3DS")
+                let placed = try await SaveTransfer.put(plan, to: access, log: log)
+                let target = exportFolder?.lastPathComponent ?? access.label
                 item.saveResult = SaveResult(ok: true, message: String(localized: "Save klaargezet naar \(target)"), notes: placed.notes,
                                              steps: placed.steps, fallback: placed.fallback,
                                              files: placed.files.map(\.sdPath))

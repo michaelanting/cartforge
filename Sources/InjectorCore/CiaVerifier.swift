@@ -13,6 +13,33 @@ public enum CiaVerifier {
         }
     }
 
+    /// The unique ID of the title in a CIA, or nil when the file is not a readable CIA. Reads only the
+    /// start of the file.
+    public static func uniqueId(of url: URL) -> UInt32? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let start = try? handle.read(upToCount: 0x20), start.count == 0x20 else { return nil }
+        let header = Array(start)
+        guard header.u32(0) == 0x2020 else { return nil }
+        // The ticket and TMD follow the certificates; the title ID is at 0x4C after the TMD's signature.
+        let offset = align(0x2020, 64) + align(Int(header.u32(0x08)), 64) + align(Int(header.u32(0x0C)), 64)
+        guard (try? handle.seek(toOffset: UInt64(offset))) != nil,
+              let data = try? handle.read(upToCount: 0x300) else { return nil }
+        let tmd = Array(data)
+        guard tmd.count >= 4, let signature = signatureSizes[be32(tmd, 0)], tmd.count >= 4 + signature + 0x54 else { return nil }
+        return UInt32(truncatingIfNeeded: be64(tmd, 4 + signature + 0x4C) >> 8) & 0xFFFFF
+    }
+
+    private static let signatureSizes: [UInt32: Int] = [0x10003: 0x200 + 0x3C, 0x10004: 0x100 + 0x3C, 0x10005: 0x3C + 0x40]
+
+    private static func be32(_ bytes: [UInt8], _ offset: Int) -> UInt32 {
+        (0..<4).reduce(0) { $0 << 8 | UInt32(bytes[offset + $1]) }
+    }
+
+    private static func be64(_ bytes: [UInt8], _ offset: Int) -> UInt64 {
+        (0..<8).reduce(0) { $0 << 8 | UInt64(bytes[offset + $1]) }
+    }
+
     public static func verify(_ url: URL) throws -> Report {
         let data = try readFile(url)
         var report = Report()
@@ -22,27 +49,21 @@ public enum CiaVerifier {
         let contentOffset = tmdOffset + align(tmdSize, 64)
         let tmd = data.slice(tmdOffset, tmdOffset + tmdSize)
 
-        func be32(_ bytes: [UInt8], _ offset: Int) -> UInt32 {
-            (0..<4).reduce(0) { $0 << 8 | UInt32(bytes[offset + $1]) }
-        }
-        func be64(_ bytes: [UInt8], _ offset: Int) -> UInt64 {
-            (0..<8).reduce(0) { $0 << 8 | UInt64(bytes[offset + $1]) }
-        }
-        let signatureSizes: [UInt32: Int] = [0x10003: 0x200 + 0x3C, 0x10004: 0x100 + 0x3C, 0x10005: 0x3C + 0x40]
         guard tmd.count >= 4, let signatureSize = signatureSizes[be32(tmd, 0)] else {
             throw InjectorError("Onbekend TMD-signatuurtype.")
         }
         let header = 4 + signatureSize
+        let chunk = header + 0xC4 + 64 * 0x24
+        guard tmd.count >= chunk + 48 else { throw InjectorError("De CIA is onvolledig of beschadigd.") }
         let titleId = be64(tmd, header + 0x4C)
         report.lines.append(String(format: "Title ID %016llX", titleId))
-        let chunk = header + 0xC4 + 64 * 0x24
-        let contentSize = Int(be64(tmd, chunk + 8))
+        let contentSize = Int(clamping: be64(tmd, chunk + 8))
         let contentHash = Array(tmd[(chunk + 16)..<(chunk + 48)])
-        let content = data.slice(contentOffset, contentOffset + contentSize)
+        let content = data.slice(contentOffset, contentOffset + min(contentSize, data.count))
         report.check(content.count == contentSize, "content 0 heeft de grootte uit de TMD (\(contentSize) bytes)")
         report.check(content.sha256 == contentHash, "SHA-256 van content 0 klopt met de TMD")
 
-        guard content.matches(ascii: "NCCH", at: 0x100) else {
+        guard content.count >= Ncch.mediaUnit, content.matches(ascii: "NCCH", at: 0x100) else {
             report.check(false, "content 0 is een onversleutelde NCCH")
             return report
         }
@@ -54,12 +75,16 @@ public enum CiaVerifier {
             let exheader = content.slice(mediaUnit, mediaUnit + exheaderSize)
             report.check(exheader.sha256 == Array(content[0x160..<0x180]), "exheader-hash")
             let exheaderFull = content.slice(mediaUnit, mediaUnit + Ncch.exheaderFullSize)
-            report.check(exheaderFull.u64(0x200) == titleId, "program ID in de exheader")
+            report.check(exheaderFull.count >= 0x208 && exheaderFull.u64(0x200) == titleId, "program ID in de exheader")
         }
         let exefsOffset = Int(content.u32(0x1A0)) * mediaUnit
         let exefsHashed = Int(content.u32(0x1A8)) * mediaUnit
         let exefs = content.slice(exefsOffset, exefsOffset + Int(content.u32(0x1A4)) * mediaUnit)
         report.check(exefs.slice(0, exefsHashed).sha256 == Array(content[0x1C0..<0x1E0]), "ExeFS-superblock-hash")
+        guard exefs.count >= mediaUnit else {
+            report.check(false, "ExeFS is volledig")
+            return report
+        }
         for i in 0..<10 {
             let name = asciiText(exefs[(i * 0x10)..<(i * 0x10 + 8)])
             guard !name.isEmpty else { continue }

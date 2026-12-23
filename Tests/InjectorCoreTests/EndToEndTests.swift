@@ -18,18 +18,21 @@ struct EndToEndTests {
         }
     }
 
-    static var gbReady: Bool { toolsPresent && GbVcTemplate.isInstalled() }
-    static var gbaReady: Bool { toolsPresent && GbaTemplate.isInstalled() }
+    /// The user's templates; a test run only copies them (see `AppPaths.testSupport`).
+    static var installed: URL { AppPaths.userSupport.appendingPathComponent("templates", isDirectory: true) }
+    static var gbReady: Bool { toolsPresent && GbVcTemplate.isInstalled(at: installed.appendingPathComponent("gbc")) }
+    static var gbaReady: Bool { toolsPresent && GbaTemplate.isInstalled(at: installed.appendingPathComponent("gba")) }
 
     @Test("GBC ROM to CIA and back", .enabled(if: gbReady, "needs Vendor/tools and the GB/GBC template"))
     func gbcRoundTrip() async throws {
-        try await withScratch { folder in
+        try await withScratch(template: "gbc") { folder in
             let romURL = folder.appendingPathComponent("Test GBC (Homebrew).gbc")
             let rom = Self.gbcRom()
             try Data(rom).write(to: romURL)
 
             let cia = try await Self.build(romURL, into: folder)
             let report = try CiaVerifier.verify(cia)
+            #expect(CiaVerifier.uniqueId(of: cia) == BuildJob(rom: try RomInfo.read(romURL), output: cia).uniqueId)
             #expect(report.ok, "\(report.lines.joined(separator: "\n"))")
 
             let parts = try Ncch.parse(Ncch.firstCiaContent(Array(try Data(contentsOf: cia))))
@@ -43,13 +46,14 @@ struct EndToEndTests {
 
     @Test("GBA ROM to CIA and back", .enabled(if: gbaReady, "needs Vendor/tools and the GBA template"))
     func gbaRoundTrip() async throws {
-        try await withScratch { folder in
+        try await withScratch(template: "gba") { folder in
             let romURL = folder.appendingPathComponent("Test GBA (Homebrew).gba")
             let rom = Self.gbaRom()
             try Data(rom).write(to: romURL)
 
             let cia = try await Self.build(romURL, into: folder)
             let report = try CiaVerifier.verify(cia)
+            #expect(CiaVerifier.uniqueId(of: cia) == BuildJob(rom: try RomInfo.read(romURL), output: cia).uniqueId)
             #expect(report.ok, "\(report.lines.joined(separator: "\n"))")
 
             let parts = try Ncch.parse(Ncch.firstCiaContent(Array(try Data(contentsOf: cia))))
@@ -67,24 +71,21 @@ struct EndToEndTests {
         return try await Builder.build(job) { _ in }
     }
 
-    /// Runs `body` with CARTFORGE_TOOLS set and a temp folder, and puts the user's ID registry back
-    /// afterwards: a build records its unique ID there.
-    private func withScratch(_ body: (URL) async throws -> Void) async throws {
+    /// Runs `body` with the bundled tools, a temp folder and a copy of the installed template.
+    private func withScratch(template: String, _ body: (URL) async throws -> Void) async throws {
         let fm = FileManager.default
-        setenv("CARTFORGE_TOOLS", Self.toolsFolder.path, 1)
-        let registry = AppPaths.support.appendingPathComponent("unique-ids.json")
-        let saved = try? Data(contentsOf: registry)
+        try #require(AppPaths.support != AppPaths.userSupport)
+        let copy = AppPaths.support.appendingPathComponent("templates/\(template)")
+        try fm.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? fm.removeItem(at: copy)
+        try fm.copyItem(at: Self.installed.appendingPathComponent(template), to: copy)
         let folder = fm.temporaryDirectory.appendingPathComponent("cartforge-e2e-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
         defer {
             try? fm.removeItem(at: folder)
-            if let saved {
-                try? saved.write(to: registry, options: .atomic)
-            } else {
-                try? fm.removeItem(at: registry)
-            }
+            try? fm.removeItem(at: copy)
         }
-        try await body(folder)
+        try await Tools.$testDirectory.withValue(Self.toolsFolder) { try await body(folder) }
     }
 
     /// Same layout as scripts/make-test-roms.py: CGB flag, MBC5 + RAM + battery, 32 KiB RAM.

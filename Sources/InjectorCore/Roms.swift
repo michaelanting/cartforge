@@ -60,11 +60,7 @@ public struct RomInfo: Sendable {
 
 /// Reads at most `count` bytes from the start of a file.
 private func readPrefix(_ url: URL, count: Int) throws -> [UInt8] {
-    guard let handle = try? FileHandle(forReadingFrom: url) else {
-        throw InjectorError("Kan \(url.lastPathComponent) niet openen.")
-    }
-    defer { try? handle.close() }
-    return Array((try? handle.read(upToCount: count)) ?? Data())
+    try readRange(url, offset: 0, count: count)
 }
 
 private func readRange(_ url: URL, offset: Int, count: Int) throws -> [UInt8] {
@@ -72,8 +68,12 @@ private func readRange(_ url: URL, offset: Int, count: Int) throws -> [UInt8] {
         throw InjectorError("Kan \(url.lastPathComponent) niet openen.")
     }
     defer { try? handle.close() }
-    try handle.seek(toOffset: UInt64(offset))
-    return Array((try? handle.read(upToCount: count)) ?? Data())
+    do {
+        try handle.seek(toOffset: UInt64(offset))
+        return Array(try handle.read(upToCount: count) ?? Data())
+    } catch {
+        throw InjectorError("Kan \(url.lastPathComponent) niet lezen: \(error.localizedDescription)")
+    }
 }
 
 /// Game Boy and Game Boy Color cartridge header (Pan Docs "The Cartridge Header").
@@ -110,6 +110,7 @@ public enum GbRom {
 
     /// Battery or work RAM the cartridge declares, in bytes (MBC2 reports 0 but holds 512).
     static func ramSize(_ rom: [UInt8]) -> Int {
+        guard rom.count > 0x149 else { return 0 }
         if rom[0x147] == 0x05 || rom[0x147] == 0x06 { return 0x200 }
         return Int(rom[0x149]) < ramBytes.count ? ramBytes[Int(rom[0x149])] : 0
     }
@@ -142,9 +143,14 @@ public enum NdsRom {
         ("eng", 1), ("jpn", 0), ("fra", 2), ("ger", 3), ("ita", 4), ("spa", 5), ("chn", 6), ("kor", 7),
     ]
 
-    static func info(_ url: URL) throws -> RomInfo {
+    private static func header(_ url: URL) throws -> [UInt8] {
         let header = try readPrefix(url, count: 0x6C)
         guard header.count == 0x6C else { throw InjectorError("NDS-header is afgekapt.") }
+        return header
+    }
+
+    static func info(_ url: URL) throws -> RomInfo {
+        let header = try header(url)
         let internalTitle = asciiText(header[0..<12])
         let code = asciiText(header[0x0C..<0x10])
         guard code.utf8.count == 4 else { throw InjectorError("NDS-gamecode is ongeldig.") }
@@ -165,7 +171,7 @@ public enum NdsRom {
 
     /// Banner titles per language; nil marks a missing or single-line title.
     static func languageTitles(_ url: URL) throws -> [String: [String]?] {
-        let header = try readPrefix(url, count: 0x6C)
+        let header = try header(url)
         let bannerOffset = Int(header.u32(0x68))
         guard bannerOffset != 0 else { return [:] }
         let banner = try readRange(url, offset: bannerOffset, count: bannerMaxSize)
@@ -190,7 +196,7 @@ public enum NdsRom {
 
     /// The ROM's 32x32 banner icon as RGBA; palette index 0 is transparent.
     public static func icon(_ url: URL) throws -> [UInt8] {
-        let header = try readPrefix(url, count: 0x6C)
+        let header = try header(url)
         let bannerOffset = Int(header.u32(0x68))
         guard bannerOffset != 0 else { throw InjectorError("Deze NDS-ROM heeft geen banner.") }
         let icon = try readRange(url, offset: bannerOffset + 0x20, count: 0x220)

@@ -2,10 +2,14 @@ import Foundation
 
 /// The bundled command-line tools (makerom, bannertool) and NDS forwarder files.
 public enum Tools {
+    /// The tools folder of a test; an environment variable would also reach tests that run beside it.
+    @TaskLocal static var testDirectory: URL?
+
     /// Folder with makerom, bannertool and the nds/ files: the app bundle's Resources/tools, the
     /// CARTFORGE_TOOLS (or the older NSUI_TOOLS) environment variable, or Vendor/tools next to the
     /// package during development.
     public static func directory() throws -> URL {
+        if let testDirectory { return testDirectory }
         let fm = FileManager.default
         var candidates: [URL] = []
         let environment = ProcessInfo.processInfo.environment

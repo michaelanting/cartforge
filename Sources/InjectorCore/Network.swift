@@ -28,13 +28,14 @@ public enum FtpUpload {
         let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
         log(String(localized: "Uploaden naar \(host): \(path) (\(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)))…"))
         // Stop when nothing moves for 30 seconds (3DS asleep, Wi-Fi gone) instead of hanging forever.
+        // --globoff: curl would read "[!]" in a file name as a pattern and refuse the upload.
         // --progress-bar writes "###   42.0%" updates to stderr; errors still come with --show-error.
         let stderr = ProgressParser(report: progress)
         let result: ProcessRunner.Result
         do {
             result = try await ProcessRunner.run(
                 URL(fileURLWithPath: "/usr/bin/curl"),
-                ["--progress-bar", "--show-error", "--ftp-create-dirs", "--connect-timeout", "8",
+                ["--progress-bar", "--show-error", "--globoff", "--ftp-create-dirs", "--connect-timeout", "8",
                  "--speed-limit", "1", "--speed-time", "30", "--user", "anonymous:", "-T", file.path, url],
                 onErrorOutput: { stderr.feed($0) })
         } catch is CancellationError {

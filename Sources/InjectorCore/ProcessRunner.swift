@@ -22,35 +22,38 @@ enum ProcessRunner {
                 let output = Pipe(), errors = Pipe()
                 process.standardOutput = output
                 process.standardError = mergeErrors ? output : errors
-                // Read while the tool runs, so a full pipe never blocks it.
+                // Read while the tool runs, so a full pipe never blocks it. The run is over when the tool
+                // has exited and each pipe was read to its end: the last block may come after the exit.
                 let collected = Collector()
-                output.fileHandleForReading.readabilityHandler = { collected.append($0.availableData) }
-                if !mergeErrors {
-                    errors.fileHandleForReading.readabilityHandler = { handle in
-                        let data = handle.availableData
-                        if !data.isEmpty { onErrorOutput?(data) }
+                let finished = DispatchGroup()
+                finished.enter()
+                process.terminationHandler = { _ in finished.leave() }
+                func read(_ pipe: Pipe, _ handle: @escaping @Sendable (Data) -> Void) {
+                    finished.enter()
+                    let ended = Once()
+                    pipe.fileHandleForReading.readabilityHandler = { file in
+                        let data = file.availableData
+                        guard data.isEmpty else { return handle(data) }
+                        file.readabilityHandler = nil
+                        ended.run { finished.leave() }
                     }
                 }
-                process.terminationHandler = { process in
-                    output.fileHandleForReading.readabilityHandler = nil
-                    errors.fileHandleForReading.readabilityHandler = nil
-                    collected.append(output.fileHandleForReading.readDataToEndOfFile())
-                    if !mergeErrors {
-                        let rest = errors.fileHandleForReading.readDataToEndOfFile()
-                        if !rest.isEmpty { onErrorOutput?(rest) }
-                    }
-                    if box.wasCancelled, process.terminationStatus != 0 {
-                        continuation.resume(throwing: CancellationError())
-                    } else {
-                        continuation.resume(returning: Result(status: process.terminationStatus, output: collected.data))
-                    }
-                }
+                read(output) { collected.append($0) }
+                if !mergeErrors { read(errors) { onErrorOutput?($0) } }
                 do {
                     try box.start(process)
                 } catch {
                     output.fileHandleForReading.readabilityHandler = nil
                     errors.fileHandleForReading.readabilityHandler = nil
                     continuation.resume(throwing: error)
+                    return
+                }
+                finished.notify(queue: .global()) {
+                    if box.wasCancelled, process.terminationStatus != 0 {
+                        continuation.resume(throwing: CancellationError())
+                    } else {
+                        continuation.resume(returning: Result(status: process.terminationStatus, output: collected.data))
+                    }
                 }
             }
         } onCancel: {
@@ -87,6 +90,19 @@ private final class ProcessBox: @unchecked Sendable {
         DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
             if process.isRunning { kill(pid, SIGKILL) }
         }
+    }
+}
+
+/// Runs its action the first time only.
+private final class Once: @unchecked Sendable {
+    private var done = false
+    private let lock = NSLock()
+    func run(_ action: () -> Void) {
+        lock.lock()
+        let first = !done
+        done = true
+        lock.unlock()
+        if first { action() }
     }
 }
 

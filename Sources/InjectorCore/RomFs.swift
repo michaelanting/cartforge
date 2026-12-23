@@ -45,6 +45,9 @@ enum RomFs {
         let fileMeta = Int(try u32(0x1C))
         let data = Int(try u32(0x24))
         var files: [String: [UInt8]] = [:]
+        // Entries may share data, but a crafted image could point thousands of them at one large
+        // block, each with its own copy in memory.
+        var budget = level3.count * 4
         var seenDirs: Set<UInt32> = [0], seenFiles: Set<UInt32> = []
         var pending: [(offset: UInt32, path: String)] = [(0, "/")]
         while let dir = pending.popLast() {
@@ -55,6 +58,8 @@ enum RomFs {
                 let fileEntry = fileMeta + Int(file)
                 let offset = try int64(fileEntry + 0x08), size = try int64(fileEntry + 0x10)
                 guard offset <= level3.count - data, size <= level3.count - data - offset else { throw damaged }
+                budget -= size
+                guard budget >= 0 else { throw damaged }
                 let begin = data + offset
                 files[dir.path + (try name(fileEntry, fileEntrySize, 0x1C))] = Array(level3[begin..<(begin + size)])
                 file = try u32(fileEntry + 0x04)
@@ -267,12 +272,5 @@ enum RomFs {
 
     private static func entrySize(_ name: String, _ fixedSize: Int) -> UInt32 {
         UInt32(fixedSize + align(name.utf16.count * 2, 4))
-    }
-
-    private static func name(_ data: [UInt8], _ entry: Int, _ fixedSize: Int, _ lengthField: Int) -> String {
-        let length = Int(data.u32(entry + lengthField))
-        let start = entry + fixedSize
-        let units = stride(from: start, to: start + length, by: 2).map { data.u16($0) }
-        return String(decoding: units, as: UTF16.self)
     }
 }

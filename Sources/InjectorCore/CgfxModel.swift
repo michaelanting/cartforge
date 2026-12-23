@@ -121,6 +121,9 @@ private struct Material {
 
 struct CgfxModelParser {
     let data: [UInt8]
+    /// Far more than a banner has. Lists may point at the same faces over and over, so a small
+    /// crafted file could otherwise keep the parser busy forever.
+    private static let maxIndices = 3_000_000
 
     static func formatSize(_ format: UInt32) -> Int {
         switch format {
@@ -219,6 +222,7 @@ struct CgfxModelParser {
         let bones = typeId & 0x80 != 0 ? try skeleton(pointer(model + 0xE0)) : []
 
         var result: [CgfxMesh] = []
+        var indexBudget = Self.maxIndices
         for mesh in meshes {
             let shapeIndex = try int(mesh + 0x18), materialIndex = try int(mesh + 0x1C)
             guard shapes.indices.contains(shapeIndex) else { continue }
@@ -231,7 +235,8 @@ struct CgfxModelParser {
             var name = try string(mesh + 0x0C)
             if name.isEmpty { name = try string(mesh + 0x70) }
             if name.isEmpty { name = try string(shape + 0x0C) }
-            var built = try self.shape(shape, material: material, bones: bones, model: modelTransform)
+            var built = try self.shape(shape, material: material, bones: bones, model: modelTransform,
+                                       indexBudget: &indexBudget)
             built.name = name
             built.visible = visible
             result.append(built)
@@ -253,6 +258,7 @@ struct CgfxModelParser {
             locals[index] = (parent, local)
         }
         guard let last = locals.keys.max(), last >= 0 else { return [] }
+        guard last < 4096 else { throw InjectorError("CGFX-model: ongeldig aantal botten.") }
         var world = [simd_float4x4?](repeating: nil, count: last + 1)
         func resolve(_ index: Int, depth: Int) -> simd_float4x4 {
             if let done = world[index] { return done }
@@ -296,12 +302,19 @@ struct CgfxModelParser {
 
     // MARK: Shape
 
+    /// Values per vertex of a stream (1 to 4).
+    private func elements(_ offset: Int) throws -> Int {
+        let count = try int(offset)
+        guard (1...4).contains(count) else { throw InjectorError("CGFX-model: ongeldige vertexgegevens.") }
+        return count
+    }
+
     private func vertexAttributes(_ shape: Int) throws -> [VertexAttribute] {
         var attributes: [VertexAttribute] = []
         for buffer in try objects(shape + 0x38) {
             switch try u32(buffer) {
             case 0x4000_0001: // separate stream
-                let format = try u32(buffer + 0x24), elements = try int(buffer + 0x28)
+                let format = try u32(buffer + 0x24), elements = try self.elements(buffer + 0x28)
                 attributes.append(VertexAttribute(
                     name: try int(buffer + 4), format: format, elements: elements, scale: try f32(buffer + 0x2C),
                     buffer: try bytes(buffer + 0x14) ?? 0..<0, stride: elements * Self.formatSize(format),
@@ -309,10 +322,13 @@ struct CgfxModelParser {
             case 0x4000_0002: // interleaved
                 let raw = try bytes(buffer + 0x14) ?? 0..<0
                 let stride = try int(buffer + 0x24)
+                guard stride >= 0 else { throw InjectorError("CGFX-model: ongeldige vertexgegevens.") }
                 for attribute in try objects(buffer + 0x28) {
+                    let offset = try int(attribute + 0x30)
+                    guard offset >= 0 else { throw InjectorError("CGFX-model: ongeldige vertexgegevens.") }
                     attributes.append(VertexAttribute(
-                        name: try int(attribute + 4), format: try u32(attribute + 0x24), elements: try int(attribute + 0x28),
-                        scale: try f32(attribute + 0x2C), buffer: raw, stride: stride, offset: try int(attribute + 0x30),
+                        name: try int(attribute + 4), format: try u32(attribute + 0x24), elements: try elements(attribute + 0x28),
+                        scale: try f32(attribute + 0x2C), buffer: raw, stride: stride, offset: offset,
                         fixed: .zero))
                 }
             case 0x8000_0000: // fixed value
@@ -381,7 +397,8 @@ struct CgfxModelParser {
         }
     }
 
-    private func shape(_ shape: Int, material: Material, bones: [simd_float4x4], model: simd_float4x4) throws -> CgfxMesh {
+    private func shape(_ shape: Int, material: Material, bones: [simd_float4x4], model: simd_float4x4,
+                       indexBudget: inout Int) throws -> CgfxMesh {
         let positionOffset = try vec3(shape + 0x20)
         let attributes = try vertexAttributes(shape)
         func attribute(_ name: AttributeName) -> VertexAttribute? { attributes.first { $0.name == name.rawValue } }
@@ -406,7 +423,10 @@ struct CgfxModelParser {
             var remap: [Int: UInt32] = [:]
             for face in try objects(subMesh + 0x0C) {
                 for descriptor in try objects(face) {
-                    for index in try faceIndices(descriptor) {
+                    let indices = try faceIndices(descriptor)
+                    indexBudget -= indices.count
+                    guard indexBudget >= 0 else { throw InjectorError("CGFX-model: te veel driehoeken.") }
+                    for index in indices {
                         guard index < vertexCount else { continue }
                         if let existing = remap[index] {
                             mesh.indices.append(existing)
@@ -416,7 +436,7 @@ struct CgfxModelParser {
                         // vertices are relative to the bone their bone index picks.
                         var transform = model
                         if skinning != 2, !boneTable.isEmpty {
-                            let slot = boneIndex.map { Int(read($0, vertex: index).x.rounded()) } ?? 0
+                            let slot = boneIndex.flatMap { Int(exactly: read($0, vertex: index).x.rounded()) } ?? 0
                             let bone = boneTable.indices.contains(slot) ? boneTable[slot] : boneTable[0]
                             if bones.indices.contains(bone) { transform = model * bones[bone] }
                         }

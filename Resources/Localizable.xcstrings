@@ -50,6 +50,16 @@
         }
       }
     },
+    "%@ is niet te vinden. Sluit de schijf aan waar het bestand op staat, of kies het opnieuw.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ cannot be found. Connect the disk the file is on, or choose it again."
+          }
+        }
+      }
+    },
     "%@: geen geldige unique ID": {
       "localizations": {
         "en": {
@@ -808,6 +818,16 @@
         }
       }
     },
+    "CGFX-model: ongeldig aantal botten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CGFX model: invalid number of bones."
+          }
+        }
+      }
+    },
     "CGFX-model: ongeldige DICT.": {
       "localizations": {
         "en": {
@@ -824,6 +844,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "CGFX model: invalid list length."
+          }
+        }
+      }
+    },
+    "CGFX-model: ongeldige vertexgegevens.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CGFX model: invalid vertex data."
+          }
+        }
+      }
+    },
+    "CGFX-model: te veel driehoeken.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CGFX model: too many triangles."
           }
         }
       }
@@ -1074,6 +1114,36 @@
         }
       }
     },
+    "De CIA is gebouwd, maar de SD-kaart is niet gevonden: er is niets gekopieerd. Sluit de kaart aan en bouw opnieuw.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The CIA was built, but the SD card was not found: nothing was copied. Connect the card and build again."
+          }
+        }
+      }
+    },
+    "De CIA is gebouwd, maar er is geen 3DS-adres ingesteld: er is niets verstuurd. Vul het IP-adres in bij Instellingen → 3DS-verbinding.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The CIA was built, but no 3DS address is set: nothing was sent. Enter the IP address in Settings → 3DS connection."
+          }
+        }
+      }
+    },
+    "De CIA is onvolledig of beschadigd.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The CIA is incomplete or damaged."
+          }
+        }
+      }
+    },
     "De Checkpoint-map van deze titel is leeg. Maak eerst een backup in Checkpoint.": {
       "localizations": {
         "en": {
@@ -1266,6 +1336,36 @@
         }
       }
     },
+    "De projectlijst kon niet worden bewaard: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project list could not be saved: %@"
+          }
+        }
+      }
+    },
+    "De projectlijst kon niet worden gelezen en ook niet opzij worden gezet. CartForge bewaart je projecten nu niet, zodat het bestand niet wordt overschreven: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project list could not be read, and could not be moved aside either. CartForge is not saving your projects now, so that the file is not overwritten: %@."
+          }
+        }
+      }
+    },
+    "De projectlijst kon niet worden gelezen. CartForge begint met een lege lijst; de oude is bewaard als %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project list could not be read. CartForge starts with an empty list; the old one is kept as %@."
+          }
+        }
+      }
+    },
     "De rand heeft de verkeerde grootte.": {
       "localizations": {
         "en": {
@@ -1292,6 +1392,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The donor's border (face_cgb.ttp) is not 512 × 256 pixels."
+          }
+        }
+      }
+    },
+    "De save die er al staat kon niet worden bewaard, dus er is niets overschreven: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The save that is already there could not be backed up, so nothing was overwritten: %@"
           }
         }
       }
@@ -1416,12 +1526,12 @@
         }
       }
     },
-    "Deze instellingen gaan met \"ROM op SD\" mee naar de SD-kaart.": {
+    "Deze instellingen gaan met de ROM mee naar de SD-kaart.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These settings go to the SD card together with \"ROM to SD\"."
+            "value": "These settings go to the SD card together with the ROM."
           }
         }
       }
@@ -2170,16 +2280,6 @@
         }
       }
     },
-    "Geen 3DS-adres ingesteld.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No 3DS address set."
-          }
-        }
-      }
-    },
     "Geen 3DS-banner (CBMD).": {
       "localizations": {
         "en": {
@@ -2670,6 +2770,16 @@
         }
       }
     },
+    "Het bestand is onvolledig (afgekapt).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is incomplete (cut off)."
+          }
+        }
+      }
+    },
     "Het gamevenster in deze rand was niet doorzichtig; CartForge heeft het uitgeknipt.": {
       "localizations": {
         "en": {
@@ -2826,6 +2936,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Import…"
+          }
+        }
+      }
+    },
+    "In de wachtrij": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the queue"
           }
         }
       }
@@ -3776,6 +3896,16 @@
         }
       }
     },
+    "Niet gevonden op de SD-kaart: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not found on the SD card: %@"
+          }
+        }
+      }
+    },
     "Niet gevonden:": {
       "localizations": {
         "en": {
@@ -4456,6 +4586,16 @@
         }
       }
     },
+    "RomFS is onvolledig of beschadigd": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RomFS is incomplete or damaged"
+          }
+        }
+      }
+    },
     "Route": {
       "localizations": {
         "en": {
@@ -4496,22 +4636,22 @@
         }
       }
     },
+    "SD-kaart %@ niet gevonden. Sluit de kaart weer aan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SD card %@ not found. Connect the card again."
+          }
+        }
+      }
+    },
     "SD-kaart niet gevonden: na het bouwen wordt niets gekopieerd": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "SD card not found: nothing is copied after building"
-          }
-        }
-      }
-    },
-    "SD-kaart niet gevonden; niets gekopieerd.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SD card not found; nothing copied."
           }
         }
       }
@@ -5044,6 +5184,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Test Connection"
+          }
+        }
+      }
+    },
+    "Textuur %@ in het 3D-model is beschadigd.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texture %@ in the 3D model is damaged."
           }
         }
       }
@@ -6121,16 +6271,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "exheader has the wrong size"
-          }
-        }
-      }
-    },
-    "je 3DS": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "your 3DS"
           }
         }
       }

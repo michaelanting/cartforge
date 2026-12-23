@@ -6,8 +6,18 @@ public protocol SdAccess: Sendable {
     var label: String { get }
     func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void,
              progress: (@Sendable (Double) -> Void)?) async throws
+    /// Throws `SdFileMissing` when the folder is not there.
     func list(_ folder: String) async throws -> [String]
+    /// Throws `SdFileMissing` when the file is not there, another error when it could not be read.
     func get(_ sdPath: String) async throws -> [UInt8]
+}
+
+/// The file or folder is not on the SD card. Any other error means that it is not known whether it
+/// is, so nothing may be overwritten on the strength of it.
+public struct SdFileMissing: LocalizedError {
+    public let message: String
+    public init(_ message: String.LocalizationValue) { self.message = String(localized: message) }
+    public var errorDescription: String? { message }
 }
 
 extension SdAccess {
@@ -21,6 +31,32 @@ extension SdAccess {
         defer { try? FileManager.default.removeItem(at: temp) }
         try await put(temp, at: sdPath, log: log)
     }
+
+    /// The names in a folder; empty when the folder is not there.
+    public func listIfPresent(_ folder: String) async throws -> [String] {
+        do {
+            return try await list(folder)
+        } catch is SdFileMissing {
+            return []
+        }
+    }
+
+    /// The file's contents, or nil when it is certainly not there. A server may answer a missing file
+    /// with another error, so after an error the folder decides; when that cannot be read either, the
+    /// error is thrown.
+    public func getIfPresent(_ sdPath: String) async throws -> [UInt8]? {
+        do {
+            return try await get(sdPath)
+        } catch is SdFileMissing {
+            return nil
+        } catch {
+            let path = sdPath as NSString
+            let name = path.lastPathComponent.precomposedStringWithCanonicalMapping.lowercased()
+            guard !Task.isCancelled, let names = try? await listIfPresent(path.deletingLastPathComponent),
+                  !names.contains(where: { $0.precomposedStringWithCanonicalMapping.lowercased() == name }) else { throw error }
+            return nil
+        }
+    }
 }
 
 /// The SD card mounted on the Mac (a card reader), identified by its root folder.
@@ -31,6 +67,13 @@ public struct SdCardAccess: SdAccess {
 
     private func url(_ sdPath: String) -> URL { root.appendingPathComponent(String(sdPath.drop { $0 == "/" })) }
 
+    /// A card that was pulled out is an error, not a card without files.
+    private func checkMounted() throws {
+        guard FileManager.default.fileExists(atPath: root.path) else {
+            throw InjectorError("SD-kaart \(root.lastPathComponent) niet gevonden. Sluit de kaart weer aan.")
+        }
+    }
+
     public func put(_ local: URL, at sdPath: String, log: @escaping @Sendable (String) -> Void,
                     progress: (@Sendable (Double) -> Void)?) async throws {
         let fm = FileManager.default
@@ -39,6 +82,7 @@ public struct SdCardAccess: SdAccess {
               !sdPath.split(separator: "/").isEmpty else {
             throw InjectorError("Geen geldig bestandspad op de SD-kaart: \(sdPath)")
         }
+        try checkMounted()
         let target = url(sdPath)
         var isFolder: ObjCBool = false
         if fm.fileExists(atPath: target.path, isDirectory: &isFolder), isFolder.boolValue {
@@ -74,10 +118,18 @@ public struct SdCardAccess: SdAccess {
     }
 
     public func list(_ folder: String) async throws -> [String] {
-        try FileManager.default.contentsOfDirectory(atPath: url(folder).path).filter { !$0.hasPrefix(".") }
+        try checkMounted()
+        let path = url(folder).path
+        guard FileManager.default.fileExists(atPath: path) else { throw SdFileMissing("Niet gevonden op de SD-kaart: \(folder)") }
+        return try FileManager.default.contentsOfDirectory(atPath: path).filter { !$0.hasPrefix(".") }
     }
 
-    public func get(_ sdPath: String) async throws -> [UInt8] { try readFile(url(sdPath)) }
+    public func get(_ sdPath: String) async throws -> [UInt8] {
+        try checkMounted()
+        let file = url(sdPath)
+        guard FileManager.default.fileExists(atPath: file.path) else { throw SdFileMissing("Niet gevonden op de SD-kaart: \(sdPath)") }
+        return try readFile(file)
+    }
 
     /// Mounted volumes that look like a 3DS SD card (they have a "Nintendo 3DS" folder).
     public static func detect() -> [URL] {
@@ -121,12 +173,12 @@ public struct FtpAccess: SdAccess {
         let errors = DataBox()
         let result = try await ProcessRunner.run(
             URL(fileURLWithPath: "/usr/bin/curl"),
-            ["--silent", "--show-error", "--connect-timeout", "8", "--speed-limit", "1", "--speed-time", "30",
+            ["--silent", "--show-error", "--globoff", "--connect-timeout", "8", "--speed-limit", "1", "--speed-time", "30",
              "--user", "anonymous:"] + arguments,
             onErrorOutput: { errors.append($0) })
         switch result.status {
         case 0: return Array(result.output)
-        case 78, 9: throw InjectorError("Niet gevonden op de 3DS.")
+        case 78, 9: throw SdFileMissing("Niet gevonden op de 3DS.")
         default:
             let message = String(decoding: errors.bytes, as: UTF8.self)
             throw InjectorError("FTP mislukt (curl \(result.status)): \(message.trimmingCharacters(in: .whitespacesAndNewlines))")

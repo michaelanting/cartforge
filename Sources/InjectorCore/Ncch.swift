@@ -106,12 +106,17 @@ enum Ncch {
         guard data[0x18F] & flagNoCrypto != 0 else {
             throw InjectorError("Deze NCCH is versleuteld. Ontsleutel hem eerst, bijvoorbeeld met GodMode9.")
         }
-        func region(_ field: Int) -> [UInt8] {
+        func region(_ field: Int) throws -> [UInt8] {
             let offset = Int(data.u32(field)), size = Int(data.u32(field + 4))
+            guard size > 0 else { return [] }
+            // Sizes are in media units; only the padding of the last one may be missing.
+            guard (offset + size) * mediaUnit - data.count < mediaUnit else {
+                throw InjectorError("Het bestand is onvolledig (afgekapt).")
+            }
             return data.slice(offset * mediaUnit, (offset + size) * mediaUnit)
         }
         let exheader = data.u32(0x180) != 0 ? data.slice(mediaUnit, mediaUnit + exheaderFullSize) : []
-        let exefs = region(0x1A0)
+        let exefs = try region(0x1A0)
         var files: [String: [UInt8]] = [:]
         if exefs.count >= mediaUnit {
             for i in 0..<10 {
@@ -121,8 +126,8 @@ enum Ncch {
             }
         }
         return NcchParts(titleId: data.u64(0x118), productCode: asciiText(data[0x150..<0x160]),
-                         exheader: exheader, exefsFiles: files, logoRegion: region(0x198),
-                         romFs: region(0x1B0))
+                         exheader: exheader, exefsFiles: files, logoRegion: try region(0x198),
+                         romFs: try region(0x1B0))
     }
 
     /// A decrypted donor title: a .cia, or a .cxi/.app that is the NCCH itself.

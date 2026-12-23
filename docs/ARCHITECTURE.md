@@ -10,7 +10,8 @@ conventions, what not to do) see [AGENTS.md](../AGENTS.md).
 | `InjectorCore` | library | Everything that does not need a UI: ROM parsing, 3DS formats, the build pipeline, art lookup, transfers to the 3DS, saves. No SwiftUI. |
 | `CartForge` | app | SwiftUI app (macOS 27). Holds state, shows it, and calls `InjectorCore`. |
 | `injector-cli` (`injector`) | CLI | The same pipeline from the command line, for development and debugging. |
-| `InjectorCoreTests` | tests | Swift Testing. Pure logic, plus end-to-end builds that skip themselves when tools or templates are missing. |
+| `InjectorCoreTests` | tests | Swift Testing. Pure logic, plus end-to-end builds that skip themselves when tools or templates are missing. A test run keeps its data in a temporary folder (`AppPaths.testSupport`) and only reads the installed templates. |
+| `CartForgeTests` | tests | The build queue and the project list, with fake tools. |
 
 External tools are not linked but run as processes from `Contents/Resources/tools/` (fetched into
 `Vendor/tools/` by `scripts/fetch-tools.sh`, checksum-pinned): `makerom` (CXI/CIA), `bannertool`
