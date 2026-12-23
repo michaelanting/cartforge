@@ -168,11 +168,13 @@ jobs:
   # Signs the update for Sparkle and writes the signed appcast. The only job that sees the EdDSA
   # private key: the "release" environment gives it only to v* tags, after Michael approves the run.
   # No repository code runs here and the job cannot write to the repository. GitHub-hosted on
-  # purpose (never MACOS_RUNNER): Sparkle's sign_update is a macOS tool.
+  # purpose (never MACOS_RUNNER): Sparkle's sign_update is a macOS tool. An Intel runner, because
+  # GitHub is short of arm64 Macs: a job without a runner is cancelled after about 15 minutes, and
+  # every new attempt needs a new approval.
   sign-update:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     environment: release
     permissions:
       attestations: read
